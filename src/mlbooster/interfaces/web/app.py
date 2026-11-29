@@ -305,6 +305,22 @@ def create_app(container_factory: Callable[[], Container] = build_container, tok
 
         return await call(run)
 
+    async def dashboard(request: Request) -> dict:
+        sector = request.query_params.get("sector") or ""
+
+        def run():
+            c = container()
+            data = c.dashboard(sector)  # validates the id
+            info = sector_feature_info(c.sector_map(sector))
+            for item in data["features"]:
+                item["info"] = info.get(item["feature"])
+            for item in [data, *data["sources"]]:
+                stamp = item.get("last_fetch")
+                item["last_fetch"] = stamp.isoformat() if stamp is not None else None
+            return data
+
+        return await call(run)
+
     async def panel(request: Request) -> dict:
         sector, start, end, freq = _panel_args(await _body(request))
 
@@ -496,6 +512,7 @@ def create_app(container_factory: Callable[[], Container] = build_container, tok
         Route("/api/meta", endpoint(meta)),
         Route("/api/sectors", endpoint(sectors)),
         Route("/api/sectors/{sector}/map", endpoint(sector_map)),
+        Route("/api/dashboard", endpoint(dashboard)),
         Route("/api/panel", endpoint(panel), methods=["POST"]),
         Route("/api/panel/export", endpoint(panel_export), methods=["POST"]),
         Route("/api/audit", endpoint(audit), methods=["POST"]),

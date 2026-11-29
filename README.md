@@ -319,7 +319,7 @@ mlbooster web                                             # yerel web paneli: ht
 
 | Ekran | İçerik |
 |---|---|
-| Genel bakış | Adım akışı ve sektör kartları (her sektörde kaç feature'ın hazır olduğu) |
+| Genel bakış | Seçili sektörün son durumu: güncel ve güncellenmeyen feature'lar, dikkat isteyenler, son değerler ve seyirleri, pazar payı özeti; ayrıca bütün veri kaynaklarının durumu. Yalnızca bilgisayarınızdaki veriyi gösterir |
 | 1. Sektör ve kaynaklar | Okunur feature adları, dönüşüm, birim, kaynak ve yayın gecikmesi; eksik seri kodları için "Yapılması gerekenler" |
 | 2. Feature paneli | Frekans seçimi (aylık, haftalık, iş günü), son değer ve önceki döneme göre farkı veren seri kartları, CSV/Parquet indirme |
 | 3. Veri kalitesi | Feature bazında durum, outlier ve yapısal kırılma işaretli grafik, her bulgu için "Öneri" |

@@ -40,7 +40,7 @@ function num(v, digits = 2) {
   const a = Math.abs(v);
   return nf(a >= 1000 ? 0 : a >= 100 ? Math.min(1, digits) : digits).format(v);
 }
-const pctText = (v, d = 1) => (v === null || v === undefined ? "—" : `%${nf(d).format(v)}`);
+const pctText = (v, d = 1) => (v === null || v === undefined ? "—" : `${v < 0 ? "−" : ""}%${nf(d).format(Math.abs(v))}`);
 const ratioPct = (v, d = 1) => (v === null || v === undefined ? "—" : pctText(v * 100, d));
 const monthName = (iso) => (iso ? `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}` : "—");
 const dateTR = (iso) => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : "—");
@@ -59,11 +59,11 @@ function valueText(info, v) {
 function deltaText(info, a, b) {
   if (a === null || b === null || a === undefined || b === undefined) return null;
   const d = a - b;
-  const sign = d > 0 ? "+" : d < 0 ? "−" : "±";
-  if (!info) return `${sign}${num(Math.abs(d), 3)}`;
-  if (info.transform === "log_diff") return `${sign}${nf(1).format(Math.abs(d) * 100)} puan`;
-  if (info.transform === "yoy_pct" || info.unit.startsWith("yüzde")) return `${sign}${nf(2).format(Math.abs(d))} puan`;
-  return `${sign}${num(Math.abs(d), 2)}`;
+  const log = info?.transform === "log_diff";
+  const points = log || info?.transform === "yoy_pct" || Boolean(info?.unit.startsWith("yüzde"));
+  const size = !info ? num(Math.abs(d), 3) : log ? nf(1).format(Math.abs(d) * 100) : points ? nf(2).format(Math.abs(d)) : num(Math.abs(d), 2);
+  const sign = /^0([,.]0+)?$/.test(size) ? "±" : d > 0 ? "+" : "−"; // a change that rounds to zero has no direction
+  return `${sign}${size}${points ? " puan" : ""}`;
 }
 
 // --- API ---------------------------------------------------------------------------------------------------
@@ -244,7 +244,7 @@ const FEATURE_STATUS = { ready: "ok", pending_discovery: "warn", no_provider: "n
 // What the user needs to do for a skipped feature.
 function skippedAdvice(m, name, reason) {
   const label = labelOf(m, name);
-  if (/keşif bekliyor|seri kodu bekleniyor/.test(reason)) return [h("strong", {}, label), ": EVDS seri kodu henüz bağlanmadı. Yapay zekâ aracınıza", h("em", {}, `"${label.toLocaleLowerCase("tr")} serisini bul"`), " yazın ya da seriyi ", h("code", { class: "pill" }, "mlbooster catalog search"), " komutuyla arayıp ", h("code", { class: "pill" }, "catalog set-feature"), " komutuyla bağlayın."];
+  if (/keşif bekliyor|seri kodu bekleniyor/.test(reason)) return [h("strong", {}, label), ": EVDS seri kodu henüz bağlanmadı. Yapay zekâ aracınıza ", h("em", {}, `"${label.toLocaleLowerCase("tr")} serisini bul"`), " yazın ya da seriyi ", h("code", { class: "pill" }, "mlbooster catalog search"), " komutuyla arayıp ", h("code", { class: "pill" }, "catalog set-feature"), " komutuyla bağlayın."];
   if (/sağlayıcısı henüz yok|henüz provider yok/.test(reason)) return [h("strong", {}, label), ": bu kaynak henüz otomatik çekilemiyor; yol haritasında."];
   if (/Credentials|anahtar/i.test(reason)) return [h("strong", {}, label), ": erişim bilgisi tanımlı değil. EVDS API anahtarınızı .env dosyasına EVDS_API_KEY adıyla ekleyin."];
   return [h("strong", {}, label), `: ${reason}`];
@@ -254,24 +254,145 @@ function skippedAdvice(m, name, reason) {
 
 const views = {};
 
+// Overview: summary first, exceptions forward, one layer for the chosen sector and one for every source. It reads only
+// what is already stored on this computer; opening it never calls a source.
+const STATE_BADGE = { current: ["ok", "Güncel"], stale: ["warn", "Güncellenmiyor"], no_data: ["none", "Veri yok"], not_stored: ["none", "Saklanmıyor"], pending: ["warn", "Seri kodu bekliyor"] };
+const stateBadge = (state) => status(...STATE_BADGE[state]);
+const periodLabel = (iso, freq) => (["M", "Q", "S", "A"].includes(freq) ? monthName(iso) : dateTR(iso));
+
+function sparkline(points, format) {
+  if (points.length < 2) return null;
+  const ns = "http://www.w3.org/2000/svg";
+  const values = points.map((p) => p.value);
+  const low = Math.min(...values);
+  const span = Math.max(...values) - low || 1;
+  const xy = values.map((v, i) => `${((i / (values.length - 1)) * 118 + 1).toFixed(1)},${(31 - ((v - low) / span) * 28).toFixed(1)}`);
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 120 34");
+  svg.setAttribute("class", "spark");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", `Son ${values.length} dönemin seyri`);
+  const line = document.createElementNS(ns, "polyline");
+  line.setAttribute("points", xy.join(" "));
+  const hits = points.map((p, i) => {
+    const hit = document.createElementNS(ns, "rect"); // hover target per point, with a native tooltip
+    hit.setAttribute("x", String(Math.max(0, (i - 0.5) * (118 / (values.length - 1)) + 1)));
+    hit.setAttribute("y", "0");
+    hit.setAttribute("width", String(118 / (values.length - 1)));
+    hit.setAttribute("height", "34");
+    const tip = document.createElementNS(ns, "title");
+    tip.textContent = `${monthName(p.date)}: ${format(p.value)}`;
+    hit.append(tip);
+    return hit;
+  });
+  const dot = document.createElementNS(ns, "circle");
+  const [x, y] = xy[xy.length - 1].split(",");
+  dot.setAttribute("cx", x);
+  dot.setAttribute("cy", y);
+  dot.setAttribute("r", "2.5");
+  svg.append(line, dot, ...hits);
+  return svg;
+}
+
+function metric(label, value, note, href, tone) {
+  return h("a", { class: `metric ${tone || ""}`, href },
+    h("span", { class: "label" }, label), h("span", { class: "value" }, value), h("span", { class: "sub" }, note));
+}
+
+function sectorDashboard(d) {
+  const c = d.counts;
+  const label = (f) => f.info?.label || f.feature;
+  const shown = d.features.filter((f) => f.value !== null);
+  const noDeflator = d.features.filter((f) => f.reason === "deflator").length;
+  const noHistory = d.features.filter((f) => f.reason === "history").length;
+  // Features whose source cannot be called yet are explained under that source, not as "build the panel".
+  const blockedBy = (source) => d.features.filter((f) => f.state === "no_data" && !f.reason && f.source === source).length;
+  const blocked = d.missing_credentials.reduce((sum, m) => sum + blockedBy(m.source), 0);
+  const unfetched = c.no_data - noDeflator - noHistory - blocked;
+  const problems = [
+    ...d.features.filter((f) => f.state === "stale").map((f) => ["warn", label(f), `Son gözlem ${periodLabel(f.date, f.freq)}. Güncel veri için paneli yeniden oluşturun.`, "#panel"]),
+    ...d.missing_credentials.map((m) => ["crit", m.name, `Erişim bilgisi eksik: ${m.variables.join(", ")}. Bu değerleri .env dosyasına ekleyin.${blockedBy(m.source) ? ` Verisi alınamayan feature: ${blockedBy(m.source)}.` : ""}`, "#saglik"]),
+    ...(noDeflator ? [["warn", "Reel feature'lar için TÜFE verisi yok", `TÜFE serisi depoda olmadığı için hesaplanamayan feature sayısı: ${noDeflator}. Seri EVDS kaynağından gelir.`, "#saglik"]] : []),
+    ...(unfetched ? [["none", `Henüz verisi çekilmeyen feature: ${unfetched}`, "Paneli oluşturduğunuzda veriler kaynaktan alınır.", "#panel"]] : []),
+    ...(noHistory ? [["none", `Geçmişi yetersiz feature: ${noHistory}`, "Dönüşüm için daha uzun bir seri gerekir. Paneli daha erken bir tarihten başlatın.", "#panel"]] : []),
+    ...(c.pending ? [["warn", `Seri kodu bekleyen feature: ${c.pending}`, "Nasıl tamamlayacağınız veri kaynağı haritasında yazıyor.", "#harita"]] : []),
+  ];
+  return [
+    h("div", { class: "metrics", role: "group", "aria-label": "Sektör durumu" },
+      metric("Güncel feature", `${c.current} / ${c.features}`, "Depoda güncel verisi olanlar", "#panel", c.current ? "ok" : ""),
+      metric("Güncellenmeyen", nf(0).format(c.stale), "Yeni dönemi gelmiş olması gerekenler", "#kalite", c.stale ? "warn" : ""),
+      metric("Henüz veri yok", nf(0).format(c.no_data + c.not_stored), "Çekilmemiş ya da saklanmayan", "#panel", ""),
+      metric("Eksik erişim bilgisi", nf(0).format(d.missing_credentials.length), "Bu sektörün kaynaklarında", "#saglik", d.missing_credentials.length ? "crit" : "")),
+    h("section", { class: "card" },
+      h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Dikkat isteyenler"), h("p", {}, problems.length ? "Önce bunları giderin." : "Bekleyen bir sorun yok."))),
+      problems.length ? h("ul", { class: "attention" }, problems.slice(0, 6).map(([tone, title, text, href]) =>
+        h("li", {}, h("span", { class: `dot ${tone}`, "aria-hidden": "true" }), h("div", {}, h("a", { href }, title), h("p", {}, text))))) : null,
+      problems.length > 6 ? h("p", { class: "caption" }, `${problems.length - 6} madde daha var.`) : null),
+    shown.length ? h("div", { class: "kpis" }, shown.map((f) => h("article", { class: "kpi" },
+      h("div", { class: "kpi-head" }, h("h3", {}, label(f)), f.state === "stale" ? stateBadge("stale") : null),
+      f.info && f.info.transform !== "level" ? h("div", { class: "sub" }, f.info.transform_label) : null,
+      h("div", { class: "kpi-value" }, valueText(f.info, f.value)),
+      h("div", { class: "sub" }, f.previous === null ? "Önceki dönem yok" : `Önceki döneme göre ${deltaText(f.info, f.value, f.previous)}`),
+      sparkline(f.history, (v) => valueText(f.info, v)),
+      h("div", { class: "sub" }, `${periodLabel(f.date, "M")} · ${f.info?.source_owner || f.source}${f.info?.real ? " · reel" : ""}`))))
+      : emptyState("Bu sektörün feature'ları için depoda veri yok", blocked && !unfetched
+        ? "Önce eksik erişim bilgisini ekleyin. Ardından \"Feature paneli\" ekranında paneli oluşturun."
+        : "\"Feature paneli\" ekranında paneli oluşturun. Veriler çekildikçe bu ekran dolar."),
+    d.market_share ? shareSummary(d.market_share) : null,
+  ];
+}
+
+function shareSummary(m) {
+  const who = entityForms(m.noun);
+  return h("section", { class: "card" },
+    h("div", { class: "card-head" },
+      h("div", {}, h("h2", {}, `Pazar payı: ilk ${m.rows.length} ${who.one}`),
+        h("p", {}, `${m.name} · ${m.basis === "ttm" ? "son 12 ay" : "son dönem"}, ${monthName(m.last)} · ${m.source_name}`)),
+      h("a", { href: "#pazar" }, "Ayrıntılı rapor")),
+    table([
+      { label: who.title, key: "name" },
+      { label: "Pay", num: true, render: (r) => sharePct(r.share, 1) },
+      { label: "", render: (r) => { const fillBar = h("i"); fillBar.style.width = `${Math.min(100, (r.share / m.rows[0].share) * 100)}%`; return h("div", { class: "bar wide", "aria-hidden": "true" }, fillBar); } },
+      { label: "Bir yıllık değişim", num: true, render: (r) => (r.change_pp === null ? "—" : ppText(r.change_pp, 1)) },
+    ], m.rows));
+}
+
+function sourceDashboard(d) {
+  const withData = d.sources.filter((s) => s.series_stored);
+  return [
+    h("div", { class: "metrics", role: "group", "aria-label": "Kaynak durumu" },
+      metric("Verisi olan kaynak", `${withData.length} / ${d.sources.length}`, "Yerel depoda", "#saglik", ""),
+      metric("Depodaki seri", nf(0).format(d.stored_series), "Bütün kaynaklar", "#harita", ""),
+      metric("Güncellenmeyen seri", nf(0).format(d.sources.reduce((a, s) => a + s.series_stale, 0)), "Yenilenmesi gerekenler", "#saglik", d.sources.some((s) => s.series_stale) ? "warn" : ""),
+      metric("Erişim bilgisi bekleyen", nf(0).format(d.sources.filter((s) => s.credentials_missing.length).length), "Kaynak", "#saglik", d.sources.some((s) => s.credentials_missing.length) ? "crit" : "")),
+    h("section", { class: "card" },
+      h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Veri kaynakları"), h("p", {}, "Her kaynak için depodaki son gözlem ve son veri çekimi."))),
+      table([
+        { label: "Kaynak", key: "name" },
+        { label: "Durum", render: (s) => (s.credentials_missing.length ? status("crit", "Erişim bilgisi eksik") : stateBadge(s.state)) },
+        { label: "Seri", num: true, render: (s) => `${s.series_stored} / ${s.series_count}` },
+        { label: "Güncellenmeyen", num: true, render: (s) => (s.series_stored ? nf(0).format(s.series_stale) : "—") },
+        { label: "Son gözlem", render: (s) => dateTR(s.last_observation) },
+        { label: "Son veri çekimi", render: (s) => stampTime(s.last_fetch) },
+      ], d.sources, { scroll: true })),
+  ];
+}
+
 views.genel = async (root) => {
-  const go = (id, view = "harita") => { $("#sector").value = id; savePrefs({ sector: id }); location.hash = `#${view}`; };
-  const total = state.sectors.reduce((a, s) => a + s.ready, 0);
+  const go = (id) => { $("#sector").value = id; savePrefs({ sector: id, overview: "sector" }); route(); };
+  const sector = $("#sector").value;
+  const d = await getJSON(`/api/dashboard?sector=${encodeURIComponent(sector)}`);
+  const layer = loadPrefs().overview === "sources" ? "sources" : "sector";
+  const pick = (value, text) => h("button", { type: "button", class: `ghost${layer === value ? " active" : ""}`, "aria-pressed": layer === value ? "true" : "false",
+    onclick: () => { savePrefs({ overview: value }); route(); } }, text);
   fill(root,
-    h("section", { class: "hero" },
-      h("span", { class: "eyebrow" }, "ML Booster Map"),
-      h("h1", {}, "Sektörünüzü seçin, kaynağı belli ve ML'e hazır aylık paneli oluşturun"),
-      h("p", {}, "ML Booster; TCMB EVDS, TÜİK, BDDK, TBB, TSB, BTK, ODMD, EPDK, BKM, EPİAŞ, BIS ve OECD gibi kaynaklardan sektörünüzün verisini çeker ve model ya da sektörel analiz için hazırlar. Her veriyi yayımlandığı aya yazarak (point-in-time) tek bir aylık panelde birleştirir, veri kalitesini denetler ve ML'e hazır feature'ları dışa aktarır. Beş sektörde (bankacılık, sigorta, telekom, otomotiv, akaryakıt) bir marka ya da şirket adı yazarak pazar payını ve rakipleri doğrudan kaynaktan görebilirsiniz. Tüm işlemler bu bilgisayarda yapılır."),
-      h("div", { class: "button-row" },
-        h("button", { type: "button", onclick: () => go($("#sector").value) }, `${sectorName()} ile başla`),
-        h("button", { type: "button", class: "ghost", onclick: () => openGlossary() }, "Terim sözlüğü"))),
-    h("div", { class: "steps" },
-      [["1", "Sektör ve kaynaklar", "Sektörünüzün veri kaynakları ve kullanıma hazır olanlar.", "Çıktı: veri kaynağı haritası", "harita"],
-        ["2", "Feature paneli", "Her feature yayımlandığı aya yazılır (point-in-time) ve tek bir takvimde birleştirilir.", "Çıktı: CSV ya da Parquet panel", "panel"],
-        ["3", "Veri kalitesi", "Güncellenmeyen seriler, eksik değerler, outlier'lar ve yapısal kırılmalar denetlenir.", "Çıktı: önem sırasına göre bulgular", "kalite"]]
-        .map(([n, t, p, o, v]) => h("a", { class: "step", href: `#${v}` }, h("span", { class: "num" }, n), h("h3", {}, t), h("p", {}, p), h("span", { class: "out" }, o)))),
+    viewHead("Genel bakış", layer === "sources" ? "Bütün veri kaynakları" : `${d.sector.name}: son durum`,
+      d.last_fetch ? `Yerel depoda ${nf(0).format(d.stored_series)} seri var; son veri çekimi ${stampTime(d.last_fetch)}. Bu ekran yalnızca depodaki veriyi gösterir.`
+        : "Yerel depoda henüz veri yok. Veri çektikçe bu ekran dolar."),
+    h("div", { class: "button-row", role: "group", "aria-label": "Görünüm" }, pick("sector", d.sector.name), pick("sources", "Bütün kaynaklar")),
+    ...(layer === "sources" ? sourceDashboard(d) : sectorDashboard(d)),
     h("div", { class: "card" },
-      h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Sektörler"), h("p", {}, `${state.sectors.length} sektörde toplam ${total} feature hazır. Bir sektör seçerek başlayın.`))),
+      h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Sektörler"), h("p", {}, "Başka bir sektörün durumunu görmek için seçin."))),
       h("div", { class: "sector-grid" }, state.sectors.map((s) => {
         const bar = h("i");
         bar.style.width = `${s.features ? (s.ready / s.features) * 100 : 0}%`;
@@ -281,10 +402,6 @@ views.genel = async (root) => {
           h("div", { class: "bar", "aria-hidden": "true" }, bar),
           h("small", {}, `${s.ready} / ${s.features} feature hazır · ${s.sources} kaynak`));
       }))),
-    h("div", { class: "trust" },
-      h("div", {}, h("strong", {}, "Look-ahead bias koruması"), h("p", {}, "Her değer yayımlandığı aya yazılır. Panelde o tarihte henüz bilinmeyen bilgi bulunmaz.")),
-      h("div", {}, h("strong", {}, "Kaynağı belli veri"), h("p", {}, "Her feature'ın kurumu, seri kodu ve yayın gecikmesi gösterilir. Lisans notlarını veri kaynağı haritasında bulabilirsiniz.")),
-      h("div", {}, h("strong", {}, "Yerel ve açık kaynak"), h("p", {}, "Veriler bu bilgisayarda işlenir; API anahtarınız yalnızca ait olduğu kuruma gönderilir. Kaynak kod GitHub'da açık."))),
   );
 };
 

@@ -62,6 +62,7 @@ from mlbooster.application.use_cases import (
     WebResearch,
 )
 from mlbooster.application.use_cases.clients import InstallSkills, SetupClient
+from mlbooster.application.use_cases.dashboard import Dashboard
 from mlbooster.application.use_cases.sources import ReadStoredSeries, SourceGuide
 from mlbooster.application.use_cases.trends_mirror import MirrorSource, MirrorState
 from mlbooster.domain.errors import InvalidInput
@@ -232,6 +233,10 @@ class Container:
     @property
     def source_guide(self) -> SourceGuide:
         return SourceGuide(self.catalog, self.providers, self.credentials)
+
+    @property
+    def dashboard(self) -> Dashboard:
+        return Dashboard(self.catalog, self.observations, self.source_guide)
 
     @property
     def read_series(self) -> ReadStoredSeries:
