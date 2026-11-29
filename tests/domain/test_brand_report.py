@@ -1,10 +1,21 @@
+from datetime import date
+
 import pandas as pd
 import pytest
 
 from mlbooster.domain.errors import InvalidInput
-from mlbooster.domain.model import Frequency
+from mlbooster.domain.model import BrandGroup, Frequency, GroupMember
+from mlbooster.domain.services import brand_groups
 from mlbooster.domain.services.brand_features import brand_metrics, monthly_grid, panel_id, point_in_time
-from mlbooster.domain.services.brand_report import headline, merge_competitors, merged_issues, movers, series_summary
+from mlbooster.domain.services.brand_report import (
+    brand_label,
+    group_headline,
+    headline,
+    merge_competitors,
+    merged_issues,
+    movers,
+    series_summary,
+)
 from mlbooster.domain.services.market_share import ShareConfig, analyze
 from mlbooster.domain.validation import slug
 
@@ -84,11 +95,15 @@ def test_issues_are_listed_once_with_their_series():
 
 
 def test_headline_is_turkish_with_period_and_units():
-    primary = {"basis": "ttm", "last": "2026-10-31", "series": "ODMD.TOPLAM", "share": 4.61, "players": 55, "rank": 10, "d_year_pp": 1.8}
-    assert headline("Togg", "Otomotiv", primary) == (
-        "Togg, Otomotiv sektöründe ODMD.TOPLAM serisinde Ekim 2026 itibarıyla son 12 ay bazında %4,6 pay ile 55 aktif "
-        "şirket arasında 10. sırada. Payı bir yılda +1,8 puan değişti."
+    primary = {"basis": "ttm", "last": "2026-10-31", "series": "ODMD.TOPLAM", "name": "Araç satışları (adet)", "share": 4.61,
+               "players": 55, "rank": 10, "d_year_pp": 1.8}  # fmt: skip
+    assert headline("Togg", "Otomotiv", primary, "marka") == (
+        "Togg, Otomotiv sektöründe Ekim 2026 itibarıyla son 12 ayda %4,6 pay ile 55 marka arasında 10. sırada. "
+        "Payı bir yılda 1,8 puan arttı. Ölçü: Araç satışları (adet)."
     )
+    assert "ODMD.TOPLAM" not in headline("Togg", "Otomotiv", primary)
+    assert "0,7 puan azaldı" in headline("X", "Y", {**primary, "d_year_pp": -0.7})
+    assert "Payı bir yılda değişmedi." in headline("X", "Y", {**primary, "d_year_pp": -0.01})
     assert "bir yılda" not in headline("X", "Y", {**primary, "basis": "period", "d_year_pp": None})
 
 
@@ -156,3 +171,32 @@ def test_panel_id_is_a_safe_slug_for_any_name():
         value = panel_id(name, "tbb:3")
         assert slug(value, "sector") == value
     assert panel_id("X", "tbb:3") != panel_id("X", "tbb:4")
+
+
+@pytest.mark.parametrize(
+    ("source", "shown"),
+    [("RENAULT", "Renault"), ("Ford", "Ford"), ("ALFA ROMEO", "Alfa Romeo"), ("MERCEDES-BENZ", "Mercedes-Benz"), ("BMW", "BMW"), ("SEAT", "SEAT")],
+)
+def test_brand_names_are_written_the_same_way(source, shown):
+    assert brand_label(source) == shown
+
+
+def test_group_headline_warns_when_a_partly_owned_member_decides_the_rank():
+    primary = {"basis": "ttm", "last": "2026-10-31", "share": 15.2, "players": 48, "rank": 1, "d_year_pp": 0.3}
+    plain = group_headline("Grup", "Otomotiv", primary, 8, "marka")
+    assert "48 marka arasında 1. sırada" in plain and "tek marka sayılır" in plain and "Dikkat" not in plain
+    partial = {"members": [{"name": "Škoda", "ownership": 0.5}], "share": 11.56, "rank": 2}
+    text = group_headline("Grup", "Otomotiv", primary, 8, "marka", partial)
+    assert "Škoda (ortaklık payı %50) satışlarının tamamı gruba yazıldı" in text and "%11,6 payla 2. sırada olur" in text
+
+
+def test_share_and_rank_without_partly_owned_members():
+    members = (
+        GroupMember("A", "A", "u", date(2026, 1, 1)), GroupMember("B", "B", "u", date(2026, 1, 1), ownership=0.5),
+    )  # fmt: skip
+    group = BrandGroup("g", "Grup", "odmd", members)
+    players = [{"entity": "R", "share": 12.0, "rank": 1}, {"entity": "a", "share": 11.0, "rank": 2}, {"entity": "b", "share": 4.0, "rank": 3}]
+    out = brand_groups.summary(group, players, {"A": "a", "B": "b"}, 15.0, date(2026, 10, 31))["without_partial"]
+    assert out == {"members": [{"name": "B", "ownership": 0.5}], "share": 11.0, "rank": 2}
+    full = BrandGroup("g", "Grup", "odmd", (members[0],))
+    assert brand_groups.summary(full, players, {"A": "a"}, 11.0, date(2026, 10, 31))["without_partial"] is None

@@ -48,9 +48,9 @@ FAMILIES = {"brand": "marka", "base": "panel değişkeni", "lag": "lag", "rollin
 def _chart(history: dict, focus: str) -> str:
     dates = [date.fromisoformat(d) for d in history["dates"]]
     series = history["series"]
-    names = [focus, *[n for n in series if n != focus and n not in {"Diğer şirketler", "Listelenmeyen"}]][:3]
+    names = [focus, *[n for n in series if n != focus and not n.startswith("Diğer ") and n != "Listelenmeyen"]][:3]
     return line_chart(LineChart(dates, [Series(n, series[n], i + 1) for i, n in enumerate(names) if n in series],
-                                f"Pazar payı (%): {focus} ve en büyük şirketler", y_format=lambda v: f"%{num(v, 0)}"))  # fmt: skip
+                                f"Pazar payı (%): {focus} ve en büyük rakipler", y_format=lambda v: f"%{num(v, 0)}"))  # fmt: skip
 
 
 def summary_section(r: dict, narrative: str | None) -> str:
@@ -62,7 +62,7 @@ def summary_section(r: dict, narrative: str | None) -> str:
         body += '<p class="muted">Sonuçlar proxy veriye dayanıyor; payları yaklaşık değer olarak yorumlayın.</p>'
     body += H.kpis([
         ("Pay", pct(p["share"]), f"{BASIS.get(p['basis'], p['basis'])} · {month(p['last'])}"),
-        ("Sıra", f"{p['rank']} / {p['players']}", f"bir yıl önce {p['rank_year_ago']}. sıra" if p.get("rank_year_ago") else "aktif şirketler arasında"),
+        ("Sıra", f"{p['rank']} / {p['players']}", f"bir yıl önce {p['rank_year_ago']}. sıra" if p.get("rank_year_ago") else "sıralamadakiler arasında"),
         ("Bir yıllık değişim", pp(p.get("d_year_pp")), None),
         ("Lidere uzaklık", gap, gap_note),
         ("HHI", num(conc["hhi"], 0), f"yoğunlaşma {HHI_CLASS.get(conc['class'], conc['class'])}"),
@@ -72,7 +72,7 @@ def summary_section(r: dict, narrative: str | None) -> str:
         body += H.markdown(narrative)
     if r.get("others"):
         names = ", ".join(f"{m['name']} ({m['id']})" for m in r["others"])
-        body += f'<p class="muted">Adı benzeyen diğer şirketler: {H.esc(names)}.</p>'
+        body += f'<p class="muted">Adı benzeyen diğer adlar: {H.esc(names)}.</p>'
     return H.section("Marka özeti", body, "summary")
 
 
@@ -84,7 +84,7 @@ def group_section(g: dict) -> str:
         since = f"{m['from']} tarihinden itibaren" if m["from"] else "başlangıcı doğrulanamadı"
         basis = safe_link(m["url"], "belge") + H.esc(f" · {m['checked']}" + (f" · {m['note']}" if m["note"] else ""))
         rows.append((H.esc(name), pct(m["share"], 2), "—" if m["rank"] is None else m["rank"], signed(m["d_year_pp"]), H.esc(since), basis))
-    body = f"<p><strong>Grup payı {pct(g['share'], 2)}: {H.esc(g['label'])}.</strong> Kaynak bu grubu ayrı bir şirket olarak yayımlamaz.</p>"
+    body = f"<p><strong>Grup payı {pct(g['share'], 2)}: {H.esc(g['label'])}.</strong> Kaynak bu grubu ayrıca yayımlamaz.</p>"
     body += H.table(["Marka", "Pay", "Sıra", "Yıllık değişim (puan)", "Üyelik", "Dayanak"], rows, numeric=[1, 2, 3], raw=range(6))
     body += "<ul>" + "".join(f"<li>{H.esc(n)}</li>" for n in g["notes"]) + "</ul>"
     return H.section(f"{g['name']}: grup bileşimi", body, "group")
@@ -113,7 +113,7 @@ def competitor_section(r: dict, documented: dict | None) -> str:
         grouped: dict[str, list[str]] = {}
         for x in c["reasons"]:
             grouped.setdefault(x["reason"], []).append(x["series"])
-        lines = [f"{reason}: {len(codes)} seride" if len(codes) > 1 else f"{reason}: {names.get(codes[0], codes[0])}"
+        lines = [f"{reason}: {len(codes)} seride" if len(codes) > 1 else reason if codes[0] == "segment" else f"{reason}: {names.get(codes[0], codes[0])}"
                  for reason, codes in grouped.items()]  # fmt: skip
         evidence = "; ".join(lines[:MAX_REASONS]) + (f"; {len(lines) - MAX_REASONS} gerekçe daha" if len(lines) > MAX_REASONS else "")
         d = docs.get(c["entity"])

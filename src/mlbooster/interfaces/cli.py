@@ -425,7 +425,7 @@ def market_share(
     meta, conc = result["meta"], result["concentration"]["latest"]
     if src := meta.get("source"):
         typer.echo(f"{src['name']} · {src['attribution']}")
-    typer.echo(f"Dönem {meta['first']} – {meta['last']} · taban: {BASIS_LABELS.get(meta['basis'], meta['basis'])} · {meta['entities']} şirket")
+    typer.echo(f"Dönem {meta['first']} – {meta['last']} · taban: {BASIS_LABELS.get(meta['basis'], meta['basis'])} · {meta['entities']} {meta.get('entity_noun', 'şirket')}")
     typer.echo(f"HHI {tr_num(conc['hhi'], ',.0f')} ({HHI_CLASS_LABELS.get(conc['class'], conc['class'])}) · CR3 %{tr_num(conc['cr3'], '.1f')} · "
                f"eşdeğer şirket {tr_num(conc['equivalent_players'], '.1f')}")
     for p in result["players"][:top_n]:

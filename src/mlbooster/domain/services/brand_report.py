@@ -139,19 +139,43 @@ def merged_issues(results: list[tuple[str, dict]]) -> list[dict]:
     return list(merged.values())
 
 
-def headline(brand: str, sector: str, primary: dict) -> str:
-    basis = "son 12 ay" if primary["basis"] == "ttm" else "dönem"
+# Names written in capitals on purpose; every other all-capitals brand name is shown capitalised.
+UPPERCASE_BRANDS = frozenset({"BMW", "BYD", "DS", "MG", "SEAT", "TOGG", "GWM", "JAC", "SWM", "DFSK", "KGM", "XEV"})
+
+
+def brand_label(name: str) -> str:
+    """A brand name as a reader writes it: sources mix 'RENAULT' with 'Fiat'."""
+    if name != name.upper():
+        return name
+    words = [w if w in UPPERCASE_BRANDS else "-".join(part.capitalize() for part in w.split("-")) for w in name.split()]
+    return " ".join(words)
+
+
+def headline(brand: str, sector: str, primary: dict, noun: str = "şirket") -> str:
+    basis = "son 12 ayda" if primary["basis"] == "ttm" else "son dönemde"
     text = (
-        f"{brand}, {sector} sektöründe {primary['series']} serisinde {month_label(date.fromisoformat(primary['last']))} itibarıyla {basis} "
-        f"bazında {tr_pct(primary['share'])} pay ile {primary['players']} aktif şirket arasında {primary['rank']}. sırada."
+        f"{brand}, {sector} sektöründe {month_label(date.fromisoformat(primary['last']))} itibarıyla {basis} "
+        f"{tr_pct(primary['share'])} pay ile {primary['players']} {noun} arasında {primary['rank']}. sırada."
     )
-    if primary.get("d_year_pp") is not None:
-        text += f" Payı bir yılda {tr_num(primary['d_year_pp'], '+.1f')} puan değişti."
+    change = primary.get("d_year_pp")
+    if change is not None:
+        amount = tr_num(abs(change), ".1f")
+        text += " Payı bir yılda değişmedi." if amount == tr_num(0.0, ".1f") else f" Payı bir yılda {amount} puan {'arttı' if change > 0 else 'azaldı'}."
+    if primary.get("name"):
+        text += f" Ölçü: {primary['name']}."
     return text
 
 
-def group_headline(group: str, sector: str, primary: dict, members: int) -> str:
-    return headline(group, sector, primary) + f" Bu pay kaynakta yayımlanmaz; {members} üye markanın toplamıdır."
+def group_headline(group: str, sector: str, primary: dict, members: int, noun: str = "marka", without_partial: dict | None = None) -> str:
+    text = headline(group, sector, primary, noun)
+    text += f" Bu pay kaynakta yayımlanmaz; {members} üye markanın toplamıdır ve grup sıralamada tek {noun} sayılır."
+    if without_partial:
+        owned = ", ".join(f"{m['name']} (ortaklık payı {tr_pct(m['ownership'] * 100, '.0f')})" for m in without_partial["members"])
+        text += (
+            f" Dikkat: {owned} satışlarının tamamı gruba yazıldı. Bu satışlar sayılmazsa grup "
+            f"{tr_pct(without_partial['share'])} payla {without_partial['rank']}. sırada olur."
+        )
+    return text
 
 
 def source_note(source, is_proxy: bool) -> dict:

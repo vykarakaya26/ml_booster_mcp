@@ -1,4 +1,5 @@
 id: tbb
+entity_noun: banka  # one entity row of this source
 name: TBB Veri Sorgulama Sistemi (Mali Tablolar)
 owner: Türkiye Bankalar Birliği
 # The provider pins this host and posts JSON to the report page's endpoint (/api/router).

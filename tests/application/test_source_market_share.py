@@ -36,7 +36,7 @@ def test_entity_rows_become_players_and_the_total_becomes_toplam(setup):
     assert set(table["entity"]) == {"TOPLAM", "Mevduat-Kamu", "Mevduat-Yerli Özel", "Katılım"}
     assert len(table) == 24 * 4 and table["date"].iloc[0] == "2024-01-31"
     assert meta == {
-        "source": "bddk", "series": "BDDK.AKTIF", "name": "Toplam aktifler, banka grubuna göre (milyon TL)",
+        "entity_noun": "grup", "source": "bddk", "series": "BDDK.AKTIF", "name": "Toplam aktifler, banka grubuna göre (milyon TL)",
         "unit": "million_try", "kind": "level", "is_proxy": False, "attribution": "Kaynak: BDDK — BDDK Aylık Bülten",
     }  # fmt: skip
     assert len(factory.calls) == 1

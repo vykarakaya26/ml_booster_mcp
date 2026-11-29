@@ -140,7 +140,7 @@ def test_analysis_of_a_car_brand(world):
     assert out["concentration"]["hhi"] > 0 and out["concentration"]["class"] in {"low", "moderate", "high"}
     assert [s["series"] for s in out["series"]] == ["ODMD.TOPLAM", "ODMD.OTOMOBIL", "ODMD.OTOMOBIL.YERLI", "ODMD.OTOMOBIL.ITHAL", "ODMD.TOPLAM.YERLI"]
     assert out["skipped_series"] == {"ODMD.HAFIF_TICARI": "Aranan marka ya da şirket bu seride yer almıyor"}
-    assert out["headline"].startswith("TOGG, Otomotiv sektöründe ODMD.TOPLAM serisinde Aralık 2025")
+    assert out["headline"].startswith("TOGG, Otomotiv sektöründe Aralık 2025 itibarıyla son 12 ayda")
     assert out["period"]["last"] == "2025-12-31"
 
 
@@ -153,7 +153,7 @@ def test_analysis_fetches_the_series_of_the_source_in_one_pass(world):
 def test_every_competitor_has_a_reason_and_the_brand_itself_is_not_listed(world):
     out = world.analyze("Togg", start=date(2022, 1, 1), end=date(2025, 12, 31))
     assert out["competitors"] and all(c["reasons"] for c in out["competitors"])
-    assert {c["entity"] for c in out["competitors"]} <= {"RENAULT", "Fiat"}
+    assert {c["entity"] for c in out["competitors"]} <= {"Renault", "Fiat"}
 
 
 def test_segment_series_give_the_mix_and_the_shift_share(world):

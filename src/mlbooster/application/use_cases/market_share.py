@@ -78,7 +78,7 @@ class SourceShareTable:
              "value": values}
         )  # fmt: skip
         meta = {
-            "source": source.id, "series": code, "name": seed.name, "unit": seed.unit, "kind": seed.kind.value,
+            "entity_noun": source.entity_noun, "source": source.id, "series": code, "name": seed.name, "unit": seed.unit, "kind": seed.kind.value,
             "is_proxy": bool(df["is_proxy"].fillna(False).astype(bool).any()),
             "attribution": f"Kaynak: {source.owner} — {source.name}",
         }  # fmt: skip
@@ -219,6 +219,7 @@ class AnalyzeMarketShare:
         config = replace(config, kind=kind or series_kind, unit=config.unit or meta["unit"] or "")
         out = self(table, config, sector_id, start)
         out["meta"]["source"] = meta
+        out["meta"]["entity_noun"] = meta["entity_noun"]
         if meta.get("aggregated_from"):
             out["issues"].append({"severity": "info", "check": "aggregated_to_monthly",
                                   "message": "Seri ay altı frekansta; paylar takvim aylarına çevrilerek hesaplandı (akım: toplam, stok: ortalama, tamamlanmamış son ay hariç)."})  # fmt: skip

@@ -456,6 +456,14 @@ const CHECKS = {
   managed_path: ["Kontrollü seyir", null, "Geçmişteki düşük volatilite, ani sıçrama riskini olduğundan küçük gösterebilir. Feature'ı yorumlarken eski yapısal kırılma dönemlerini de hesaba katın."],
 };
 const SEVERITY = { high: ["crit", "Kritik"], medium: ["warn", "Uyarı"], info: ["none", "Bilgi"] };
+// What one row of a source is, with the forms the sentences need (no suffix is built at run time).
+const ENTITY_NOUNS = {
+  "şirket": { title: "Şirket", many: "şirketler", of: "şirketin" },
+  marka: { title: "Marka", many: "markalar", of: "markanın" },
+  banka: { title: "Banka", many: "bankalar", of: "bankanın" },
+  grup: { title: "Grup", many: "gruplar", of: "grubun" },
+};
+const entityForms = (noun) => ({ one: ENTITY_NOUNS[noun] ? noun : "şirket", ...(ENTITY_NOUNS[noun] || ENTITY_NOUNS["şirket"]) });
 const STATIONARITY = { stationary: "Durağan", unit_root: "Durağan olmayan (birim kök)", break_suspected: "Yapısal kırılma şüphesi", inconclusive: "Belirsiz" };
 const WORST = { crit: "Giderilmeli", warn: "İncelenmeli", ok: "Sorun yok" };
 
@@ -609,7 +617,7 @@ views.saglik = async (root) => {
 // --- market share and competitors -----------------------------------------------------------------
 
 const SHARE_COLORS = Array.from({ length: 10 }, (_, i) => `var(--cat-${i + 1})`);
-const SHARE_REST = { "Diğer şirketler": "var(--muted)", "Listelenmeyen": "var(--axis)" };
+const SHARE_REST = { "Diğer markalar": "var(--muted)", "Diğer bankalar": "var(--muted)", "Diğer gruplar": "var(--muted)", "Diğer şirketler": "var(--muted)", "Listelenmeyen": "var(--axis)" };
 const MAX_TABLE_BYTES = 8 * 1024 * 1024 - 16 * 1024; // the API caps the request at 8 MB; room for the JSON envelope
 const SAMPLE = { url: "/static/sample_market_share.csv", name: "sample_market_share.csv" };
 
@@ -1090,29 +1098,30 @@ views.pazar = async (root) => {
       const color = SHARE_REST[name] || SHARE_COLORS[k++ % SHARE_COLORS.length];
       return { name, values, color, width: isFocus ? 3.5 : null, dash: SHARE_REST[name] ? "4 4" : null };
     });
+    const who = entityForms(r.entity_noun);
     const reasonLines = (c) => {
       const groups = new Map();
       for (const x of c.reasons) groups.set(x.reason, [...(groups.get(x.reason) || []), x.series]);
-      const lines = [...groups].map(([reason, codes]) => (codes.length > 1 ? `${reason}: ${codes.length} seride` : `${reason}: ${seriesName(codes[0])}`));
+      const lines = [...groups].map(([reason, codes]) => (codes.length > 1 ? `${reason}: ${codes.length} seride` : codes[0] === "segment" ? reason : `${reason}: ${seriesName(codes[0])}`));
       return lines.length > 4 ? [...lines.slice(0, 4), `${lines.length - 4} gerekçe daha`] : lines;
     };
     const moverList = (rows) => (rows.length
       ? h("ul", {}, rows.map((x) => h("li", {}, h("strong", {}, x.entity), ` ${sharePct(x.share)} · ${ppText(x.d_year_pp, 2)}`)))
-      : h("p", { class: "muted" }, "Yakın sıralarda şirket yok."));
+      : h("p", { class: "muted" }, `Yakın sıralarda ${who.one} yok.`));
     const seg = r.segments;
     const ss = seg?.shift_share;
     fill(out,
       summary(
         [h("strong", {}, r.headline)],
         r.is_proxy ? "Sonuçlar proxy veriye dayanıyor; payları yaklaşık değer olarak yorumlayın." : null,
-        `Yoğunlaşma: HHI ${num(conc.hhi, 0)} (${L.hhi_class[conc.class]}), ilk üç şirket ${sharePct(conc.cr3)}, ilk beş şirket ${sharePct(conc.cr5)}.`),
+        `Yoğunlaşma: HHI ${num(conc.hhi, 0)} (${L.hhi_class[conc.class]}), ilk üç ${who.one} ${sharePct(conc.cr3)}, ilk beş ${who.one} ${sharePct(conc.cr5)}.`),
       h("div", { class: "tiles" },
         tile("Pay", sharePct(p.share), `${basisText} · ${monthName(p.last)}`, "Hesap"),
-        tile("Sıra", `${p.rank} / ${p.players}`, p.rank_year_ago ? `bir yıl önce ${p.rank_year_ago}. sıra` : "aktif şirketler arasında", "Hesap"),
+        tile("Sıra", `${p.rank} / ${p.players}`, p.rank_year_ago ? `bir yıl önce ${p.rank_year_ago}. sıra` : `${who.many} arasında`, "Hesap"),
         tile("Bir yıllık değişim", ppText(p.d_year_pp, 2), `trend: ${trendText(p)}`, "Hesap"),
         tile("Lidere uzaklık", p.rank === 1 ? "Lider" : `${fx(1).format(p.gap_to_leader_pp)} puan`, p.rank === 1 ? `en yakın rakip: ${p.next_below || "—"}` : `lider: ${p.leader} ${sharePct(p.leader_share)}`, "Hesap"),
         tile("HHI", num(conc.hhi, 0), `yoğunlaşma ${L.hhi_class[conc.class]}`, "Hesap")),
-      r.others.length ? h("p", { class: "caption" }, `Adı benzeyen diğer şirketler: ${r.others.map((m) => m.name).join(", ")}. Aradığınız bunlardan biriyse adı daraltarak yeniden arayın.`) : null,
+      r.others.length ? h("p", { class: "caption" }, `Adı benzeyen diğer ${who.many}: ${r.others.map((m) => m.name).join(", ")}. Aradığınız bunlardan biriyse adı daraltarak yeniden arayın.`) : null,
       groupCard(r.group),
       h("section", { class: "card" },
         h("div", { class: "card-head" }, h("div", {}, h("h2", {}, `Sektör: ${r.sector.name}`), h("p", {}, r.sector.coverage), r.sector.notes ? h("p", {}, r.sector.notes) : null)),
@@ -1127,9 +1136,9 @@ views.pazar = async (root) => {
         ], r.series),
         Object.keys(r.skipped_series).length ? h("p", { class: "caption" }, `Bu seriler rapora girmedi: ${Object.entries(r.skipped_series).map(([c, why]) => (c === "fetch" ? `kaynak okunamadı (${why})` : `${seriesName(c)} (${why})`)).join("; ")}.`) : null),
       h("section", { class: "card" },
-        h("div", { class: "card-head" }, h("div", {}, h("h2", {}, `${r.brand.name} için rakip seti`), h("p", {}, "Rakipler veriden belirlenir: sıralamada yakınlık, pazar liderliği, ters yönde pay değişimi (ikame korelasyonu) ve benzer segment dağılımı. Daha çok seride öne çıkan şirket üstte yer alır."))),
+        h("div", { class: "card-head" }, h("div", {}, h("h2", {}, `${r.brand.name} için rakip seti`), h("p", {}, "Rakipler veriden belirlenir: sıralamada yakınlık, pazar liderliği, ters yönde pay değişimi (ikame korelasyonu) ve benzer segment dağılımı. Daha çok seride öne çıkanlar üstte yer alır."))),
         r.competitors.length ? table([
-          { label: "Şirket", key: "entity" },
+          { label: who.title, key: "entity" },
           { label: "Pay", num: true, render: (c) => sharePct(c.share) },
           { label: term("substitution", "Korelasyon (r)"), num: true, render: (c) => plainSigned(c.r, 2) },
           { label: "Gerekçeler", render: (c) => h("ul", { class: "reasons" }, reasonLines(c).map((x) => h("li", {}, x))) },
@@ -1179,6 +1188,7 @@ views.pazar = async (root) => {
     const ago = r.concentration.year_ago;
     const players = r.players;
     const fp = meta.focus ? players.find((p) => p.entity === meta.focus) : null;
+    const who = entityForms(meta.entity_noun);
     const basisText = L.basis[meta.basis] || meta.basis;
     const period = `${periodName(meta.first, ppy)} – ${periodName(meta.last, ppy)}`;
     const trendOf = (p) => L.trend[p.trend] || p.trend;
@@ -1210,14 +1220,14 @@ views.pazar = async (root) => {
       ? h("section", { class: "card" },
         h("div", { class: "card-head" }, h("div", {}, h("h2", {}, `${meta.focus} için rakip seti`), h("p", {}, "Adaylar veriden belirlenir: sıralamada yakınlık, pazar liderliği, ters yönde pay değişimi (ikame korelasyonu) ve benzer segment dağılımı. Gerekçe sayısı arttıkça aday güçlenir."))),
         cands.length ? table([
-          { label: "Şirket", key: "entity" },
+          { label: who.title, key: "entity" },
           { label: "Pay", num: true, render: (c) => sharePct(c.share) },
           { label: term("substitution", "Korelasyon (r)"), num: true, render: (c) => plainSigned(c.r, 2) },
           { label: "Gerekçeler", render: (c) => h("ul", { class: "reasons" }, c.reasons.map((x) => h("li", {}, x))) },
         ], cands) : h("p", { class: "muted" }, "Veriden belirgin bir rakip adayı çıkmadı."),
         h("details", { class: "about" }, h("summary", {}, "Tüm şirketlerle ikame korelasyonu"),
           h("div", {}, table([
-            { label: "Şirket", key: "entity" },
+            { label: who.title, key: "entity" },
             { label: "r", num: true, render: (x) => plainSigned(x.r, 2) },
             { label: "Gözlem (n)", num: true, key: "n" },
             { label: "Anlamlı", render: (x) => (x.significant ? status("ok", "Evet") : status("none", "Hayır")) },
@@ -1253,8 +1263,8 @@ views.pazar = async (root) => {
 
     fill(out,
       summary(
-        [h("strong", {}, `${periodName(meta.last, ppy)} itibarıyla ilk üç şirketin toplam payı ${sharePct(conc.cr3)}; HHI ${num(conc.hhi, 0)} ile yoğunlaşma ${L.hhi_class[conc.class]} düzeyde.`),
-          ` Paylar ${basisText} tabanında, ${meta.entities} şirket üzerinden hesaplandı.`],
+        [h("strong", {}, `${periodName(meta.last, ppy)} itibarıyla ilk üç ${who.of} toplam payı ${sharePct(conc.cr3)}; HHI ${num(conc.hhi, 0)} ile yoğunlaşma ${L.hhi_class[conc.class]} düzeyde.`),
+          ` Paylar ${basisText} tabanında, ${meta.entities} ${who.one} üzerinden hesaplandı.`],
         fp ? `${fp.entity} ${sharePct(fp.share)} payla ${fp.rank}. sırada; payı bir yılda ${ppText(fp.d_year_pp)} değişti; trend: ${trendOf(fp)}.` : "Rakip setini ve segment ayrıştırmasını görmek için incelemek istediğiniz şirketi seçin.",
         gainers.length || losers.length
           ? `Son ${o.trend_years} yılda anlamlı biçimde pay kazananlar: ${gainers.length ? listNames(gainers) : "yok"}; pay kaybedenler: ${losers.length ? listNames(losers) : "yok"}.`
@@ -1262,7 +1272,7 @@ views.pazar = async (root) => {
         cands.length ? `${meta.focus} için öne çıkan rakip adayları: ${cands.slice(0, 3).map((c) => c.entity).join(", ")}.` : null),
       h("div", { class: "tiles" },
         tile("HHI", num(conc.hhi, 0), `${L.hhi_class[conc.class]} yoğunlaşma${ago ? ` · bir yıl önce ${num(ago.hhi, 0)}` : ""}`, "Hesap"),
-        tile("CR3 / CR5", `${sharePct(conc.cr3)} / ${sharePct(conc.cr5)}`, "ilk 3 ve ilk 5 şirketin toplam payı", "Hesap"),
+        tile("CR3 / CR5", `${sharePct(conc.cr3)} / ${sharePct(conc.cr5)}`, `ilk 3 ve ilk 5 ${who.of} toplam payı`, "Hesap"),
         tile("Eşdeğer şirket sayısı", fx(1).format(conc.equivalent_players), "aynı HHI'yi veren eşit paylı şirket sayısı", "Hesap"),
         fp ? tile(`${fp.entity} payı`, sharePct(fp.share), `${fp.rank}. sıra · bir yılda ${ppText(fp.d_year_pp)}`, "Hesap") : null,
         marketSize !== null ? tile("Pazar büyüklüğü", `${num(marketSize, 0)}${meta.unit ? ` ${meta.unit}` : ""}`, `${basisText}${growth !== null ? ` · bir yılda ${signedPct(growth)}` : ""}`, meta.has_total ? "Ölçüm" : "Hesap") : null,
@@ -1290,7 +1300,7 @@ views.pazar = async (root) => {
         h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Şirketler"), h("p", {}, "Son dönemdeki pay, pay değişimleri ve trend. Trend yılda en az 0,2 puan ve |t| ≥ 2 ise anlamlı sayılır."))),
         table([
           { label: "Sıra", num: true, key: "rank" },
-          { label: "Şirket", render: (p) => h("span", {}, p.entity, p.entity === meta.focus ? h("span", { class: "chip accent tag-after" }, "odak") : null) },
+          { label: who.title, render: (p) => h("span", {}, p.entity, p.entity === meta.focus ? h("span", { class: "chip accent tag-after" }, "odak") : null) },
           { label: "Pay", num: true, render: (p) => sharePct(p.share, 2) },
           { label: "Önceki döneme göre", num: true, render: (p) => ppText(p.d_prev_pp, 2) },
           { label: "Bir yıllık değişim", num: true, render: (p) => ppText(p.d_year_pp, 2) },
