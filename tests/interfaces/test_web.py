@@ -116,6 +116,9 @@ def test_panel_audit_and_export(client):
     assert "usdtry_logdiff" in panel["features"]
     assert len(panel["dates"]) == panel["rows"] == len(panel["columns"]["usdtry_logdiff"])
     assert panel["saved"] is True and "path" not in panel  # the local file path is never sent to the client
+    assert panel["comments"]["series"]["usdtry_logdiff"] and panel["comments"]["table"]
+    stats = panel["stats"]["usdtry_logdiff"]
+    assert stats["n"] <= panel["rows"] and stats["min"] <= stats["median"] <= stats["max"]
 
     audit = client.post("/api/audit", json=scope, headers=AUTH).json()
     assert audit["months"] == len(audit["dates"]) and "counts" in audit
@@ -196,7 +199,7 @@ BANNED_PANEL_TERMS = ("çıta", "çapa", "eğilim", "hizala", "geleceği görmey
 
 
 def test_panel_text_follows_the_writing_guide():
-    for name in ("app.js", "glossary.js", "charts.js", "index.html"):
+    for name in ("app.js", "glossary.js", "charts.js", "heatmap.js", "relations.js", "index.html"):
         text = (WEB_STATIC / name).read_text(encoding="utf-8").lower().replace("İ", "i")
         found = [t for t in BANNED_PANEL_TERMS if t in text]
         assert not found, f"{name}: {found}"
@@ -218,7 +221,8 @@ def test_glossary_has_one_entry_per_term():
     terms = re.findall(r'term: "([^"]+)"', js)
     assert len(terms) == len(set(terms)) and len(terms) > 20
     keys = set(re.findall(r"^  (\w+): \{$", js, re.M))
-    used = set(re.findall(r'term\("(\w+)"', (WEB_STATIC / "app.js").read_text(encoding="utf-8")))
+    scripts = "".join((WEB_STATIC / name).read_text(encoding="utf-8") for name in ("app.js", "relations.js"))
+    used = set(re.findall(r'term\("(\w+)"', scripts))
     assert used and used <= keys
 
 
@@ -553,7 +557,22 @@ def test_dashboard_reads_the_store_and_labels_features(client):
     assert response.status_code == 200
     data = response.json()
     assert data["sector"]["name"] == "Otomotiv" and data["last_fetch"] is None
-    assert all(f["info"]["label"] for f in data["features"])
+    assert all(f["info"]["label"] for f in data["features"]) and data["comments"] == {"heat": {"now": [], "pattern": []}, "share": []}
     assert {s["id"] for s in data["sources"]} >= {"evds3", "odmd", "bkm"}
     assert client.get("/api/dashboard?sector=../x", headers=AUTH).status_code == 400
     assert client.get("/api/dashboard", headers=AUTH).status_code == 400
+
+
+def test_relations_returns_every_measure_on_one_sample(client):
+    scope = {"sector": "telekom", "start": "2019-01", "end": "2026-09-30"}
+    data = client.post("/api/relations", json=scope, headers=AUTH).json()
+    size = len(data["features"])
+    assert size >= 2 and data["stationary"] is True and data["rows"] >= 24
+    assert set(data["matrices"]) == {"pearson", "recent", "spearman", "distance", "partial", "covariance", "covariance_shrunk"}
+    assert all(len(m) == size and all(len(row) == size for row in m) for m in data["matrices"].values())
+    assert data["comments"]["measures"]["pearson"] and data["comments"]["vif"]
+    assert len(data["vif"]) == size and set(data["lags"]) == set(data["features"])
+    assert set(data["columns"]) == set(data["features"])
+    as_is = client.post("/api/relations", json=scope | {"stationary": False}, headers=AUTH).json()
+    assert as_is["differenced"] == [] and as_is["stationary"] is False
+    assert client.post("/api/relations", json=scope | {"start": "2025-06"}, headers=AUTH).status_code == 400

@@ -315,16 +315,21 @@ mlbooster web                                             # yerel web paneli: ht
 
 ### Yerel web paneli
 
-`mlbooster web` komutu tarayıcıda bir panel açar. Panelde şu ekranlar bulunur:
+`mlbooster web` komutu tarayıcıda bir panel açar. Ekranlar CRISP-DM aşamalarına göre sıralanır:
 
-| Ekran | İçerik |
-|---|---|
-| Genel bakış | Seçili sektörün son durumu: güncel ve güncellenmeyen feature'lar, dikkat isteyenler, son değerler ve seyirleri, pazar payı özeti; ayrıca bütün veri kaynaklarının durumu. Yalnızca bilgisayarınızdaki veriyi gösterir |
-| 1. Sektör ve kaynaklar | Okunur feature adları, dönüşüm, birim, kaynak ve yayın gecikmesi; eksik seri kodları için "Yapılması gerekenler" |
-| 2. Feature paneli | Frekans seçimi (aylık, haftalık, iş günü), son değer ve önceki döneme göre farkı veren seri kartları, CSV/Parquet indirme |
-| 3. Veri kalitesi | Feature bazında durum, outlier ve yapısal kırılma işaretli grafik, her bulgu için "Öneri" |
-| Pazar payı ve rakipler | CSV/JSON tablo yükleme ya da yapıştırma (örnek veri hazır) veya "Kaynaktan çek" ile şirket kırılımlı katalog serileri (BDDK, TBB, TSB, BTK, ODMD, EPDK; dönem üst çubuktan), incelenen şirket seçimi; paylar, HHI ve CR3/CR5, pay kazanan ve kaybeden şirketler, ikame korelasyonu ile rakip seti, segment bazında shift-share |
-| Kaynak durumu | Provider canary testleri |
+| Aşama | Ekran | İçerik |
+|---|---|---|
+| Genel | Genel bakış | Aşamaların durumu, güncel ve güncellenmeyen feature'lar, dikkat isteyenler, son değerler, iki takvim yılının aylara göre ısı haritası ve pazar payı özeti; ayrıca bütün veri kaynaklarının durumu. Yalnızca bilgisayarınızdaki veriyi gösterir |
+| 1. İşi anlama | Sektör ve kaynaklar | Okunur feature adları, dönüşüm, birim, kaynak ve yayın gecikmesi; eksik seri kodları için "Yapılması gerekenler" |
+| 2. Veriyi anlama | Veri kalitesi | Feature bazında durum, outlier ve yapısal kırılma işaretli grafik, her bulgu için "Öneri" |
+| 2. Veriyi anlama | İlişki analizi | Pearson, Spearman, mesafe ve kısmi korelasyon, son 36 ayın korelasyonu, kovaryans (Ledoit-Wolf shrinkage ile), VIF, temel bileşenler (PCA), gecikmeli korelasyon ve saçılım grafiği; matrisler ısı haritası olarak |
+| 3. Veri hazırlama | Feature paneli | Frekans seçimi (aylık, haftalık, iş günü); serileri tablo, yıl ve ay ısı haritası ya da grafik olarak görme, betimsel istatistikler, CSV/Parquet indirme |
+| Pazar | Pazar payı ve rakipler | CSV/JSON tablo yükleme ya da yapıştırma (örnek veri hazır) veya "Kaynaktan çek" ile şirket kırılımlı katalog serileri (BDDK, TBB, TSB, BTK, ODMD, EPDK; dönem üst çubuktan), incelenen şirket seçimi; paylar, HHI ve CR3/CR5, pay kazanan ve kaybeden şirketler, ikame korelasyonu ile rakip seti, segment bazında shift-share |
+| Sistem | Kaynak durumu | Provider canary testleri |
+
+Grafik, tablo ve matrislerin yanında, rakamlardan kurallarla üretilen bir "Analist yorumu" bulunur; yorum tahmin içermez ve neden sonuç ilişkisi öne sürmez. Tarih filtresi son beş yılla açılır ve bugünden ileri gitmez.
+
+CRISP-DM'in modelleme, değerlendirme ve yayına alma aşamaları aracın kapsamı dışındadır; panel çıktısını kendi makine öğrenmesi aracınızda kullanırsınız. İlişki analizi betimsel istatistik üretir, model kurmaz.
 
 Her ekran bir "Özet" bölümüyle başlar ve kaynak, veri çekim zamanı, kapsanan dönem ile eksik veriyi gösteren bir damgayla biter. Teknik terimler için aranabilir bir sözlük vardır.
 

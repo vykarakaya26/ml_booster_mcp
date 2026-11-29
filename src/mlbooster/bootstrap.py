@@ -29,6 +29,7 @@ from mlbooster.application.ports import (
 from mlbooster.application.use_cases import (
     AnalyzeBrand,
     AnalyzeMarketShare,
+    AnalyzeRelations,
     AuditPanel,
     BuildBrandFeatures,
     BuildPanel,
@@ -145,6 +146,10 @@ class Container:
     @cached_property
     def audit_panel(self) -> AuditPanel:
         return AuditPanel(self.build_panel)
+
+    @property
+    def analyze_relations(self) -> AnalyzeRelations:
+        return AnalyzeRelations(self.build_panel)
 
     @cached_property
     def check_updates(self) -> CheckForUpdates:

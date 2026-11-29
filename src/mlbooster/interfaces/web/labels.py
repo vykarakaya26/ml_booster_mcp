@@ -8,6 +8,7 @@ technical terms (CLAUDE.md language standard).
 from __future__ import annotations
 
 from mlbooster.domain.model import Frequency, MacroFeature, SeedSeries, SeriesKind, Source, Transform
+from mlbooster.domain.services.commentary import LEVEL, LOG, PCT
 from mlbooster.domain.services.sector_map import SectorMap
 
 UNITS = {
@@ -130,3 +131,13 @@ def feature_info(feature: MacroFeature, source: Source | None) -> dict:
 def sector_feature_info(sector_map: SectorMap) -> dict[str, dict]:
     sources = {entry.source.id: entry.source for entry in sector_map.sources}
     return {e.feature.name: feature_info(e.feature, sources.get(e.feature.source)) for e in sector_map.features}
+
+
+def value_kind(info: dict | None) -> str:
+    """How the readings write a feature's values: log change, percent or plain number."""
+    if info is None:
+        return LEVEL
+    if info["transform"] == Transform.LOG_DIFF.value:
+        return LOG
+    percent = info["transform"] == Transform.YOY_PCT.value or str(info["unit"]).startswith("yüzde")
+    return PCT if percent else LEVEL

@@ -93,6 +93,22 @@ export const GLOSSARY = {
     term: "Güncellenmeyen seri",
     text: "Son gözlemi beklenenden eski olan seridir. Kaynak yayını durdurmuş ya da seri kodunu değiştirmiş olabilir.",
   },
+  shrinkage: {
+    term: "Shrinkage (Ledoit-Wolf)",
+    text: "Az gözlemle hesaplanan kovaryans matrisini daha kararlı bir hedefe doğru çeker. Katsayı 0 ile 1 arasındadır; büyük değer, örneklem tahmininin gürültülü olduğunu gösterir.",
+  },
+  vif: {
+    term: "Varyans büyütme faktörü (VIF)",
+    text: "Bir feature'ın diğer feature'ların tamamıyla ne kadar açıklandığını gösterir. 1 bağımsızlık demektir; 10'un üzeri güçlü çoklu doğrusal bağlantıya işaret eder.",
+  },
+  pca: {
+    term: "Temel bileşen analizi (PCA)",
+    text: "Feature'lardaki ortak değişkenliği birbirinden bağımsız bileşenlere ayırır. Az sayıda bileşen değişkenliğin büyük bölümünü açıklıyorsa feature'lar benzer bilgi taşıyordur.",
+  },
+  lead_lag: {
+    term: "Öncü ve gecikmeli ilişki",
+    text: "Bir serinin birkaç ay önceki değerinin başka bir serinin bugünkü değeriyle korelasyonudur. Sıralamayı gösterir, neden sonuç ilişkisi kanıtlamaz.",
+  },
   stationarity: {
     term: "Durağanlık",
     text: "Serinin ortalamasının ve varyansının zaman içinde sabit kalmasıdır. Durağan olmayan seriler genellikle fark ya da yıllık değişim alınarak modellenir.",
