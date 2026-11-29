@@ -1,4 +1,5 @@
 id: odmd
+entity_noun: marka  # one entity row of this source
 name: ODMD perakende satışlar (marka bazında otomobil ve hafif ticari araç)
 owner: Otomotiv Distribütörleri ve Mobilite Derneği
 # The provider pins this host, reads the report list "Pazar - Perakende Satışlar" (neuralnetwork.aspx?type=36) and

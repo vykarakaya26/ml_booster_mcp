@@ -57,7 +57,7 @@ groups:
     members:
       - {entity: VOLKSWAGEN, name: Volkswagen, url: "https://kap.org.tr/tr/sirket-bilgileri/genel/4028e4a240e8d16e0140e951bf04007b", checked: 2026-11-04, note: "ODMD binek ve ticari araçları Volkswagen adı altında verir"}
       - {entity: AUDI, name: Audi, url: "https://kap.org.tr/tr/sirket-bilgileri/genel/4028e4a240e8d16e0140e951bf04007b", checked: 2026-11-04}
-      - {entity: SKODA, name: Škoda, url: "https://kap.org.tr/tr/sirket-bilgileri/genel/4028e4a240e8d16e0140e951bf04007b", checked: 2026-11-04, note: "Distribütör Yüce Auto; Doğuş Otomotiv'in payı %50 (iştirak). Satışın tamamı toplama girer"}
+      - {entity: SKODA, name: Škoda, ownership: 0.5, url: "https://kap.org.tr/tr/sirket-bilgileri/genel/4028e4a240e8d16e0140e951bf04007b", checked: 2026-11-04, note: "Distribütör Yüce Auto; Doğuş Otomotiv'in payı %50 (iştirak). Satışın tamamı toplama girer"}
       - {entity: SEAT, name: SEAT, url: "https://kap.org.tr/tr/sirket-bilgileri/genel/4028e4a240e8d16e0140e951bf04007b", checked: 2026-11-04}
       - {entity: CUPRA, name: Cupra, url: "https://kap.org.tr/tr/sirket-bilgileri/genel/4028e4a240e8d16e0140e951bf04007b", checked: 2026-11-04}
       - {entity: PORSCHE, name: Porsche, url: "https://kap.org.tr/tr/sirket-bilgileri/genel/4028e4a240e8d16e0140e951bf04007b", checked: 2026-11-04}

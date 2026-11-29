@@ -293,7 +293,27 @@ def _display_names(catalog: Catalog, source_id: str, scan: EntityScan) -> dict[s
         if len(entry.targets) == 1 and entry.targets[0].source == source_id:
             for entity in entry.targets[0].entities:
                 brand_of.setdefault(entity, entry.name)
-    return {name: brand_of[r.entity_id] for r in scan.records if r.source == source_id and r.entity_id in brand_of for name in r.names}
+    records = [r for r in scan.records if r.source == source_id]
+    if catalog.source(source_id).entity_noun != "marka":
+        return {name: brand_of[r.entity_id] for r in records if r.entity_id in brand_of for name in r.names}
+    for group in catalog.brands.groups:  # members carry the brand's own spelling
+        if group.source == source_id:
+            for member in group.members:
+                brand_of.setdefault(member.entity, member.name)
+    shown = {name: brand_of.get(r.entity_id) or report.brand_label(name) for r in records for name in r.names}
+    return shown | {"Diğer şirketler": "Diğer markalar"}
+
+
+def _relabel_summary(summary: dict, display: dict[str, str]) -> dict:
+    return summary | {key: display.get(summary[key], summary[key]) for key in ("focus", "leader", "next_above", "next_below")}
+
+
+def _relabel_history(history: dict, display: dict[str, str]) -> dict:
+    return history | {"series": {display.get(name, name): values for name, values in history["series"].items()}}
+
+
+def _relabel_segments(block: dict, display: dict[str, str]) -> dict:
+    return block | {"segments": [s | {"leader": display.get(s["leader"], s["leader"])} for s in block["segments"]]}
 
 
 def _source_notes(catalog: Catalog, match: BrandMatch, is_proxy: bool) -> list[dict]:
@@ -428,24 +448,35 @@ class AnalyzeBrand:
         exclude = {label for p, _ in results for label in (p.focus, *p.siblings)}
         is_proxy = any(s["is_proxy"] for s in summaries)
         display = _display_names(catalog, match.source, scan)
+        noun = catalog.source(match.source).entity_noun
+        group = self._group(primary_plan, primary, period) if match.group else None
+        # published figures are compared with the labels of the source, so they are read before anything is renamed
+        published = self._published(resolution, match, summaries, {p.seed.code: r["shares"] for p, r in results})
+        if match.group:
+            title = report.group_headline(match.name, sector.name, summaries[0], len(match.entity_ids), noun, group["without_partial"])
+        else:
+            title = report.headline(match.name, sector.name, summaries[0], noun)
+        # only brand names are respelled everywhere; operators of one company keep their own rows in the tables
+        shown = display if noun == "marka" else {}
+        summaries = [_relabel_summary(s, shown) for s in summaries]
         return {
             "query": resolution.query, "status": RESOLVED, "brand": match.as_dict(),
             "others": [m.as_dict() for m in resolution.others],
             "sector": {"id": sector.id, "name": sector.name, "coverage": share.metric, "notes": share.notes},
-            "headline": report.group_headline(match.name, sector.name, summaries[0], len(match.entity_ids)) if match.group else report.headline(match.name, sector.name, summaries[0]),
-            "group": self._group(primary_plan, primary, period) if match.group else None,
+            "headline": title, "entity_noun": noun,
+            "group": group,
             "position": summaries[0], "series": summaries,
             "concentration": summaries[0]["concentration"],
             "competitors": report.merge_competitors([(p.seed.code, r) for p, r in results], segments, exclude, display),
             "movers": report.movers(primary, set(primary_plan.siblings), display),
-            "share_history": primary["shares"],
+            "share_history": _relabel_history(primary["shares"], shown),
             "series_names": {code: seed.name for code in share.series if (seed := catalog.source(match.source).seed(code))},
-            "segments": segments["segments"] if segments else None,
+            "segments": _relabel_segments(segments["segments"], shown) if segments else None,
             "period": {"requested_start": period.start.isoformat(), "first": primary["meta"]["first"], "last": primary["meta"]["last"]},
             "sources": _source_notes(catalog, match, is_proxy), "is_proxy": is_proxy,
             "issues": report.merged_issues([(p.seed.code, r) for p, r in results]),
             "skipped_series": skipped,
-            "evidence": self._published(resolution, match, summaries, {p.seed.code: r["shares"] for p, r in results}),
+            "evidence": published,
         }  # fmt: skip
 
 

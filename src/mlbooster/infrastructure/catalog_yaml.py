@@ -140,6 +140,7 @@ class SourceSchema(_Strict):
     history: HistorySchema = Field(default_factory=HistorySchema)
     # Response size limit in MB; raise it only for sources that publish large files (hard cap 200 MB).
     max_response_mb: int = Field(default=50, ge=1, le=200)
+    entity_noun: Literal["şirket", "marka", "banka", "grup"] = "şirket"
     series: list[SeedSchema] = Field(default_factory=list)
 
     @field_validator("id")
@@ -189,6 +190,7 @@ class SourceSchema(_Strict):
             storage=StoragePolicy(self.storage.raw, self.storage.observations),
             history=HistoryPolicy(self.history.default_years, self.history.revision_days),
             max_response_mb=self.max_response_mb,
+            entity_noun=self.entity_noun,
         )
 
 
@@ -339,6 +341,7 @@ class GroupMemberSchema(_Strict):
     start: date | None = Field(default=None, alias="from")
     end: date | None = Field(default=None, alias="to")
     note: str | None = None
+    ownership: float | None = Field(default=None, gt=0, le=1)
 
     @field_validator("url")
     @classmethod
@@ -348,7 +351,7 @@ class GroupMemberSchema(_Strict):
         return v
 
     def to_domain(self) -> GroupMember:
-        return GroupMember(self.entity, self.name, self.url, self.checked, self.start, self.end, self.note)
+        return GroupMember(self.entity, self.name, self.url, self.checked, self.start, self.end, self.note, self.ownership)
 
 
 class BrandGroupSchema(_Strict):

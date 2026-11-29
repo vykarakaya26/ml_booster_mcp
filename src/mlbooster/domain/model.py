@@ -213,6 +213,7 @@ class Source:
     storage: StoragePolicy = StoragePolicy()
     history: HistoryPolicy = HistoryPolicy()
     max_response_mb: int = 50  # largest HTTP response accepted from this source (catalog caps it at 200)
+    entity_noun: str = "şirket"  # what one entity row of the source is, shown to users: şirket, marka, banka or grup
 
     def seed(self, code: str) -> SeedSeries | None:
         return next((s for s in self.series if s.code == code), None)
@@ -356,6 +357,7 @@ class GroupMember:
     start: date | None = None
     end: date | None = None
     note: str | None = None
+    ownership: float | None = None  # the group's stake when below 1; its whole volume is still counted, and reports say so
 
 
 @dataclass(frozen=True)

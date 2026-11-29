@@ -45,6 +45,21 @@ def _member_row(member: GroupMember, player: dict | None, last: date) -> dict:
     }  # fmt: skip
 
 
+def _without_partial(group: BrandGroup, players: list[dict], labels: dict[str, str], share: float, last: date) -> dict | None:
+    """The group's share and rank if the volume of the members it only partly owns were left out. Those members then
+    stand as players of their own; every fully owned member stays inside the group."""
+    partial = [m for m in group.members if m.ownership is not None and m.ownership < 1 and is_member_at(m, last)]
+    by_label = {p["entity"]: p for p in players}
+    shares = {m.name: (by_label.get(labels.get(m.entity)) or {}).get("share") for m in partial}
+    counted = [m for m in partial if shares[m.name]]
+    if not counted:
+        return None
+    reduced = share - sum(shares[m.name] for m in counted)
+    inside = {labels.get(m.entity) for m in group.members if m not in counted and is_member_at(m, last)}
+    ahead = sum(1 for p in players if p["entity"] not in inside and (p["share"] or 0) > reduced)
+    return {"members": [{"name": m.name, "ownership": m.ownership} for m in counted], "share": reduced, "rank": ahead + 1}
+
+
 def summary(group: BrandGroup, players: list[dict], labels: dict[str, str], share: float, last: date) -> dict:
     """The group next to its members. `players`: the analysis with the brands apart, so each member keeps its own share."""
     by_label = {p["entity"]: p for p in players}
@@ -65,4 +80,4 @@ def summary(group: BrandGroup, players: list[dict], labels: dict[str, str], shar
         notes.append(f"Üyelerin bugünkü payları toplamı %{tr_num(total, '.1f')}; grup payı %{tr_num(share, '.1f')}. Fark, son 12 ay içindeki üyelik değişikliğinden gelir.")
     if group.note:
         notes.append(group.note)
-    return {"id": group.id, "name": group.name, "label": SUM_LABEL, "share": share, "members_sum": total, "members": rows, "notes": notes}
+    return {"id": group.id, "name": group.name, "label": SUM_LABEL, "share": share, "members_sum": total, "without_partial": _without_partial(group, players, labels, share, last), "members": rows, "notes": notes}

@@ -128,7 +128,7 @@ def test_cli_market_share_from_bddk_source(monkeypatch, tmp_path):
         assert route.call_count == 10  # Jan–Oct; November is skipped after the 'latest month' message
         again = CliRunner().invoke(cli.app, args)
         assert again.exit_code == 0 and route.call_count == 10  # served from the local store
-    assert "Kaynak: BDDK" in out.output and "5 şirket" in out.output and "Mevduat-Kamu" in out.output
+    assert "Kaynak: BDDK" in out.output and "5 grup" in out.output and "Mevduat-Kamu" in out.output
     assert "%37,72" in out.output  # 21,491,757 / 56,982,049 million TL, Sep 2026
     meta = json.loads((tmp_path / "o.json").read_text(encoding="utf-8"))["meta"]
     assert meta["kind"] == "stock" and meta["source"]["series"] == "BDDK.AKTIF" and meta["has_total"]

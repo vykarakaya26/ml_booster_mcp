@@ -1,4 +1,5 @@
 id: bddk
+entity_noun: grup  # one entity row of this source
 name: BDDK Aylık Bülten
 owner: BDDK
 # The provider pins this host and posts to the bulletin's report endpoint (/BultenAylik/tr/Home/BasitRaporGetir).
