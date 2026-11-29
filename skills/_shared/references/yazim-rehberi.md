@@ -93,8 +93,9 @@ momentum, z-score, trend, segment, ML, HHI, CR3/CR5, TTM. Kodlar, alan adları, 
 
 Panel yalnızca kullanıcının bilgisayarında çalışır; bu bölüm herkese açık metinler içindir.
 
-- Sayfada tek bir ana başlık (H1) bulunur ve ürünün adını, ülkeyi ve işi söyler.
-- İlk paragraf ürünün ne olduğunu tek cümlede anlatır; aranacak ifadeler (Türkiye, ücretsiz veri kaynakları, pazar payı,
+- Sayfada tek bir ana başlık (H1) bulunur; ürünün adını ve işini söyler. Tanıtımda ülke adı ve "ücretsiz" vurgusu
+  kullanılmaz; kapsam, kaynak adlarıyla anlatılır.
+- İlk paragraf ürünün ne olduğunu tek cümlede anlatır; aranacak ifadeler (veri kaynakları, makine öğrenmesi, pazar payı,
   TCMB EVDS, TÜİK, ML'e hazır panel, MCP) cümlenin doğal parçasıdır. Aynı ifade yığılmaz.
 - Alt başlıklar okurun işini söyler: "Yapay zekâ aracınıza bağlayın", "Pazar payı hesaplama".
 - Bağlantı metni gideceği yeri anlatır; "buraya tıklayın" yazılmaz.

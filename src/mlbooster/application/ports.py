@@ -19,6 +19,12 @@ class CatalogRepository(Protocol):
     def load(self) -> Catalog: ...
 
 
+class CredentialCheck(Protocol):
+    """Tells whether a credential is configured. Callers only test for presence."""
+
+    def get(self, env_var: str) -> object | None: ...
+
+
 class CatalogOverrides(Protocol):
     """Persists series codes discovered by the user without touching the packaged catalog."""
 

@@ -16,6 +16,7 @@ from mlbooster.application.ports import (
     CatalogOverrides,
     CatalogRepository,
     ClientIntegrator,
+    CredentialCheck,
     DocumentReader,
     EvidenceStore,
     ObservationStore,
@@ -61,6 +62,7 @@ from mlbooster.application.use_cases import (
     WebResearch,
 )
 from mlbooster.application.use_cases.clients import InstallSkills, SetupClient
+from mlbooster.application.use_cases.sources import ReadStoredSeries, SourceGuide
 from mlbooster.application.use_cases.trends_mirror import MirrorSource, MirrorState
 from mlbooster.domain.errors import InvalidInput
 from mlbooster.infrastructure.catalog_yaml import YamlCatalogRepository
@@ -101,6 +103,7 @@ class Container:
     documents: DocumentReader | None = None
     research_runners: ResearchRunners | None = None
     integrator: ClientIntegrator | None = None
+    credentials: CredentialCheck | None = None
 
     @cached_property
     def list_sectors(self) -> ListSectors:
@@ -223,6 +226,18 @@ class Container:
         return RejectEvidence(self.catalog, self._evidence)
 
     @property
+    def guide_text(self) -> str:
+        return research_guide()
+
+    @property
+    def source_guide(self) -> SourceGuide:
+        return SourceGuide(self.catalog, self.providers, self.credentials)
+
+    @property
+    def read_series(self) -> ReadStoredSeries:
+        return ReadStoredSeries(self.catalog, self.observations)
+
+    @property
     def setup_client(self) -> SetupClient:
         return SetupClient(self.integrator or LocalClientIntegrator())
 
@@ -296,6 +311,7 @@ def build_container(settings: Settings | None = None) -> Container:
         catalog=catalog,
         overrides=catalog,
         providers=ProviderRegistry(EnvSecretProvider(), RawStore(settings.data_dir / "bronze")),
+        credentials=EnvSecretProvider(),
         observations=ParquetObservationStore(settings.data_dir / "silver"),
         panels=ParquetPanelStore(settings.data_dir / "gold"),
         updates=GitHubReleaseSource(settings.data_dir / "update_check.json"),
