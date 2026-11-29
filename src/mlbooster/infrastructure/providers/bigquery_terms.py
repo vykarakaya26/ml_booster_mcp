@@ -94,7 +94,7 @@ class BigQueryTermLookup(BigQueryTrendsProvider):
                 [Param("days", "DATE", part), Param("country", "STRING", COUNTRY), Param("terms", "STRING", names)],
             )
             if result.columns != ROW_COLUMNS:
-                raise UnexpectedResponse("BigQuery Google Trends terim sorgusu beklenen kolonları döndürmedi")
+                raise UnexpectedResponse("BigQuery Google Trends terim sorgusu beklenen sütunları döndürmedi")
             frames.append(pd.DataFrame(result.rows, columns=ROW_COLUMNS))
         if not frames:
             return pd.DataFrame(columns=ROW_COLUMNS)

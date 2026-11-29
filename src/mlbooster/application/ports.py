@@ -19,6 +19,12 @@ class CatalogRepository(Protocol):
     def load(self) -> Catalog: ...
 
 
+class CredentialCheck(Protocol):
+    """Tells whether a credential is configured. Callers only test for presence."""
+
+    def get(self, env_var: str) -> object | None: ...
+
+
 class CatalogOverrides(Protocol):
     """Persists series codes discovered by the user without touching the packaged catalog."""
 
@@ -114,13 +120,40 @@ class EvidenceStore(Protocol):
 
 
 class ResearchRunner(Protocol):
-    """Runs the evidence search agent outside the package. The package itself has no LLM."""
+    """Runs the evidence search through one AI assistant outside the package. The package itself has no LLM."""
+
+    assistant: str  # id, e.g. "claude"
+    label: str  # name shown to users
 
     def readiness(self) -> RunnerReadiness:
         """Local check that spends nothing."""
         ...
 
     def run(self, brand: str, sector: str | None, on_event: Callable[[ResearchEvent], None], cancel: Event) -> ResearchOutcome: ...
+
+
+class ResearchRunners(Protocol):
+    """The assistants installed on this computer."""
+
+    def options(self) -> list[dict]:
+        """id, label, ready, reason, next_step, preferred of every assistant; local checks only."""
+        ...
+
+    def select(self, assistant: str | None) -> ResearchRunner:
+        """The named assistant, or the best default. Unknown ids are refused."""
+        ...
+
+
+class ClientIntegrator(Protocol):
+    """Registers the MCP server with AI clients (as text) and installs the skills."""
+
+    def clients(self) -> list[str]: ...
+
+    def instructions(self, client: str) -> str: ...
+
+    def skill_targets(self) -> list[str]: ...
+
+    def install_skills(self, client: str | None, project: str | None) -> dict: ...
 
 
 class DocumentReader(Protocol):

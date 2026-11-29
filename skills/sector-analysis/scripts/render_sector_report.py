@@ -63,7 +63,7 @@ def build(m: dict, dates: list[date], columns: dict, audit: dict, narrative: str
     sections.append(
         H.section(
             "Güncel görünüm",
-            H.kpis(tiles) + '<h3>Feature grafikleri</h3><p class="muted">Her grafik tek eksenlidir; her feature kendi ölçeğinde gösterilir. Değerler, imleç grafiğin üzerine getirildiğinde görüntülenir.</p>'
+            H.kpis(tiles) + '<h3>Feature grafikleri</h3><p class="muted">Her grafik tek eksenlidir; her feature kendi ölçeğinde gösterilir. Değerleri görmek için imleci grafiğin üzerine getirin.</p>'
             + f'<div class="grid-2">{charts}</div>',
             "outlook",
         )
@@ -80,7 +80,7 @@ def build(m: dict, dates: list[date], columns: dict, audit: dict, narrative: str
     ]
     share_rows = [(s["source"], s["metric"], "evet" if s["is_proxy"] else "hayır") for s in m["market_share"]]
     body = (
-        H.table(["Kaynak", "Rol", "Erişim", "Frekans", "Publication lag (gün)", "Doğrulama", "Provider"], src_rows, numeric=[4])
+        H.table(["Kaynak", "Rol", "Erişim", "Frekans", "Yayın gecikmesi (gün)", "Doğrulama", "Provider"], src_rows, numeric=[4])
         + "<h3>Makro feature'lar</h3>" + H.table(["Feature", "Kaynak", "Seri", "Dönüşüm", "Durum", "Not"], feat_rows)
         + ("<h3>Pazar payı kaynakları</h3>" + H.table(["Kaynak", "Metrik", "Proxy"], share_rows) if share_rows else "")
     )

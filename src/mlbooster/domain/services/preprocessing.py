@@ -208,7 +208,7 @@ def _plan_column(name: str, train_series: pd.Series, cfg: PrepConfig, transform:
                           "reason": "Pozitif ve büyüklük mertebeleri arasında değişen bir düzey serisi; farktan önce "
                                     "log alınır (log farkı ≈ dönemlik büyüme)."})  # fmt: skip
         steps.append({"step": "diff", "params": {},
-                      "reason": "ADF ve KPSS birlikte unit root gösteriyor; doğrusal modelde düzey yerine birinci "
+                      "reason": "ADF ve KPSS birlikte birim kök gösteriyor; doğrusal modelde düzey yerine birinci "
                                 "fark kullanılır."})  # fmt: skip
         changed = np.log(train_series.where(train_series > 0)) if positive_range else train_series
         prof = profile(changed.diff(), name, "diff", cfg.outlier_k)  # subsequent decisions are based on the transformed series
@@ -230,7 +230,7 @@ def _plan_column(name: str, train_series: pd.Series, cfg: PrepConfig, transform:
         power = "yeo_johnson"
     if power != "none":
         steps.append({"step": power, "params": {},
-                      "reason": f"Skewness {tr_num(prof.skew, '+.2f')}; " + ("pozitif ve büyüklük mertebeleri arasında "
+                      "reason": f"Çarpıklık {tr_num(prof.skew, '+.2f')}; " + ("pozitif ve büyüklük mertebeleri arasında "
                                 "değişen seri için log dönüşümü."
                                 if power == "log" else "negatif değer içeren ya da çarpık seri için Yeo–Johnson "
                                 "(λ eğitim penceresinde tahmin edilir).")})  # fmt: skip
@@ -302,7 +302,7 @@ def prepare(panel: pd.DataFrame, cfg: PrepConfig, transforms: dict[str, str] | N
     if not isinstance(panel.index, pd.DatetimeIndex):
         raise InvalidInput("Panelin indeksi tarih olmalıdır")
     if cfg.target and cfg.target not in panel.columns:
-        raise InvalidInput(f"Hedef kolon panelde yok: {cfg.target}")
+        raise InvalidInput(f"Hedef sütun panelde yok: {cfg.target}")
     numeric = panel.select_dtypes("number")
     notes: list[str] = []
     if cfg.train_end is None:

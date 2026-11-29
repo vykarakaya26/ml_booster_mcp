@@ -5,8 +5,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "mlbooster"
-version = "0.27.1"
-description = "ML Booster Map: map of free data sources for Turkey and builder of ML-ready panels and derived features"
+version = "0.28.0"
+description = "ML Booster Map: prepares EVDS and other data sources for machine learning models and analyses (CLI, MCP, web panel)"
 requires-python = ">=3.12"
 license = "MIT"
 dependencies = [
@@ -36,6 +36,9 @@ mlbooster-mcp = "mlbooster.interfaces.mcp_server:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/mlbooster"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"skills" = "mlbooster/skills_data"  # `mlbooster skills install` for pip users
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

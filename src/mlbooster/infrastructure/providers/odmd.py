@@ -121,7 +121,7 @@ def parse_remote(remote: str) -> tuple[str, str]:
     """(segment, column) of a catalog `remote` field."""
     m = _REMOTE.fullmatch(remote)
     if m is None:
-        raise InvalidInput(f"ODMD remote alanı 'perakende/<SEGMENT>.<KOLON>' biçiminde olmalıdır: {remote!r}")
+        raise InvalidInput(f"ODMD remote alanı 'perakende/<SEGMENT>.<SÜTUN>' biçiminde olmalıdır: {remote!r}")
     return m["segment"], m["column"]
 
 
@@ -181,7 +181,7 @@ def _header(rows: list[tuple]) -> tuple[int, dict[int, tuple[str, str]]]:
             if segment is not None and c in COLUMNS:
                 layout[j] = (segment, c)
         if len(layout) != len(SEGMENTS) * len(COLUMNS) or len(set(layout.values())) != len(layout):
-            raise UnexpectedResponse("ODMD tablosunun başlık yapısı değişmiş (YERLİ / İTHAL / TOPLAM kolonları)")
+            raise UnexpectedResponse("ODMD tablosunun başlık yapısı değişmiş (YERLİ / İTHAL / TOPLAM sütunları)")
         return i + 1, layout
     raise UnexpectedResponse("ODMD tablosunda OTOMOBİL / HAFİF TİCARİ / TOPLAM başlığı bulunamadı")
 

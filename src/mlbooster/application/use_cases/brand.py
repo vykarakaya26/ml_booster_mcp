@@ -169,7 +169,7 @@ class ResolveBrand:
             "total": resolution.total, "scanned_entities": len(scan.records), "skipped_sources": dict(scan.skipped),
         }  # fmt: skip
         if resolution.status == AMBIGUOUS:
-            out["message"] = f"'{resolution.query}' birden fazla oyuncuyla eşleşiyor ya da eşleşme kesin değil; devam etmek için bir aday seçin."
+            out["message"] = f"'{resolution.query}' adı birden fazla adaya uyuyor ya da eşleşme kesin değil. Devam etmek için bir aday seçin."
         elif resolution.status == NOT_FOUND:
             out.update(self._limits(resolution, scan, check_trends))
         return out
@@ -178,7 +178,7 @@ class ResolveBrand:
         catalog = self._catalog.load()
         hints = sector_hints(resolution.query, resolution.known, catalog.brands)
         sectors = [{"sector": s, "name": catalog.sector(s).name, "reason": reason} for s, reason in hints]
-        message = f"'{resolution.query}' oyuncu düzeyinde veri veren kaynaklarda bulunamadı; bu nedenle pazar payı hesaplanmadı."
+        message = f"'{resolution.query}' şirket bazında veri veren kaynaklarda bulunamadı; bu nedenle pazar payı hesaplanmadı."
         if resolution.known is not None and resolution.known.note:
             message += f" {resolution.known.note}"
         if scan.skipped:
@@ -273,7 +273,7 @@ class _BrandSeries:
             if seed is None:
                 skipped[code] = "Katalogda seri tanımı yok"
             elif not found:
-                skipped[code] = "Oyuncu bu seride yer almıyor"
+                skipped[code] = "Aranan marka ya da şirket bu seride yer almıyor"
             elif match.group:
                 plans.append(SeriesPlan(seed, match.name, tuple(found), match, labels))
             else:
@@ -365,7 +365,7 @@ class AnalyzeBrand:
             if player["share"]:
                 out.append((plan, result))
             else:
-                skipped[plan.seed.code] = "Oyuncunun son dönemde bu seride hacmi yok"
+                skipped[plan.seed.code] = "Son dönemde bu seride satış ya da hacim görünmüyor"
         return out
 
     def _segments(self, match: BrandMatch, share: ShareSource, primary: SeriesPlan, period: BrandPeriod) -> dict | None:
@@ -568,7 +568,7 @@ class BuildBrandFeatures:
                 skipped[code] = str(exc)
                 continue
             if not (metrics["marka_pay"].iloc[-1] > 0):
-                skipped[code] = "Oyuncunun son dönemde bu seride hacmi yok"
+                skipped[code] = "Son dönemde bu seride satış ya da hacim görünmüyor"
                 continue
             is_proxy = is_proxy or bool(meta["is_proxy"])
             monthly = point_in_time(metrics, Frequency(plan.seed.freq), source.lag_for(code))
@@ -590,7 +590,7 @@ def _described(spec: FeatureSpec) -> FeatureSpec:
 def _notes(grid: pd.DatetimeIndex) -> list[str]:
     notes = ["Her satır yalnızca o ayın sonuna kadar yayımlanmış veriyi içerir; rakip_pay her dönemin kendi sıralamasından hesaplanır."]
     if missing := uncovered_years(grid):
-        notes.append(f"Dini bayram tablosu {HOLIDAY_YEARS[0]}–{HOLIDAY_YEARS[1]} yıllarını kapsıyor; {', '.join(map(str, missing))} yıllarında takvim kolonları boş.")
+        notes.append(f"Dini bayram tablosu {HOLIDAY_YEARS[0]}–{HOLIDAY_YEARS[1]} yıllarını kapsıyor; {', '.join(map(str, missing))} yıllarında takvim sütunları boş.")
     return notes
 
 

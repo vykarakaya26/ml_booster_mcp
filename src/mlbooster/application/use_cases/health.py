@@ -44,8 +44,8 @@ class CheckForUpdates:
             "latest": latest,
             "update_available": available,
             "how": (
-                "Claude Code: `claude plugin update ml-booster` (ya da /plugin → Marketplaces → ml-booster-tools "
-                "üzerinden otomatik güncellemeyi açın). pip ile kurulumda: "
-                "`pip install -U \"git+https://github.com/vykarakaya26/ml_booster_mcp.git@v" + str(latest) + "\"`"
+                "pip ile kurulumda: `pip install -U \"git+https://github.com/vykarakaya26/ml_booster_mcp.git@v" + str(latest) + "\"` "
+                "(skill kurduysanız ardından `mlbooster skills install` komutunu yineleyin). Claude Code plugin'inde: "
+                "`claude plugin update ml-booster` (ya da /plugin → Marketplaces → ml-booster-tools üzerinden otomatik güncelleme)."
             ) if available else None,
         }

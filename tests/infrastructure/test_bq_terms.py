@@ -89,7 +89,7 @@ def test_interest_without_terms_sends_nothing(lookup):
 @pytest.mark.parametrize(
     ("columns", "rows", "match"),
     [
-        (["x"], [], "kolon"),
+        (["x"], [], "sütun"),
         (ROW_COLUMNS, [["togg", "bad", "2026-10-25", None, None, "1"]], "tanınmayan"),
         (ROW_COLUMNS, [["togg", "2026-11-01", "2026-10-25", None, None, "120"]], "0–100"),
     ],

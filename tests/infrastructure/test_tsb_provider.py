@@ -379,8 +379,8 @@ def test_layout_changes_are_detected(tsb):
         ws["C9"] = 1035
 
     _workbook_error(tsb, _edited(workbook(2026, 9), drop_header), "başlık satırı")
-    _workbook_error(tsb, _edited(workbook(2026, 9), rename_value_column), "kolon yapısı")
-    _workbook_error(tsb, _edited(workbook(2026, 9), move_period_label), "kolon yapısı")
+    _workbook_error(tsb, _edited(workbook(2026, 9), rename_value_column), "sütun yapısı")
+    _workbook_error(tsb, _edited(workbook(2026, 9), move_period_label), "sütun yapısı")
     _workbook_error(tsb, _edited(workbook(2026, 9), drop_total), "sektör toplamı satırı yok")
     _workbook_error(tsb, _edited(workbook(2026, 9), duplicate_company), "tekrarlanıyor")
 
@@ -438,7 +438,8 @@ def test_healthcheck_ok_and_stale(tsb):
 
 @respx.mock
 def test_healthcheck_fails_on_stale_data_and_errors(tsb, monkeypatch):
-    stale = date.today() - timedelta(days=100)
+    today = date.today()
+    stale = date(today.year, today.month, 1) - timedelta(days=100)  # its month ended 90+ days ago on any day
     _recent_site(date(stale.year, stale.month, 1)).install(respx)
     monkeypatch.setattr(tsb_module, "_HEALTH_LOOKBACK_DAYS", 400)
     assert tsb.healthcheck().status is HealthStatus.FAIL

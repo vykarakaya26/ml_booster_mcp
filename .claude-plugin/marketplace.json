@@ -6,7 +6,7 @@
     {
       "name": "ml-booster",
       "source": "./",
-      "description": "Türkiye makro ve sektör verisi için MCP sunucusu ve ML'e hazır feature üreten analiz skill'leri"
+      "description": "Veri kaynaklarını model ve analiz için hazırlayan MCP sunucusu ve analiz skill'leri"
     }
   ]
 }

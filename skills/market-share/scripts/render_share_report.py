@@ -102,14 +102,14 @@ def build(an: dict, competitors: dict | None, narrative: str | None, assumptions
                 ("Sıralama", f"{fp['rank']}.", rank_note)]  # fmt: skip
     hhi_class = HHI_CLASS.get(latest["class"], latest["class"])
     hhi_note = f"{hhi_class} yoğunlaşma" + (f"; üst sınır {num(latest['hhi_upper'], 0)}" if latest.get("hhi_upper") and latest["hhi_upper"] - latest["hhi"] > 1 else "")
-    kpi += [("HHI", num(latest["hhi"], 0), hhi_note), ("İlk üç oyuncunun payı (CR3)", pct(latest["cr3"]), None)]
+    kpi += [("HHI", num(latest["hhi"], 0), hhi_note), ("İlk üç şirketin payı (CR3)", pct(latest["cr3"]), None)]
     if growth is not None:
         kpi.append(("Pazar büyümesi, yıllık", pct(growth), f"{unit}, {BASIS.get(meta['basis'], meta['basis'])}"))
     if meta.get("has_total") or meta["measure"] == "share":
-        kpi.append(("Coverage", pct(coverage), "listelenen oyuncuların pazardaki toplam payı"))
+        kpi.append(("Kapsama oranı", pct(coverage), "listelenen şirketlerin pazardaki toplam payı"))
     summary = H.kpis(kpi)
     summary += (f'<p class="muted">Dönem: {H.esc(month(meta["first"]))} – {H.esc(month(last))} · {H.esc(freq)} veri · '
-                f'pay tabanı: {H.esc(BASIS.get(meta["basis"], meta["basis"]))} · {meta["entities"]} oyuncu.</p>')  # fmt: skip
+                f'pay tabanı: {H.esc(BASIS.get(meta["basis"], meta["basis"]))} · {meta["entities"]} şirket.</p>')  # fmt: skip
     if narrative:
         summary += f'<div class="narrative">{H.markdown(narrative)}</div>'
     sections.append(H.section("Özet", summary, "summary"))
@@ -131,14 +131,14 @@ def build(an: dict, competitors: dict | None, narrative: str | None, assumptions
     body += "</div>"
     ago = conc.get("year_ago") or {}
     body += (
-        f"<p>Son dönemde HHI {num(latest['hhi'], 0)} düzeyindedir ve AB Yatay Birleşme Kılavuzu eşiklerine göre "
+        f"<p>Son dönemde HHI {num(latest['hhi'], 0)} düzeyindedir ve AB Yatay Birleşme Rehberi eşiklerine göre "
         f"<strong>{H.esc(hhi_class)}</strong> yoğunlaşmaya karşılık gelir"
         + (f"; bir yıl önce {num(ago.get('hhi'), 0)} idi" if ago.get("hhi") is not None else "")
-        + f". Eşdeğer oyuncu sayısı (10.000 / HHI) {num(latest['equivalent_players'], 1)} olarak hesaplanmıştır.</p>"
+        + f". Eşdeğer şirket sayısı (10.000 / HHI) {num(latest['equivalent_players'], 1)} olarak hesaplanmıştır.</p>"
     )
     if latest.get("hhi_upper") and latest["hhi_upper"] - latest["hhi"] > 1:
-        body += ('<p class="muted">Listelenmeyen oyuncuların payı bilinmediği için HHI bir aralık olarak verilir: alt sınır '
-                 "listelenmeyen kısmın çok sayıda küçük oyuncudan, üst sınır tek bir oyuncudan oluştuğunu varsayar.</p>")  # fmt: skip
+        body += ('<p class="muted">Listelenmeyen şirketlerin payı bilinmediği için HHI bir aralık olarak verilir: alt sınır '
+                 "listelenmeyen kısmın çok sayıda küçük şirketten, üst sınır tek bir şirketten oluştuğunu varsayar.</p>")  # fmt: skip
     sections.append(H.section("Pazar yapısı ve yoğunlaşma", body, "structure"))
     nav.append(("structure", "Pazar yapısı"))
 
@@ -150,7 +150,7 @@ def build(an: dict, competitors: dict | None, narrative: str | None, assumptions
     lead += [e for e in cands if e in series_map and e not in lead][: 3 - len(lead)]
     lead += [p["entity"] for p in players if p["entity"] in series_map and p["entity"] not in lead][: 3 - len(lead)]
     chart = line_chart(LineChart(share_dates, [Series(e, series_map[e], i + 1) for i, e in enumerate(lead[:3])],
-                                 "Pazar payı (%)" + (f": {focus} ve en yakın rakipler" if focus else ": ilk üç oyuncu"),
+                                 "Pazar payı (%)" + (f": {focus} ve en yakın rakipler" if focus else ": ilk üç şirket"),
                                  y_format=lambda v: f"%{num(v, 0)}"))  # fmt: skip
     rows = []
     for p in players:
@@ -163,15 +163,15 @@ def build(an: dict, competitors: dict | None, narrative: str | None, assumptions
         ))  # fmt: skip
     body = '<div class="grid-2">' + chart + change_bars(players, "Yıllık pay değişimi (yüzde puan)", focus) + "</div>"
     body += H.table(
-        ["Sıra", "Oyuncu", "Pay", "Yıllık değişim (puan)", "Önceki döneme göre (puan)", "Bir yıl önceki sıra",
+        ["Sıra", "Şirket", "Pay", "Yıllık değişim (puan)", "Önceki döneme göre (puan)", "Bir yıl önceki sıra",
          "Eğim (puan/yıl)", "Trend", "Göreli pay", "Pazara göre büyüme farkı (puan)"],
         rows, numeric=[0, 2, 3, 4, 5, 6, 8, 9], raw=[1, 7],
     )  # fmt: skip
     body += ('<p class="muted">Trend, son dönemlerin dönemlik paylarına doğrusal regresyonla tahmin edilir; |t| ≥ 2 ve '
-             "yıllık eğim en az 0,2 puan olduğunda kazanma ya da kaybetme olarak sınıflandırılır. Göreli pay, oyuncunun payının "
+             "yıllık eğim en az 0,2 puan olduğunda kazanma ya da kaybetme olarak sınıflandırılır. Göreli pay, şirketin payının "
              "en büyük rakibinin payına oranıdır (liderde 1'in üstü).</p>")  # fmt: skip
-    sections.append(H.section("Oyuncular ve pay dinamikleri", body, "players"))
-    nav.append(("players", "Oyuncular"))
+    sections.append(H.section("Şirketler ve pay dinamikleri", body, "players"))
+    nav.append(("players", "Şirketler"))
 
     # Competitor set
     comp = an.get("competitors")
@@ -189,11 +189,11 @@ def build(an: dict, competitors: dict | None, narrative: str | None, assumptions
     drivers = an.get("drivers")
     if drivers:
         rows = [(H.esc(d["feature"]), d["lag"], num(d["r"], 2), d["n"]) for d in drivers[:10]]
-        body = H.table(["Feature", "Lag (dönem)", "Korelasyon (r)", "Gözlem"], rows, numeric=[1, 2, 3])
+        body = H.table(["Feature", "Gecikme (dönem)", "Korelasyon (r)", "Gözlem"], rows, numeric=[1, 2, 3])
         body += ('<p class="muted">Pazarın yıllık büyümesi ile sektör panelindeki makro değişkenler arasındaki en güçlü gecikmeli '
                  "korelasyonlar. Korelasyon nedensellik göstermez; nominal büyüme enflasyonla birlikte hareket ettiğinden fiyat "
-                 "kaynaklı feature'larla yüksek korelasyon beklenir. Sonuçlar, model kurulmadan önce aday açıklayıcı feature "
-                 "olarak değerlendirilmelidir.</p>")  # fmt: skip
+                 "kaynaklı feature'larla yüksek korelasyon beklenir. Model kurmadan önce bu sonuçları aday açıklayıcı feature listesi "
+                 "olarak ele alın.</p>")  # fmt: skip
         skipped = meta.get("panel_skipped") or {}
         if skipped:
             body += f'<p class="muted">Panele alınamayan feature\'lar: {H.esc(", ".join(sorted(skipped)))}.</p>'
@@ -203,10 +203,10 @@ def build(an: dict, competitors: dict | None, narrative: str | None, assumptions
     # Data
     issue_rows = [(H.badge(SEVERITY.get(i["severity"], "info")), H.esc(i["message"])) for i in an.get("issues", [])]
     body = (H.table(["Önem", "Bulgu"], issue_rows, raw=[0, 1]) if issue_rows
-            else "<p>Girdi tablosunda coverage, takvim ya da biçim sorunu tespit edilmedi.</p>")  # fmt: skip
+            else "<p>Girdi tablosunda kapsama, takvim ya da biçim sorunu tespit edilmedi.</p>")  # fmt: skip
     if source:
         body += f"<p>Kaynak: {H.esc(source)}.</p>"
-    sections.append(H.section("Coverage ve veri kalitesi", body, "data"))
+    sections.append(H.section("Kapsama ve veri kalitesi", body, "data"))
     nav.append(("data", "Veri"))
 
     if assumptions:
@@ -216,7 +216,7 @@ def build(an: dict, competitors: dict | None, narrative: str | None, assumptions
     nav.append(("method", "Yöntem"))
 
     heading = title or (f"{focus}: pazar payı ve rekabet analizi" if focus else "Pazar payı ve rekabet analizi")
-    subtitle = f"{month(meta['first'])} – {month(last)} · {freq} · {meta['entities']} oyuncu"
+    subtitle = f"{month(meta['first'])} – {month(last)} · {freq} · {meta['entities']} şirket"
     attribution = f"Veri: {source}." if source else "Veri: kullanıcının sağladığı pazar payı tablosu."
     return H.page(heading, subtitle, sections, attribution, nav)
 
@@ -251,11 +251,11 @@ def competitor_section(comp: dict | None, documented: dict | None, by_entity: di
         if not documented:
             body += ('<p class="muted">Nitel değerlendirme (ürün, fiyat bandı, kanal, coğrafya) eklenmemiştir; '
                      "rakip seti bu nedenle ön değerlendirme niteliğindedir.</p>")
-    body += H.table(["Oyuncu", "Pay", "Yıllık değişim (puan)", "Trend", "Substitution correlation", "Veriye dayalı kanıt",
+    body += H.table(["Şirket", "Pay", "Yıllık değişim (puan)", "Trend", "İkame korelasyonu", "Veriye dayalı kanıt",
                      "Nitel değerlendirme", "Güven"], rows, numeric=[1, 2, 4], raw=[0, 3, 5, 6, 7])  # fmt: skip
     body += ('<p class="muted"><strong>Veriye dayalı kanıt</strong> pay tablosundan otomatik çıkarılır: pay sıralamasında '
-             "komşuluk, pazar liderliği, dönemlik pay değişimlerinin ters yönlü korelasyonu (ikame) ve segment karmasının "
-             "örtüşmesi. İkame korelasyonu, odak oyuncunun pay kazandığı dönemlerde ilgili oyuncunun pay kaybedip "
+             "komşuluk, pazar liderliği, dönemlik pay değişimlerinin ters yönlü korelasyonu (ikame) ve segment dağılımının "
+             "örtüşmesi. İkame korelasyonu, incelenen şirketin pay kazandığı dönemlerde ilgili şirketin pay kaybedip "
              "kaybetmediğini ölçer; anlamlılık için en az 12 gözlem ve |r| ≥ 2/√n aranır. <strong>Nitel değerlendirme</strong> "
              "ürün, fiyat bandı, kanal ve coğrafya örtüşmesine dayanır ve kaynağıyla birlikte verilir.</p>")  # fmt: skip
     if documented and documented.get("as_of"):
@@ -267,16 +267,16 @@ def competitor_section(comp: dict | None, documented: dict | None, by_entity: di
 
 METHOD = """
 <ul>
-<li><strong>Pay:</strong> oyuncu değeri ÷ pazar toplamı. Pazar toplamı verilmediyse listelenen oyuncuların toplamı kullanılır ve
+<li><strong>Pay:</strong> şirket değeri ÷ pazar toplamı. Pazar toplamı verilmediyse listelenen şirketlerin toplamı kullanılır ve
 paylar yalnızca bu küme içinde yorumlanmalıdır. Aylık akım verisinde (satış, prim) pay, mevsimselliği gidermek için son 12 ayın
 toplamıyla hesaplanır.</li>
-<li><strong>HHI:</strong> yüzde payların karelerinin toplamı (0–10.000). AB Yatay Birleşme Kılavuzu (2004/C 31/03): 1.000'in altı
-düşük, 1.000–2.000 orta, 2.000'in üstü yüksek yoğunlaşma. <strong>CR-k:</strong> en büyük k oyuncunun pay toplamı.</li>
+<li><strong>HHI:</strong> yüzde payların karelerinin toplamı (0–10.000). AB Yatay Birleşme Rehberi (2004/C 31/03): 1.000'in altı
+düşük, 1.000–2.000 orta, 2.000'in üstü yüksek yoğunlaşma. <strong>CR-k:</strong> en büyük k şirketin pay toplamı.</li>
 <li><strong>İstikrarsızlık endeksi (Hymer–Pashigian):</strong> bir yıl içindeki mutlak pay değişimlerinin toplamının yarısı; pazarda el
 değiştiren pay miktarını gösterir.</li>
 <li><strong>Shift-share ayrıştırması:</strong> ΔS = Σ w̄·Δs + Σ s̄·Δw (orta nokta ağırlıkları). Birinci terim segment içi pay
-değişimini, ikinci terim segment ağırlıklarındaki değişimi ölçer; toplam, odak oyuncunun pay değişimine tam eşittir.</li>
-<li><strong>Sınırlar:</strong> Paylar kaynak kurumun coverage'ına bağlıdır (ör. birliğe üye olmayan şirketler). Korelasyon ve ikame
+değişimini, ikinci terim segment ağırlıklarındaki değişimi ölçer; toplam, incelenen şirketin pay değişimine tam eşittir.</li>
+<li><strong>Sınırlar:</strong> Paylar kaynak kurumun kapsamına bağlıdır (ör. birliğe üye olmayan şirketler). Korelasyon ve ikame
 ölçütleri nedensellik göstermez. Tutar verisi nominal ise büyüme oranları enflasyon içerir.</li>
 </ul>
 """

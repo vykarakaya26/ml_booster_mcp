@@ -69,7 +69,7 @@ def parse_remote(remote: str) -> tuple[int, tuple[str, ...], str, str]:
     """(table, groups with the total first, row key, column) of a catalog `remote` field."""
     m = _REMOTE.fullmatch(remote)
     if m is None:
-        raise InvalidInput(f"BDDK remote alanı '<tablo>[,<toplam grup>+<grup>...]/<SATIR>[.<kolon>]' biçiminde olmalıdır: {remote!r}")
+        raise InvalidInput(f"BDDK remote alanı '<tablo>[,<toplam grup>+<grup>...]/<SATIR>[.<sütun>]' biçiminde olmalıdır: {remote!r}")
     groups = tuple(m["groups"].split("+")) if m["groups"] else (SECTOR_GROUP,)
     if len(set(groups)) != len(groups):
         raise InvalidInput(f"BDDK remote alanında tekrarlanan grup var: {remote!r}")
@@ -257,9 +257,9 @@ def _cells(report: dict, groups: list[str]) -> dict[str, tuple[str, dict[str, di
         raw_rows = report["data"]["rows"]
         cells = [r["cell"] for r in raw_rows]
     except (KeyError, TypeError):
-        raise UnexpectedResponse("BDDK raporunda kolon ya da satır listesi yok") from None
+        raise UnexpectedResponse("BDDK raporunda sütun ya da satır listesi yok") from None
     if not {"BankaAdi", "Ad"} <= set(names) or not all(isinstance(c, list) and len(c) == len(names) for c in cells):
-        raise UnexpectedResponse("BDDK raporunun kolon yapısı değişmiş")
+        raise UnexpectedResponse("BDDK raporunun sütun yapısı değişmiş")
     g, a = names.index("BankaAdi"), names.index("Ad")
     labels: list[str] = []
     for c in cells:
@@ -281,7 +281,7 @@ def _pick(cells, seed: SeedSeries, groups, row: str, column: str, period_end: da
         if row not in table:
             raise UnexpectedResponse(f"{seed.code}: BDDK raporunda '{row}' satırı bulunamadı ({period_end:%Y-%m})")
         if column not in table[row]:
-            raise UnexpectedResponse(f"{seed.code}: BDDK raporunda '{column}' kolonu yok")
+            raise UnexpectedResponse(f"{seed.code}: BDDK raporunda '{column}' sütunu yok")
         raw = table[row][column]
         if raw is None or raw == "":
             continue

@@ -219,7 +219,7 @@ class BigQueryTrendsProvider:
                 [Param("since", "DATE", since), Param("until", "DATE", until), Param("country", "STRING", COUNTRY)],
             )
             if result.columns != ["refresh_date", "term", "rank"]:
-                raise UnexpectedResponse("BigQuery Google Trends listesi beklenen kolonları döndürmedi")
+                raise UnexpectedResponse("BigQuery Google Trends listesi beklenen sütunları döndürmedi")
             frame = pd.DataFrame(result.rows, columns=result.columns)
             try:
                 frame["refresh_date"] = pd.to_datetime(frame["refresh_date"], format="%Y-%m-%d").dt.date
@@ -275,7 +275,7 @@ class BigQueryTrendsProvider:
             ],
         )  # fmt: skip
         if result.columns != ["week", "region_code", "region_name", "score"]:
-            raise UnexpectedResponse("BigQuery Google Trends ilgi sorgusu beklenen kolonları döndürmedi")
+            raise UnexpectedResponse("BigQuery Google Trends ilgi sorgusu beklenen sütunları döndürmedi")
         frame = pd.DataFrame(result.rows, columns=result.columns)
         if frame.empty or frame["score"].isna().all():
             return pd.DataFrame(columns=columns)

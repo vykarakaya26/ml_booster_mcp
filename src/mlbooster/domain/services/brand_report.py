@@ -113,7 +113,7 @@ def merge_competitors(
             for reason in candidate["reasons"]:
                 add(candidate["entity"], code, reason)
     for entity, value in _overlapping(primary, segments, exclude):
-        add(entity, "segment", f"segment karması örtüşüyor ({tr_pct(value * 100, '.0f')})")
+        add(entity, "segment", f"segment dağılımı örtüşüyor ({tr_pct(value * 100, '.0f')})")
     ranked = sorted(merged.values(), key=lambda c: (-len(c["series"]), -len(c["reasons"]), -(c["share"] or 0), c["entity"]))
     return ranked[:MAX_COMPETITORS]
 
@@ -143,7 +143,7 @@ def headline(brand: str, sector: str, primary: dict) -> str:
     basis = "son 12 ay" if primary["basis"] == "ttm" else "dönem"
     text = (
         f"{brand}, {sector} sektöründe {primary['series']} serisinde {month_label(date.fromisoformat(primary['last']))} itibarıyla {basis} "
-        f"bazında {tr_pct(primary['share'])} pay ile {primary['players']} aktif oyuncu arasında {primary['rank']}. sırada."
+        f"bazında {tr_pct(primary['share'])} pay ile {primary['players']} aktif şirket arasında {primary['rank']}. sırada."
     )
     if primary.get("d_year_pp") is not None:
         text += f" Payı bir yılda {tr_num(primary['d_year_pp'], '+.1f')} puan değişti."

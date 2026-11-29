@@ -13,7 +13,7 @@
       "entity": "Marka A",
       "tier": "direct",
       "basis": ["pazar liderliğinden gerileyen en büyük rakip", "ortak bayi bölgeleri"],
-      "evidence": "Sentetik örnek: pay sıralamasında komşu ve segment karması büyük ölçüde örtüşüyor.",
+      "evidence": "Sentetik örnek: pay sıralamasında komşu ve segment dağılımı büyük ölçüde örtüşüyor.",
       "confidence": "medium"
     },
     {

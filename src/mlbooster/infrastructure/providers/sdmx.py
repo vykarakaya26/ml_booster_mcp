@@ -87,7 +87,7 @@ class SdmxCsvProvider:
         text = response.content.decode("utf-8-sig", errors="replace")
         rows = list(csv.DictReader(io.StringIO(text)))
         if rows and not {"TIME_PERIOD", "OBS_VALUE"} <= set(rows[0]):
-            raise UnexpectedResponse(f"{self.source.id} yanıtında TIME_PERIOD/OBS_VALUE kolonları yok: {list(rows[0])[:12]}")
+            raise UnexpectedResponse(f"{self.source.id} yanıtında TIME_PERIOD/OBS_VALUE sütunları yok: {list(rows[0])[:12]}")
         return rows
 
     def list_series(self, query: str | None = None) -> pd.DataFrame:

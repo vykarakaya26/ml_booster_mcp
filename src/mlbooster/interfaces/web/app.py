@@ -416,8 +416,11 @@ def create_app(container_factory: Callable[[], Container] = build_container, tok
     # read its status and work on while it runs.
     async def research_start(request: Request) -> dict:
         data = await _body(request)
-        query, sector = _str(data, "query", required=True), _str(data, "sector")
-        return await run_in_threadpool(lambda: container().web_research.start(query, sector))
+        query, sector, assistant = _str(data, "query", required=True), _str(data, "sector"), _str(data, "assistant")
+        return await run_in_threadpool(lambda: container().web_research.start(query, sector, assistant))
+
+    async def research_assistants(request: Request) -> dict:
+        return {"assistants": await run_in_threadpool(lambda: container().web_research.assistants())}
 
     async def research_status(request: Request) -> dict:
         return container().web_research.status()
@@ -505,6 +508,7 @@ def create_app(container_factory: Callable[[], Container] = build_container, tok
         Route("/api/trends-mirror", endpoint(trends_mirror), methods=["POST"]),
         Route("/api/research/start", endpoint(research_start), methods=["POST"]),
         Route("/api/research/status", endpoint(research_status)),
+        Route("/api/research/assistants", endpoint(research_assistants)),
         Route("/api/research/cancel", endpoint(research_cancel), methods=["POST"]),
         Route("/api/health", endpoint(health)),
         Mount("/static", StaticFiles(directory=STATIC_DIR), name="static"),

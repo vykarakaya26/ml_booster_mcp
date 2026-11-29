@@ -1,15 +1,15 @@
 # Rapor yazım kılavuzu
 
 `narrative.md` raporun yönetici özeti bölümüne yerleşir. Okur, raporun geri kalanını okumadan bu bölümden pazarın
-yapısını, odak oyuncunun konumunu ve karar için önemli riskleri anlayabilmelidir.
+yapısını, incelenen şirketin konumunu ve karar için önemli riskleri anlayabilmelidir.
 
-Bu dosya aynı zamanda projede kullanıcıya görünen bütün metinler (raporlar, hata mesajları, CLI/MCP açıklamaları,
-skill belgeleri) için kanonik dil standardıdır.
+Cümle yapısı, ekler, terimler ve içerik kalitesi ortak yazım rehberindedir
+(`../../_shared/references/yazim-rehberi.md`). Bu dosya rapora özgü düzeni ve örnekleri verir.
 
 ## Yapı
 ```markdown
 ## Ana bulgu
-Tek paragraf: odak oyuncunun konumu, trendi ve bunun en önemli nedeni.
+Tek paragraf: incelenen şirketin konumu, trendi ve bunun en önemli nedeni.
 
 ## Pazar
 Büyüklük ve büyüme (birim ve nominal/reel ayrımıyla), yoğunlaşmanın düzeyi ve yönü, pazardaki pay hareketliliği.
@@ -18,11 +18,11 @@ Büyüklük ve büyüme (birim ve nominal/reel ayrımıyla), yoğunlaşmanın d�
 Pay, sıra, göreli pay, yıllık değişim ve istatistiksel trend; pazara göre büyüme farkı.
 
 ## Rakipler
-Doğrudan rakipler ve gerekçeleri; payın hangi oyunculardan geldiğine ilişkin kanıt (substitution correlation,
+Doğrudan rakipler ve gerekçeleri; payın hangi şirketlerden geldiğine ilişkin kanıt (ikame korelasyonu,
 shift-share ayrıştırması) ve potansiyel rakipler.
 
 ## Segment ve kaynak ayrıştırması
-Pay değişiminin segment içi rekabetten mi, segment karmasından mı kaynaklandığı.
+Pay değişiminin segment içi rekabetten mi, segment dağılımından mı kaynaklandığı.
 
 ## Makro koşullar
 Pazar büyümesiyle ilişkili makro değişkenler ve sektör varsayımları (A# kimlikleriyle).
@@ -31,18 +31,12 @@ Pazar büyümesiyle ilişkili makro değişkenler ve sektör varsayımları (A# 
 Konumu değiştirebilecek gelişmeler; her biri için izlenecek somut gösterge ve kaynağı.
 
 ## Veri sınırları
-Coverage, eksik dönemler, tanım değişiklikleri, birleşmeler.
+Kapsama oranı, eksik dönemler, tanım değişiklikleri, birleşmeler.
 ```
 
-## Dil standardı
+## Dil
 Rapor kurumsal bir araştırma notu üslubuyla yazılır: nesnel, ölçülü, kesin tanımlı ve kaynaklı. Metin, Türk bir
-veri bilimcinin doğal olarak yazacağı akıcı Türkçedir; çeviri kokan, kalıp cümleler kurulmaz.
-
-**Teknik terimler İngilizce kalır ve Türkçeleştirilmez.** feature, feature engineering, look-ahead, leakage,
-outlier, winsorize, scaling, imputation, lag, rolling mean, EWM, coverage, HHI, CR-k, shift-share gibi terimler için uydurma Türkçe karşılık kullanılmaz. Ek gerekiyorsa kesme işaretiyle
-bağlanır: "feature'lar", "outlier'ları", "HHI'ye". Alanın gündelik sözcükleri ise Türkçedir: pazar
-payı, oyuncu, sektör, segment, dönem, enflasyon, kur, faiz, varsayım, bulgu. Kurum ve veri seti adları (TCMB, EVDS,
-TÜİK, ODMD, TSB, BTK, EPDK, KAP) olduğu gibi yazılır.
+veri bilimcinin doğal olarak yazacağı akıcı Türkçedir; çeviri kokan ya da kalıp cümle kurulmaz.
 
 | Kullanılmaz | Kullanılır |
 |---|---|
@@ -55,6 +49,7 @@ TÜİK, ODMD, TSB, BTK, EPDK, KAP) olduğu gibi yazılır.
 | "Pay %2,5 arttı" (pay farkı için) | "Pay 2,5 puan artarak %24,0'dan %26,5'e yükseldi." |
 | "Aykırı değerler kırpıldı", "kaydırma-pay etkisi" | "Outlier'lar winsorize edildi", "shift-share ayrıştırmasında pay etkisi" |
 | "Öznitelik mühendisliği" | "Feature engineering" |
+| "Oyuncular arasında missing value'lar var" | "Bazı şirketlerde eksik veri var." |
 | "Pazar yoğunlaşmasında bir artış görülmüştür" (çeviri kokan) | "HHI bir yılda 120 puan arttı." |
 
 Kurallar:

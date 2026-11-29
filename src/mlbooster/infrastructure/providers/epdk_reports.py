@@ -227,8 +227,9 @@ def _row(tr) -> list[object]:
     return cells
 
 
-def read_xlsx(content: bytes) -> list[Grid]:
-    import openpyxl  # imported lazily: it is slow to load and only the Excel annexes (2026 onwards) need it
+def read_xlsx(content: bytes, *, titles: bool = False):
+    """Every sheet as a Grid (list[Grid]); with `titles`, as (sheet title, Grid) pairs."""
+    import openpyxl  # imported lazily: it is slow to load and only the Excel files need it
 
     _archive(content)  # size check before openpyxl decompresses anything
     try:
@@ -243,7 +244,7 @@ def read_xlsx(content: bytes) -> list[Grid]:
                 if i >= MAX_ROWS_PER_SHEET:
                     raise UnexpectedResponse("EPDK Excel sayfası satır sınırını aşıyor")
                 rows.append(list(row))
-            grids.append(Grid("", rows))
+            grids.append((sheet.title, Grid("", rows)) if titles else Grid("", rows))
         return grids
     finally:
         book.close()
@@ -320,7 +321,7 @@ def petrol_sales(grids: list[Grid]) -> MonthTable | None:
             continue
         columns = _columns([fold(c) for c in grid.rows[h]], PETROL_COLUMNS)
         if not {"BENZIN", "MOTORIN", "TOPLAM"} <= set(columns):
-            raise UnexpectedResponse("EPDK petrol satış tablosunun kolonları değişmiş")
+            raise UnexpectedResponse("EPDK petrol satış tablosunun sütunları değişmiş")
         table, holder, repeated = MonthTable(), None, fold(grid.rows[h][0])
         for row in grid.rows[h + 1 :]:
             label = fold(row[0] if row else "")
@@ -374,7 +375,7 @@ def _lpg_wide(grid: Grid) -> MonthTable | None:
         if i is not None
     }  # fmt: skip
     if set(columns) != set(LPG_COLUMNS.values()):
-        raise UnexpectedResponse("EPDK LPG satış tablosunun kolonları değişmiş")
+        raise UnexpectedResponse("EPDK LPG satış tablosunun sütunları değişmiş")
     pays = {key: i + 1 for key, i in columns.items() if i + 1 < len(sub) and sub[i + 1].startswith("PAY")}
     table = MonthTable()
     for row in grid.rows[h + 2 :]:
@@ -405,7 +406,7 @@ def _lpg_long(grid: Grid, period: str) -> MonthTable | None:
         return None
     head, sub = [fold(c) for c in grid.rows[h]], [fold(c) for c in grid.rows[h + 1]]
     if "URUN TURU" not in sub:
-        raise UnexpectedResponse("EPDK LPG satış tablosunun kolonları değişmiş")
+        raise UnexpectedResponse("EPDK LPG satış tablosunun sütunları değişmiş")
     qty, product = head.index(period), sub.index("URUN TURU")
     table, name, parts = MonthTable(), None, {}
     for row in grid.rows[h + 2 :]:

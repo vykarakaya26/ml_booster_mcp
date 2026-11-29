@@ -92,7 +92,7 @@ function notice(text) {
   el.textContent = text ? `Hata: ${text}` : "";
 }
 
-const WAIT_TEXT = "Veriler hazırlanıyor. Önbellekte olmayan seriler kaynaktan çekildiği için ilk çalıştırma birkaç dakika sürebilir.";
+const WAIT_TEXT = "Veriler hazırlanıyor. İlk seferde seriler kaynaktan çekildiği için bu birkaç dakika sürebilir.";
 
 async function busy(button, label, fn, out = null) {
   const original = button.textContent;
@@ -159,7 +159,7 @@ function stampBar({ sources, generated, period, missing, note }) {
   const item = (k, v) => (v ? h("span", {}, h("b", {}, `${k}: `), v) : null);
   return h("footer", { class: "stamp" },
     item("Kaynaklar", sources), item("Veri çekimi", generated), item("Kapsanan dönem", period), item("Eksik veri", missing),
-    item("Durum", note || "Taslak: otomatik üretildi; karar öncesinde uzman incelemesi gerekir"));
+    item("Durum", note || "Taslak: otomatik üretilmiştir. Karar vermeden önce bir uzman incelemelidir"));
 }
 
 function todo(title, items) {
@@ -224,8 +224,8 @@ function shareText(m) {
   const auto = m.market_share.filter((s) => ready.has(s.source));
   const manual = m.market_share.filter((s) => !ready.has(s.source));
   return `Pazar payı için ${m.market_share.length} kaynak tanımlı.` +
-    (auto.length ? ` ${names(auto)} verisi "Pazar payı" ekranında doğrudan çekilebilir.` : "") +
-    (manual.length ? ` ${names(manual)} için otomatik çekim henüz yok; bu kaynakların verisi tablo olarak yüklenebilir.` : "");
+    (auto.length ? ` "Pazar payı" ekranında doğrudan çekilebilen veriler: ${names(auto)}.` : "") +
+    (manual.length ? ` Henüz otomatik çekilemeyen kaynaklar: ${names(manual)}. Bu verileri tablo olarak yükleyebilirsiniz.` : "");
 }
 
 async function sectorMap(sector) {
@@ -244,9 +244,9 @@ const FEATURE_STATUS = { ready: "ok", pending_discovery: "warn", no_provider: "n
 // What the user needs to do for a skipped feature.
 function skippedAdvice(m, name, reason) {
   const label = labelOf(m, name);
-  if (/keşif bekliyor|seri kodu bekleniyor/.test(reason)) return [h("strong", {}, label), ": EVDS seri kodu henüz bağlanmadı. Claude Code'da ", h("em", {}, `"${label.toLocaleLowerCase("tr")} serisini bul"`), " deyin ya da ", h("code", { class: "pill" }, "mlbooster catalog search"), " ile arayıp ", h("code", { class: "pill" }, "catalog set-feature"), " ile bağlayın."];
-  if (/sağlayıcısı henüz yok|henüz provider yok/.test(reason)) return [h("strong", {}, label), ": bu kaynak için otomatik çekim henüz geliştirilmedi (yol haritasında)."];
-  if (/Credentials|anahtar/i.test(reason)) return [h("strong", {}, label), ": kimlik bilgisi tanımlı değil. EVDS için API anahtarını .env dosyasına EVDS_API_KEY olarak ekleyin."];
+  if (/keşif bekliyor|seri kodu bekleniyor/.test(reason)) return [h("strong", {}, label), ": EVDS seri kodu henüz bağlanmadı. Yapay zekâ aracınıza", h("em", {}, `"${label.toLocaleLowerCase("tr")} serisini bul"`), " yazın ya da seriyi ", h("code", { class: "pill" }, "mlbooster catalog search"), " komutuyla arayıp ", h("code", { class: "pill" }, "catalog set-feature"), " komutuyla bağlayın."];
+  if (/sağlayıcısı henüz yok|henüz provider yok/.test(reason)) return [h("strong", {}, label), ": bu kaynak henüz otomatik çekilemiyor; yol haritasında."];
+  if (/Credentials|anahtar/i.test(reason)) return [h("strong", {}, label), ": erişim bilgisi tanımlı değil. EVDS API anahtarınızı .env dosyasına EVDS_API_KEY adıyla ekleyin."];
   return [h("strong", {}, label), `: ${reason}`];
 }
 
@@ -260,15 +260,15 @@ views.genel = async (root) => {
   fill(root,
     h("section", { class: "hero" },
       h("span", { class: "eyebrow" }, "ML Booster Map"),
-      h("h1", {}, "Bir sektör seçin; kaynağı belgelenmiş, ML'e hazır aylık paneli oluşturun"),
-      h("p", {}, "ML Booster; TCMB EVDS, TÜİK, BDDK, TBB, TSB, BTK, ODMD, EPDK, BKM, EPİAŞ, BIS ve OECD gibi ücretsiz kamu kaynaklarından sektörle ilgili feature'ları çeker ve point-in-time aylık bir panelde birleştirir. Ardından veri kalitesini denetler, ML'e hazır feature'ları dışa aktarır ve beş sektörde (bankacılık, sigorta, telekom, otomotiv, akaryakıt) bir marka adından sektörü, payı ve rakipleri doğrudan kaynaktan çıkarır. Tüm işlemler bu bilgisayarda yapılır."),
+      h("h1", {}, "Sektörünüzü seçin, kaynağı belli ve ML'e hazır aylık paneli oluşturun"),
+      h("p", {}, "ML Booster; TCMB EVDS, TÜİK, BDDK, TBB, TSB, BTK, ODMD, EPDK, BKM, EPİAŞ, BIS ve OECD gibi kaynaklardan sektörünüzün verisini çeker ve model ya da analiz için hazırlar. Her veriyi yayımlandığı aya yazarak (point-in-time) tek bir aylık panelde birleştirir, veri kalitesini denetler ve ML'e hazır feature'ları dışa aktarır. Beş sektörde (bankacılık, sigorta, telekom, otomotiv, akaryakıt) bir marka ya da şirket adı yazarak pazar payını ve rakipleri doğrudan kaynaktan görebilirsiniz. Tüm işlemler bu bilgisayarda yapılır."),
       h("div", { class: "button-row" },
         h("button", { type: "button", onclick: () => go($("#sector").value) }, `${sectorName()} ile başla`),
         h("button", { type: "button", class: "ghost", onclick: () => openGlossary() }, "Terim sözlüğü"))),
     h("div", { class: "steps" },
-      [["1", "Sektör ve kaynaklar", "Sektör için hangi ücretsiz verilerin bulunduğu ve hangilerinin kullanıma hazır olduğu.", "Çıktı: veri kaynağı haritası", "harita"],
-        ["2", "Feature paneli", "Feature'lar yayımlandıkları aya yazılır (point-in-time) ve ortak bir takvimde birleştirilir.", "Çıktı: CSV ya da Parquet panel", "panel"],
-        ["3", "Veri kalitesi", "Stale seriler, missing value'lar, outlier'lar ve structural break'ler denetlenir.", "Çıktı: önem sırasına göre bulgular", "kalite"]]
+      [["1", "Sektör ve kaynaklar", "Sektörünüzün veri kaynakları ve kullanıma hazır olanlar.", "Çıktı: veri kaynağı haritası", "harita"],
+        ["2", "Feature paneli", "Her feature yayımlandığı aya yazılır (point-in-time) ve tek bir takvimde birleştirilir.", "Çıktı: CSV ya da Parquet panel", "panel"],
+        ["3", "Veri kalitesi", "Güncellenmeyen seriler, eksik değerler, outlier'lar ve yapısal kırılmalar denetlenir.", "Çıktı: önem sırasına göre bulgular", "kalite"]]
         .map(([n, t, p, o, v]) => h("a", { class: "step", href: `#${v}` }, h("span", { class: "num" }, n), h("h3", {}, t), h("p", {}, p), h("span", { class: "out" }, o)))),
     h("div", { class: "card" },
       h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Sektörler"), h("p", {}, `${state.sectors.length} sektörde toplam ${total} feature hazır. Bir sektör seçerek başlayın.`))),
@@ -282,9 +282,9 @@ views.genel = async (root) => {
           h("small", {}, `${s.ready} / ${s.features} feature hazır · ${s.sources} kaynak`));
       }))),
     h("div", { class: "trust" },
-      h("div", {}, h("strong", {}, "Look-ahead bias'a karşı koruma"), h("p", {}, "Her değer, gerçekte yayımlandığı aya yazılır; panel o tarihte bilinmeyen bilgi içermez.")),
-      h("div", {}, h("strong", {}, "İzlenebilir kaynak"), h("p", {}, "Her feature kurum, seri kodu ve yayın gecikmesiyle birlikte gösterilir; lisans notları haritada yer alır.")),
-      h("div", {}, h("strong", {}, "Yerel ve açık kaynak"), h("p", {}, "Veriler bu bilgisayarda işlenir, API anahtarı dışarı gönderilmez. Kod GitHub'da açıktır."))),
+      h("div", {}, h("strong", {}, "Look-ahead bias koruması"), h("p", {}, "Her değer yayımlandığı aya yazılır. Panelde o tarihte henüz bilinmeyen bilgi bulunmaz.")),
+      h("div", {}, h("strong", {}, "Kaynağı belli veri"), h("p", {}, "Her feature'ın kurumu, seri kodu ve yayın gecikmesi gösterilir. Lisans notlarını veri kaynağı haritasında bulabilirsiniz.")),
+      h("div", {}, h("strong", {}, "Yerel ve açık kaynak"), h("p", {}, "Veriler bu bilgisayarda işlenir; API anahtarınız yalnızca ait olduğu kuruma gönderilir. Kaynak kod GitHub'da açık."))),
   );
 };
 
@@ -311,24 +311,24 @@ views.harita = async (root) => {
   };
 
   fill(root,
-    viewHead("Adım 1", `${m.sector.name}: veri kaynakları ve feature'lar`, "Sektör için tanımlı ücretsiz kaynaklar ve modelde kullanılacak feature'lar. Hazır feature'lar bir sonraki adımda panele dönüştürülür."),
+    viewHead("Adım 1", `${m.sector.name}: veri kaynakları ve feature'lar`, "Sektörünüzün kaynakları ve modelde kullanacağınız feature'lar. Hazır olanlar bir sonraki adımda panele dönüşür."),
     summary(
       [h("strong", {}, `${m.sector.name} için ${m.macro_features.length} feature tanımlı; ${ready} tanesi kullanıma hazır.`),
-        sourceNames.length ? ` Hazır feature'lar ${sourceNames.join(", ")} kaynaklı.` : ""],
-      groups.pending_discovery.length ? `${groups.pending_discovery.length} feature'ın EVDS seri kodu henüz bağlanmadı; nasıl tamamlanacağı "Yapılması gerekenler" bölümünde açıklanır.` : "Seri kodu eksik feature yok.",
+        sourceNames.length ? ` Hazır feature'ların kaynakları: ${sourceNames.join(", ")}.` : ""],
+      groups.pending_discovery.length ? `${groups.pending_discovery.length} feature'ın EVDS seri kodu henüz bağlanmadı; nasıl tamamlayacağınız "Yapılması gerekenler" bölümünde yazıyor.` : "Bütün feature'ların seri kodu bağlı.",
       shareText(m)),
     h("div", { class: "tiles" },
       tile("Hazır feature", ready, `toplam ${m.macro_features.length} feature'dan`, "Ölçüm"),
-      tile("Seri kodu eksik", groups.pending_discovery.length, groups.pending_discovery.length ? "EVDS'de bulunup bağlanmalı" : "eksik yok"),
+      tile("Seri kodu eksik", groups.pending_discovery.length, groups.pending_discovery.length ? "EVDS seri kodu bekliyor" : "eksik yok"),
       tile("Veri kaynağı", m.sources.length, `${m.sources.filter((s) => s.provider_ready).length} kaynak otomatik çekiliyor`),
       tile("ML kullanım alanı", m.sector.ml_use_cases.length, m.sector.ml_use_cases.join(", ") || "tanımlı değil")),
     todo("Yapılması gerekenler", [...groups.pending_discovery, ...groups.no_provider].map((f) =>
       skippedAdvice(m, f.name, f.status === "pending_discovery" ? "keşif bekliyor" : "sağlayıcısı henüz yok"))),
     h("section", { class: "card" },
-      h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Feature'lar"), h("p", {}, "Her feature'ın tanımı, panele hangi dönüşümle girdiği ve kaynağı. Mavi etiket, modelde kullanılan dönüşümü gösterir."))),
+      h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Feature'lar"), h("p", {}, "Her feature'ın tanımını, kaynağını ve panele hangi dönüşümle girdiğini görebilirsiniz. Mavi etiket bu dönüşümü gösterir."))),
       h("div", { class: "feature-list" }, [...groups.ready, ...groups.pending_discovery, ...groups.no_provider].map(featureRow))),
     h("section", { class: "card" },
-      h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Kaynaklar"), h("p", {}, "Rol: makro feature, sektör verisi ya da pazar payı. Doğrulama: kaynağın erişim yönteminin canlı olarak test edilip edilmediği."))),
+      h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Kaynaklar"), h("p", {}, "Rol, kaynağın makro feature mı, sektör verisi mi, pazar payı mı sağladığını gösterir. Doğrulama, kaynağa erişimin canlı olarak test edilip edilmediğini belirtir."))),
       table([
         { label: "Kurum", render: (s) => h("span", {}, s.name, h("span", { class: "code" }, s.owner)) },
         { label: "Rol", render: (s) => cap(s.roles.join(", ")) },
@@ -402,8 +402,8 @@ views.panel = async (root) => {
     const period = p.dates.length ? `${monthName(p.dates[0])} – ${monthName(p.dates.at(-1))}` : "—";
     fill(out,
       summary(
-        [h("strong", {}, `Panel ${period} dönemini kapsıyor: ${p.rows} dönem, ${p.features.length} feature.`), " Her değer, kaynağın yayımladığı döneme yazıldı (point-in-time); panel doğrudan model eğitiminde kullanılabilir."],
-        skipped.length ? `${skipped.length} feature panele eklenemedi; nedenleri ve yapılması gerekenler aşağıda.` : "Tanımlı tüm hazır feature'lar panele eklendi."),
+        [h("strong", {}, `Panel ${period} dönemini kapsıyor: ${p.rows} dönem, ${p.features.length} feature.`), " Her değer yayımlandığı döneme yazıldı (point-in-time). Paneli doğrudan model eğitiminde kullanabilirsiniz."],
+        skipped.length ? `${skipped.length} feature panele eklenemedi. Nedenlerini ve yapmanız gerekenleri aşağıda bulabilirsiniz.` : "Hazır feature'ların tamamı panele eklendi."),
       h("div", { class: "tiles" },
         tile("Dönem sayısı", p.rows, period, "Hesap"),
         tile("Feature sayısı", p.features.length, `${m.macro_features.length} tanımlı feature'dan`, "Ölçüm"),
@@ -411,11 +411,11 @@ views.panel = async (root) => {
         tile("Frekans", { M: "Aylık", W: "Haftalık", B: "İş günü" }[p.freq], "dönem sonu takvimi")),
       todo("Yapılması gerekenler", skipped.map(([f, r]) => skippedAdvice(m, f, r))),
       h("section", { class: "card" },
-        h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Gösterilecek feature'lar"), h("p", {}, "Her feature kendi ölçeğinde ayrı grafikte yer alır. Seçiminiz bu tarayıcıda hatırlanır."))),
+        h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Gösterilecek feature'lar"), h("p", {}, "Her feature kendi ölçeğinde, ayrı bir grafikte gösterilir. Seçiminizi bu tarayıcı hatırlar."))),
         picks),
       grid,
       h("section", { class: "card" },
-        h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Panelin son 12 dönemi"), h("p", {}, "Modelin göreceği tablo. Tamamı için CSV ya da Parquet olarak indirin."))),
+        h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Panelin son 12 dönemi"), h("p", {}, "Modelinizin kullanacağı tablo. Tamamını CSV ya da Parquet olarak indirebilirsiniz."))),
         table([{ label: "Dönem", render: (r) => monthName(r.date) },
           ...p.features.map((f) => ({ label: h("span", {}, labelOf(m, f), h("span", { class: "code" }, f)), num: true, render: (r) => valueText(info[f], p.columns[f][r.idx]) }))], rows)),
       stampBar({ sources: sourcesOf(m), generated: stampTime(p.generated_at), period, missing: skipped.length ? `${skipped.length} feature panele eklenemedi` : "yok" }),
@@ -430,33 +430,33 @@ views.panel = async (root) => {
   }, out));
 
   fill(root,
-    viewHead("Adım 2", `${m.sector.name}: feature paneli`, "Hazır feature'lar ortak bir takvimde birleştirilir. Günlük ve haftalık veriler aylık frekansa indirgenir; çeyreklik veriler yeni değer yayımlanana kadar sonraki aylara taşınır."),
+    viewHead("Adım 2", `${m.sector.name}: feature paneli`, "Hazır feature'lar tek bir takvimde birleştirilir. Günlük ve haftalık veriler aylığa çevrilir; çeyreklik veriler yeni değer açıklanana kadar sonraki aylara taşınır."),
     h("section", { class: "card" },
       h("div", { class: "controls" },
         h("label", { class: "field" }, h("span", {}, "Frekans"), freq),
         h("div", { class: "button-row" }, run, csv, parquet)),
-      h("p", { class: "caption" }, term("point_in_time"), ": Mart enflasyonu Nisan başında açıklandığı için panelde Nisan satırında yer alır. Böylece model, o tarihte henüz bilinmeyen veriyi kullanamaz ve look-ahead bias oluşmaz.")),
+      h("p", { class: "caption" }, term("point_in_time"), ": Mart enflasyonu nisan başında açıklandığı için panelde nisan satırında yer alır. Böylece model o tarihte bilinmeyen bir veriyi kullanamaz ve look-ahead bias oluşmaz.")),
     out,
   );
   const cached = state.panels.get(scopeKey({ freq: freq.value }));
   if (cached) render(cached);
-  else out.append(emptyState("Panel henüz oluşturulmadı", "\"Paneli oluştur\" düğmesine basın. İlk çalıştırmada veriler kaynaktan çekilir, sonrakiler yerel önbellekten okunur."));
+  else out.append(emptyState("Panel henüz oluşturulmadı", "\"Paneli oluştur\" düğmesine basın. İlk seferde veriler kaynaktan çekilir, sonrakilerde yerel önbellekten okunur."));
 };
 
 const CHECKS = {
-  stale: ["Stale seri", "stale", "Kaynakta serinin güncel kodunu arayın; seri arşive taşınmış ya da kodu değişmiş olabilir."],
-  missing: ["Missing value", "missing", "Başlangıç tarihini ileri alın ya da missing value'ların nedenini (yayın gecikmesi, serinin başlangıç tarihi) kontrol edin."],
-  outliers: ["Outlier", "outlier", "Bilinen bir şokla açıklanıyorsa değeri koruyun ve bir dummy feature ekleyin; açıklanamıyorsa kaynakla karşılaştırın."],
-  structural_break: ["Structural break", "structural_break", "Structural break sonrasını ayrı değerlendirin ya da modele bir rejim dummy'si ekleyin."],
-  collinearity: ["Yüksek korelasyon", "collinearity", "İki feature'dan yalnızca birini kullanmayı değerlendirin."],
-  constant: ["Sabit seri", null, "Seri kodunu kontrol edin; sabit seri modele bilgi taşımaz."],
+  stale: ["Güncellenmeyen seri", "güncellenmeyen seri", "Kaynakta serinin güncel kodunu arayın; seri arşive taşınmış ya da kodu değişmiş olabilir."],
+  missing: ["Eksik değer", "missing", "Başlangıç tarihini ileri alın ya da eksik değerlerin nedenini (yayın gecikmesi, serinin başlangıç tarihi) kontrol edin."],
+  outliers: ["Outlier", "outlier", "Bilinen bir şokla açıklanıyorsa değeri koruyun ve modele bir kukla değişken ekleyin; açıklanamıyorsa kaynaktaki veriyle karşılaştırın."],
+  structural_break: ["Yapısal kırılma", "structural_break", "Yapısal kırılma sonrasını ayrı değerlendirin ya da modele bir rejim kukla değişkeni ekleyin."],
+  collinearity: ["Yüksek korelasyon", "collinearity", "İki feature'dan yalnızca birini kullanmayı düşünün."],
+  constant: ["Sabit seri", null, "Seri kodunu kontrol edin; sabit bir seri modele bilgi katmaz."],
   empty: ["Boş seri", null, "Seri kodunu ve tarih aralığını kontrol edin."],
-  heavy_tails: ["Heavy tail", "heavy_tail", "Şok dönemleri belirgin; robust (medyan tabanlı) ölçüler ya da winsorizing kullanmayı değerlendirin."],
-  nonstationary: ["Non-stationary", "stationarity", "Modelde düzey yerine fark ya da yıllık değişim kullanmayı değerlendirin."],
-  managed_path: ["Kontrollü seyir", null, "Geçmiş volatilite ani sıçrama riskini olduğundan düşük gösterebilir; feature'ı yorumlarken geçmiş structural break dönemlerini de dikkate alın."],
+  heavy_tails: ["Kalın kuyruk", "heavy_tail", "Şok dönemleri belirgin. Medyana dayalı (robust) ölçüler kullanmayı ya da değerleri winsorize etmeyi düşünün."],
+  nonstationary: ["Durağan olmayan", "durağanlık", "Modelde düzey yerine fark ya da yıllık değişim kullanmayı düşünün."],
+  managed_path: ["Kontrollü seyir", null, "Geçmişteki düşük volatilite, ani sıçrama riskini olduğundan küçük gösterebilir. Feature'ı yorumlarken eski yapısal kırılma dönemlerini de hesaba katın."],
 };
 const SEVERITY = { high: ["crit", "Kritik"], medium: ["warn", "Uyarı"], info: ["none", "Bilgi"] };
-const STATIONARITY = { stationary: "Stationary", unit_root: "Non-stationary (unit root)", break_suspected: "Structural break şüphesi", inconclusive: "Belirsiz" };
+const STATIONARITY = { stationary: "Durağan", unit_root: "Durağan olmayan (birim kök)", break_suspected: "Yapısal kırılma şüphesi", inconclusive: "Belirsiz" };
 const WORST = { crit: "Giderilmeli", warn: "İncelenmeli", ok: "Sorun yok" };
 
 views.kalite = async (root) => {
@@ -475,7 +475,7 @@ views.kalite = async (root) => {
     q.issues.filter((i) => i.severity !== "info").forEach((i) => (checkCounts[i.check] = (checkCounts[i.check] || 0) + 1));
     const top = Object.entries(checkCounts).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([c, n]) => `${CHECKS[c]?.[0] || "Diğer"} (${n})`);
     const clean = q.series.filter((s) => worst(byFeature.get(s.feature) || []) === "ok").length;
-    const cleanText = clean ? `${clean} feature'da sorun bulunmadı.` : "Bulgu içermeyen feature yok.";
+    const cleanText = clean ? `${clean} feature'da sorun bulunmadı.` : "Her feature'da en az bir bulgu var.";
 
     const detail = h("div", { class: "stack" });
     const showFeature = (f) => {
@@ -494,7 +494,7 @@ views.kalite = async (root) => {
             h("h3", {}, CHECKS[it.check]?.[0] || "Diğer bulgu"), status(...SEVERITY[it.severity]),
             h("p", {}, it.message), h("p", {}, h("strong", {}, "Öneri: "), CHECKS[it.check]?.[2] || "Bulguyu kaynakla karşılaştırarak inceleyin."))))
           : h("p", { class: "muted" }, "Bu feature'da bulgu yok."),
-        h("p", { class: "caption" }, "Turuncu noktalar outlier'ları, kesikli dikey çizgiler structural break'leri gösterir. Bilinen bir şokla eşleşen structural break'lerin yanında olayın adı yazılır."));
+        h("p", { class: "caption" }, "Turuncu noktalar outlier'ları, kesikli dikey çizgiler yapısal kırılmaları gösterir. Bilinen bir şokla eşleşen yapısal kırılmaların yanında olayın adı yazılır."));
     };
 
     let filter = "all";
@@ -541,8 +541,8 @@ views.kalite = async (root) => {
     fill(out,
       summary(
         [h("strong", {}, `${q.series.length} feature'da ${q.issues.length} bulgu var: ${q.counts.high ?? 0} kritik, ${q.counts.medium ?? 0} uyarı, ${q.counts.info ?? 0} bilgi.`)],
-        q.counts.high ? "Kritik bulgular modellemeden önce giderilmelidir." : "Modellemeyi engelleyen kritik bulgu yok.",
-        top.length ? `En sık bulgular: ${top.join(", ")}. Bu bulgular Türkiye'de çoğunlukla 2018 ve 2021 kur şoklarına ve 2023 sonrası parasal sıkılaştırmaya denk gelir; eşleşmeyi aşağıdaki grafiklerden kontrol edin. ${cleanText}` : cleanText),
+        q.counts.high ? "Kritik bulguları modellemeden önce giderin." : "Modellemeyi engelleyen kritik bulgu yok.",
+        top.length ? `En sık bulgular: ${top.join(", ")}. Türkiye'de bu tür bulgular çoğunlukla 2018 ve 2021 kur şoklarına ve 2023 sonrasındaki parasal sıkılaşmaya denk gelir. Eşleşmeyi aşağıdaki grafiklerden kontrol edin. ${cleanText}` : cleanText),
       h("div", { class: "tiles" },
         tile("Kritik", q.counts.high ?? 0, "modellemeden önce giderilmeli"),
         tile("Uyarı", q.counts.medium ?? 0, "incelenmeli"),
@@ -553,12 +553,12 @@ views.kalite = async (root) => {
         h("section", { class: "card" }, detail)),
       h("section", { class: "card" }, h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Tüm bulgular"), h("p", {}, "Önem derecesine göre sıralıdır."))), filters, issueBox),
       pairs.length ? h("section", { class: "card" },
-        h("div", { class: "card-head" }, h("div", {}, h("h2", {}, term("collinearity", "Yüksek korelasyonlu feature çiftleri")), h("p", {}, "Aynı bilgiyi taşıyan çiftlerde modelde birini kullanmak yeterlidir."))),
+        h("div", { class: "card-head" }, h("div", {}, h("h2", {}, term("collinearity", "Yüksek korelasyonlu feature çiftleri")), h("p", {}, "Aynı bilgiyi taşıyan çiftlerde yalnızca birini kullanmanız yeterli."))),
         table([
           { label: "Feature A", render: (p) => featureTitle(m, p.a) },
           { label: "Feature B", render: (p) => featureTitle(m, p.b) },
           { label: "Korelasyon", num: true, render: (p) => num(p.corr, 2) },
-          { label: "Not", render: (p) => p.note || "Birini çıkarmayı değerlendirin." },
+          { label: "Not", render: (p) => p.note || "Birini çıkarmayı düşünün." },
         ], pairs)) : null,
       todo("Panele eklenemeyen feature'lar", Object.entries(q.skipped_features).map(([f, r]) => skippedAdvice(m, f, r))),
       stampBar({ sources: sourcesOf(m), generated: stampTime(q.generated_at), period: q.dates.length ? `${monthName(q.dates[0])} – ${monthName(q.dates.at(-1))}` : "—", missing: Object.keys(q.skipped_features).length ? `${Object.keys(q.skipped_features).length} feature denetlenemedi` : "yok" }),
@@ -572,14 +572,14 @@ views.kalite = async (root) => {
   }, out));
 
   fill(root,
-    viewHead("Adım 3", `${m.sector.name}: veri kalitesi`, "Feature'lar modellemeden önce denetlenir: stale seriler, missing value'lar, outlier'lar, structural break'ler ve yüksek korelasyonlu feature çiftleri."),
+    viewHead("Adım 3", `${m.sector.name}: veri kalitesi`, "Modellemeden önce feature'ları denetleyin: güncellenmeyen seriler, eksik değerler, outlier'lar, yapısal kırılmalar ve yüksek korelasyonlu feature çiftleri."),
     h("section", { class: "card" }, h("div", { class: "button-row" }, run,
-      h("span", { class: "caption" }, "Bulgular üç düzeydedir: kritik (modellemeden önce giderilmeli), uyarı (incelenmeli), bilgi (model tercihlerini etkiler)."))),
+      h("span", { class: "caption" }, "Bulgular üç düzeye ayrılır: kritik (modellemeden önce giderin), uyarı (inceleyin) ve bilgi (model tercihlerinizi etkiler)."))),
     out,
   );
   const cached = state.audits.get(scopeKey());
   if (cached) render(cached);
-  else out.append(emptyState("Denetim henüz çalıştırılmadı", "\"Denetimi başlat\" düğmesine basın. Panel gerekirse otomatik oluşturulur."));
+  else out.append(emptyState("Denetim henüz çalıştırılmadı", "\"Denetimi başlat\" düğmesine basın. Panel henüz yoksa otomatik oluşturulur."));
 };
 
 views.saglik = async (root) => {
@@ -590,8 +590,8 @@ views.saglik = async (root) => {
     const kind = { ok: ["ok", "Çalışıyor"], fail: ["crit", "Hata"], skipped: ["none", "Atlandı"] };
     const ok = rows.filter((r) => r.status === "ok").length;
     fill(out,
-      summary([h("strong", {}, ok === rows.length ? `${rows.length} kaynağın tamamı şu anda veri döndürüyor.` : `${rows.length} kaynağın ${ok} tanesi şu anda veri döndürüyor.`)],
-        rows.some((r) => r.status === "skipped") ? "Atlanan kaynaklar ya otomatik çekim desteği olmayan ya da kimlik bilgisi (API anahtarı, kullanıcı hesabı) tanımlanmamış kaynaklardır." : null),
+      summary([h("strong", {}, ok === rows.length ? `${rows.length} kaynağın tamamından şu an veri alınabiliyor.` : `${rows.length} kaynağın ${ok} tanesinden şu an veri alınabiliyor.`)],
+        rows.some((r) => r.status === "skipped") ? "Atlanan kaynaklar henüz otomatik çekilemiyor ya da erişim bilgisi (API anahtarı, kullanıcı hesabı) tanımlanmamış." : null),
       h("section", { class: "card" }, table([
         { label: "Kaynak", render: (r) => h("code", { class: "pill" }, r.source_id) },
         { label: "Durum", render: (r) => status(...(kind[r.status] || ["none", r.status])) },
@@ -600,7 +600,7 @@ views.saglik = async (root) => {
       ], rows)));
   }, out));
   fill(root,
-    viewHead(null, "Kaynak durumu", "Her kaynağın kontrol serilerinden son gözlem çekilerek kaynağa erişilip erişilemediği denetlenir (healthcheck). EVDS için API anahtarı .env dosyasında EVDS_API_KEY olarak tanımlanmalıdır."),
+    viewHead(null, "Kaynak durumu", "Bağlantı testi, her kaynağın kontrol serilerinden son gözlemi çekerek erişimi sınar. EVDS API anahtarınızı .env dosyasında EVDS_API_KEY adıyla tanımlayın."),
     h("section", { class: "card" }, h("div", { class: "button-row" }, run)),
     out,
   );
@@ -609,7 +609,7 @@ views.saglik = async (root) => {
 // --- market share and competitors -----------------------------------------------------------------
 
 const SHARE_COLORS = Array.from({ length: 10 }, (_, i) => `var(--cat-${i + 1})`);
-const SHARE_REST = { "Diğer oyuncular": "var(--muted)", "Listelenmeyen": "var(--axis)" };
+const SHARE_REST = { "Diğer şirketler": "var(--muted)", "Listelenmeyen": "var(--axis)" };
 const MAX_TABLE_BYTES = 8 * 1024 * 1024 - 16 * 1024; // the API caps the request at 8 MB; room for the JSON envelope
 const SAMPLE = { url: "/static/sample_market_share.csv", name: "sample_market_share.csv" };
 
@@ -647,7 +647,7 @@ views.pazar = async (root) => {
   const unit = h("input", { type: "text", value: opts.unit, maxlength: 40, placeholder: "ör. adet, TL, abone", "aria-label": "Birim" });
   const years = h("input", { type: "number", min: 1, max: 10, value: opts.trend_years, "aria-label": "Trend penceresi (yıl)" });
   years.style.width = "90px";
-  const focus = h("select", { "aria-label": "Odak oyuncu" });
+  const focus = h("select", { "aria-label": "İncelenen şirket" });
   const file = h("input", { type: "file", accept: ".csv,.json,text/csv,application/json", "aria-label": "Pazar payı tablosu dosyası" });
   const paste = h("textarea", { spellcheck: "false", "aria-label": "Pazar payı tablosunu yapıştırın", placeholder: "entity,date,value,segment\nMarka A,2024-01,1520,Binek\nMarka B,2024-01,980,Binek\nTOPLAM,2024-01,3100,Binek" });
   const inputStatus = h("p", { class: "input-status", role: "status" });
@@ -664,7 +664,7 @@ views.pazar = async (root) => {
     h("div", { class: "controls" }, h("label", { class: "field" }, h("span", {}, "Marka ya da şirket adı"), brandInput)),
     h("label", { class: "inline-check" }, brandRefresh, "Önbelleği yok say ve kaynaktan yeniden çek"),
     h("div", { class: "button-row" }, brandRun),
-    h("p", { class: "caption" }, "Ad, oyuncu düzeyinde veri veren kaynaklarda aranır: ODMD (otomotiv), TBB ve BDDK (bankacılık), TSB (sigorta), EPDK (akaryakıt ve LPG), BTK (telekom). Dönem son beş yıldır (BTK'da üç yıl); üst çubuktaki aylar bu ekranda kullanılmaz. İlk arama kaynakları okuduğu için birkaç dakika sürebilir; sonraki aramalar yerel önbelleği kullanır."));
+    h("p", { class: "caption" }, "Yazdığınız ad, şirket bazında veri veren kaynaklarda aranır: ODMD (otomotiv), TBB ve BDDK (bankacılık), TSB (sigorta), EPDK (akaryakıt ve LPG), BTK (telekom). Son beş yıl incelenir (BTK'da üç yıl); üst çubuktaki aylar bu ekranda kullanılmaz. İlk arama kaynakları okuduğu için birkaç dakika sürebilir; sonrakiler yerel önbellekten yanıtlanır."));
   const series = h("select", { "aria-label": "Kaynak serisi" }, h("option", { value: "" }, "Yükleniyor"));
   series.disabled = true;
   const refresh = h("input", { type: "checkbox" });
@@ -899,7 +899,7 @@ views.pazar = async (root) => {
     h("section", { class: "card" },
       h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Hangisini kastettiniz?"), h("p", {}, r.message))),
       candidateList(r.matches, r.query),
-      r.total > r.matches.length ? h("p", { class: "caption" }, `Toplam ${r.total} aday var; ilk ${r.matches.length} tanesi gösteriliyor. Adı daraltarak yeniden arayın.`) : null));
+      r.total > r.matches.length ? h("p", { class: "caption" }, `Toplam ${r.total} aday var; ilk ${r.matches.length} tanesi gösteriliyor. Daha belirgin bir adla yeniden arayın.`) : null));
 
   // Published findings: claims copied from web pages. They stay in their own card; no tile, chart or feature uses them.
   // The URLs come from the web: only https links are rendered, and the text goes through textContent like everything else.
@@ -915,18 +915,37 @@ views.pazar = async (root) => {
     { label: "Yayım", key: "published" },
   ], rows);
 
-  // Opt-in web search: the server runs the user's own Claude Code; this box starts it, follows it and refreshes the report.
+  // Opt-in web search: the server runs the user's own AI assistant; this box starts it, follows it and refreshes the report.
   let refreshedJob = null;
   const webSearch = (name, sector) => {
     const line = h("p", { class: "caption", "aria-live": "polite" });
     const run = h("button", { type: "button", class: "ghost small" }, "Web'de kaynak ara");
     const stop = h("button", { type: "button", class: "ghost small", hidden: true }, "Durdur");
-    const report = h("details", { class: "about", hidden: true }, h("summary", {}, "Agent'ın raporu"));
+    const report = h("details", { class: "about", hidden: true }, h("summary", {}, "Arama raporu"));
+    const pick = h("select", { "aria-label": "Aramayı yapacak yapay zekâ aracı", hidden: true });
+    const setup = h("p", { class: "caption" });
+    let chosenByDefault = null;
+    const loadAssistants = async () => {
+      let list;
+      try { list = (await getJSON("/api/research/assistants")).assistants; } catch (e) { return; } // the server picks one
+      const first = list.find((a) => a.preferred) || list.find((a) => a.ready) || list[0];
+      if (!first) return;
+      chosenByDefault = first.id;
+      pick.replaceChildren(...list.map((a) => h("option", { value: a.id }, a.ready ? a.label : `${a.label} (hazır değil)`)));
+      pick.value = first.id;
+      pick.hidden = false;
+      const explain = () => {
+        const a = list.find((x) => x.id === pick.value);
+        setup.textContent = a && !a.ready ? `${a.reason} ${a.next_step}` : "";
+      };
+      pick.addEventListener("change", explain);
+      explain();
+    };
     const show = (j) => {
       run.hidden = j.running;
       stop.hidden = !j.running;
       if (j.status === "idle" || j.brand !== name) { line.textContent = ""; return; }
-      line.textContent = `${j.label}: ${nf(0).format(j.searches)} arama, ${nf(0).format(j.pages)} sayfa, ${nf(0).format(j.records)} kayıt.${j.message ? ` ${j.message}` : ""}`;
+      line.textContent = `${j.assistant_label} · ${j.label}: ${nf(0).format(j.searches)} arama, ${nf(0).format(j.pages)} sayfa, ${nf(0).format(j.records)} kayıt.${j.message ? ` ${j.message}` : ""}`;
       if (j.report) {
         report.hidden = false;
         report.replaceChildren(report.firstChild, h("p", { class: "report-text" }, j.report));
@@ -947,7 +966,8 @@ views.pazar = async (root) => {
     run.addEventListener("click", async () => {
       notice("");
       run.disabled = true;
-      try { show(await postJSON("/api/research/start", { query: name, sector })); setTimeout(follow, 1500); }
+      const assistant = pick.value || chosenByDefault;
+      try { show(await postJSON("/api/research/start", assistant ? { query: name, sector, assistant } : { query: name, sector })); setTimeout(follow, 1500); }
       catch (e) { line.textContent = e.message; }
       run.disabled = false;
     });
@@ -955,9 +975,11 @@ views.pazar = async (root) => {
       try { show(await postJSON("/api/research/cancel", {})); } catch (e) { line.textContent = e.message; }
     });
     setTimeout(follow, 0); // a search started earlier keeps being followed after a reload
+    setTimeout(loadAssistants, 0);
     return h("div", {},
-      h("div", { class: "button-row" }, run, stop),
-      h("p", { class: "caption" }, "Arama bu bilgisayardaki Claude Code'u kendi planınızla çalıştırır, birkaç dakika sürer ve siz başlatmadan çalışmaz. API key gerekmez."),
+      h("div", { class: "button-row" }, pick, run, stop),
+      setup,
+      h("p", { class: "caption" }, "Arama, bu bilgisayardaki yapay zekâ aracınızı (Claude Code ya da Codex) kendi aboneliğinizle çalıştırır. Birkaç dakika sürer, siz başlatmadan çalışmaz ve API anahtarı gerektirmez. Başka bir araç kullanıyorsanız aramayı o aracın sohbetinden isteyin."),
       line, report);
   };
 
@@ -965,7 +987,7 @@ views.pazar = async (root) => {
     if (!ev) return null;
     const hasAny = ev.current.length + ev.historical.length > 0;
     return h("section", { class: "card" },
-      h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Yayımlanmış pay bulguları"), h("p", {}, `Bu bölüm ${ev.label}. Rakamlar web sayfalarından aktarılmıştır; hesaplanmış paylarla birleştirilmez, feature'lara girmez.`))),
+      h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Yayımlanmış pay bulguları"), h("p", {}, "Rakamlar web sayfalarından derlenmiştir; hesaplanmış pay değildir. Hesaplanan paylarla birleştirilmez ve feature'lara girmez."))),
       ev.current.length ? evidenceTable(ev.current) : h("p", { class: "muted" }, hasAny ? "Güncel bulgu yok." : "Kayıtlı bulgu yok."),
       ev.single_source ? h("p", { class: "caption" }, "Bulgular tek bir bağımsız kaynağa dayanıyor.") : null,
       ev.contradictions.length ? h("div", {}, h("h3", {}, "Çelişen bulgular"), h("ul", {}, ev.contradictions.map((c) => h("li", {}, c.message)))) : null,
@@ -986,7 +1008,7 @@ views.pazar = async (root) => {
 
   // A group share is a computed sum of the brands of the source; every membership shows the document behind it.
   const groupCard = (g) => (g ? h("section", { class: "card" },
-    h("div", { class: "card-head" }, h("div", {}, h("h2", {}, `${g.name}: ${g.label}`), h("p", {}, "Grup payı kaynakta yayımlanmaz; aşağıdaki markaların satışları toplanarak hesaplanır."))),
+    h("div", { class: "card-head" }, h("div", {}, h("h2", {}, `${g.name}: ${g.label}`), h("p", {}, "Kaynak grup payını yayımlamaz; bu pay, aşağıdaki markaların satışları toplanarak hesaplanır."))),
     table([
       { label: "Marka", render: (m) => (m.included ? m.name : `${m.name} (bu dönemde üye değil)`) },
       { label: "Pay", num: true, render: (m) => sharePct(m.share, 2) },
@@ -1010,16 +1032,16 @@ views.pazar = async (root) => {
       found ? evidenceCard(r.evidence, r.query, r.sector_candidates[0]?.sector) : null,
       searchCard(r),
       h("section", { class: "card" },
-        h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Oyuncu düzeyinde veri yok"), h("p", {}, r.message))),
+        h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Şirket bazında veri yok"), h("p", {}, r.message))),
         found ? null : webSearch(r.query, r.sector_candidates[0]?.sector),
         r.sector_candidates.length
           ? h("ul", {}, r.sector_candidates.map((s) => h("li", {}, h("strong", {}, `${s.name}: `), `${s.reason}.`)))
-          : h("p", { class: "muted" }, "Addan sektör çıkarılamadı; sol menüden bir sektör seçerek makro feature panelini hazırlayabilirsiniz."),
-        h("h3", {}, "Bunun yerine kullanılabilecekler"),
+          : h("p", { class: "muted" }, "Bu adın hangi sektöre ait olduğu belirlenemedi. Bir sektör seçip makro feature panelini hazırlayabilirsiniz."),
+        h("h3", {}, "Bunun yerine kullanabilecekleriniz"),
         h("ul", {}, r.available.map((a) => h("li", {}, a.message, a.series ? ` Seri kodu: ${a.series}.` : ""))),
         h("div", { class: "button-row" }, r.sector_candidates.map((s) => toPanel(s.sector)), toTable)),
       r.others.length ? h("section", { class: "card" },
-        h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Adı benzeyen oyuncular"), h("p", {}, "Aradığınız marka bunlardan biriyse seçin."))),
+        h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Adı benzeyen şirketler"), h("p", {}, "Aradığınız marka bunlardan biriyse seçin."))),
         candidateList(r.others, r.query)) : null);
   };
 
@@ -1036,10 +1058,10 @@ views.pazar = async (root) => {
     csv.addEventListener("click", () => exportAs("csv", csv));
     parquet.addEventListener("click", () => exportAs("parquet", parquet));
     const show = (f) => fill(body,
-      h("p", {}, `${monthName(f.first)} – ${monthName(f.last)} · ${nf(0).format(f.months)} ay · ${nf(0).format(f.columns)} kolon. Marka kolonlarının yanında ${nf(0).format(f.macro_columns)} makro feature ve bunların lag, rolling ve momentum türevleri bulunur.`),
-      table([{ label: "Kolon", render: (c) => h("code", {}, c.name) }, { label: "Tanım", key: "description" }], f.brand_columns),
+      h("p", {}, `${monthName(f.first)} – ${monthName(f.last)} · ${nf(0).format(f.months)} ay · ${nf(0).format(f.columns)} sütun. Marka sütunlarının yanında ${nf(0).format(f.macro_columns)} makro feature ve bunların gecikmeli, hareketli pencere ve momentum türevleri bulunur.`),
+      table([{ label: "Sütun", render: (c) => h("code", {}, c.name) }, { label: "Tanım", key: "description" }], f.brand_columns),
       f.notes.map((n) => h("p", { class: "caption" }, n)),
-      f.withheld.length ? h("p", { class: "caption" }, `Kullanım koşulları saklamaya izin vermediği için ${nf(0).format(f.withheld.length)} kolon dosyaya yazılmadı.`) : null,
+      f.withheld.length ? h("p", { class: "caption" }, `Kullanım koşulları saklamaya izin vermediği için ${nf(0).format(f.withheld.length)} sütun dosyaya yazılmadı.`) : null,
       h("div", { class: "button-row" }, csv, parquet));
     prepare.addEventListener("click", () => busy(prepare, "Hazırlanıyor", async () => {
       const f = await postJSON("/api/brand/features", brandRequest());
@@ -1047,7 +1069,7 @@ views.pazar = async (root) => {
       show(f);
     }, body));
     if (state.share.brand.features) show(state.share.brand.features);
-    else fill(body, h("p", { class: "muted" }, "Pay, pay değişimi, sıra, lider farkı, pazara göre büyüme ve rakip payı aylık ve point-in-time olarak hazırlanır; sektörün makro feature'ları eklenir."), h("div", { class: "button-row" }, prepare));
+    else fill(body, h("p", { class: "muted" }, "Pay, pay değişimi, sıra, liderle fark, pazara göre büyüme ve rakip payı aylık ve point-in-time olarak hazırlanır. Sektörün makro feature'ları da eklenir."), h("div", { class: "button-row" }, prepare));
     return h("section", { class: "card" },
       h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "ML'e hazır feature'lar"), h("p", {}, `${r.brand.name} için aylık panel. Her satır yalnızca o ayın sonuna kadar yayımlanmış veriyi içerir.`))),
       body);
@@ -1058,7 +1080,7 @@ views.pazar = async (root) => {
     const p = r.position;
     const conc = r.concentration;
     const trendText = (s) => L.trend[s.trend] || s.trend;
-    const seriesName = (code) => (code === "segment" ? "Segment karması" : r.series_names[code] || code);
+    const seriesName = (code) => (code === "segment" ? "Segment dağılımı" : r.series_names[code] || code);
     const basisText = L.basis[p.basis] || p.basis;
     const period = `${monthName(r.period.first)} – ${monthName(r.period.last)}`;
     const trendKind = { gaining: "ok", losing: "crit", flat: "none", insufficient_data: "none" };
@@ -1076,21 +1098,21 @@ views.pazar = async (root) => {
     };
     const moverList = (rows) => (rows.length
       ? h("ul", {}, rows.map((x) => h("li", {}, h("strong", {}, x.entity), ` ${sharePct(x.share)} · ${ppText(x.d_year_pp, 2)}`)))
-      : h("p", { class: "muted" }, "Yakın sıralarda oyuncu yok."));
+      : h("p", { class: "muted" }, "Yakın sıralarda şirket yok."));
     const seg = r.segments;
     const ss = seg?.shift_share;
     fill(out,
       summary(
         [h("strong", {}, r.headline)],
-        r.is_proxy ? "Bu sonuçlar proxy veriye dayanır; paylar yaklaşık olarak yorumlanmalıdır." : null,
-        `Yoğunlaşma: HHI ${num(conc.hhi, 0)} (${L.hhi_class[conc.class]}), ilk üç oyuncu ${sharePct(conc.cr3)}, ilk beş oyuncu ${sharePct(conc.cr5)}.`),
+        r.is_proxy ? "Sonuçlar proxy veriye dayanıyor; payları yaklaşık değer olarak yorumlayın." : null,
+        `Yoğunlaşma: HHI ${num(conc.hhi, 0)} (${L.hhi_class[conc.class]}), ilk üç şirket ${sharePct(conc.cr3)}, ilk beş şirket ${sharePct(conc.cr5)}.`),
       h("div", { class: "tiles" },
         tile("Pay", sharePct(p.share), `${basisText} · ${monthName(p.last)}`, "Hesap"),
-        tile("Sıra", `${p.rank} / ${p.players}`, p.rank_year_ago ? `bir yıl önce ${p.rank_year_ago}. sıra` : "aktif oyuncular arasında", "Hesap"),
+        tile("Sıra", `${p.rank} / ${p.players}`, p.rank_year_ago ? `bir yıl önce ${p.rank_year_ago}. sıra` : "aktif şirketler arasında", "Hesap"),
         tile("Bir yıllık değişim", ppText(p.d_year_pp, 2), `trend: ${trendText(p)}`, "Hesap"),
         tile("Lidere uzaklık", p.rank === 1 ? "Lider" : `${fx(1).format(p.gap_to_leader_pp)} puan`, p.rank === 1 ? `en yakın rakip: ${p.next_below || "—"}` : `lider: ${p.leader} ${sharePct(p.leader_share)}`, "Hesap"),
         tile("HHI", num(conc.hhi, 0), `yoğunlaşma ${L.hhi_class[conc.class]}`, "Hesap")),
-      r.others.length ? h("p", { class: "caption" }, `Adı benzeyen diğer oyuncular: ${r.others.map((m) => m.name).join(", ")}. Aradığınız bunlardan biriyse adı daraltarak yeniden arayın.`) : null,
+      r.others.length ? h("p", { class: "caption" }, `Adı benzeyen diğer şirketler: ${r.others.map((m) => m.name).join(", ")}. Aradığınız bunlardan biriyse adı daraltarak yeniden arayın.`) : null,
       groupCard(r.group),
       h("section", { class: "card" },
         h("div", { class: "card-head" }, h("div", {}, h("h2", {}, `Sektör: ${r.sector.name}`), h("p", {}, r.sector.coverage), r.sector.notes ? h("p", {}, r.sector.notes) : null)),
@@ -1105,9 +1127,9 @@ views.pazar = async (root) => {
         ], r.series),
         Object.keys(r.skipped_series).length ? h("p", { class: "caption" }, `Bu seriler rapora girmedi: ${Object.entries(r.skipped_series).map(([c, why]) => (c === "fetch" ? `kaynak okunamadı (${why})` : `${seriesName(c)} (${why})`)).join("; ")}.`) : null),
       h("section", { class: "card" },
-        h("div", { class: "card-head" }, h("div", {}, h("h2", {}, `${r.brand.name} için rakip seti`), h("p", {}, "Rakipler veriden çıkarılır: pay sıralamasında komşuluk, pazar liderliği, ters yönlü pay değişimi (substitution correlation) ve segment karmasının örtüşmesi. Daha çok seride adı geçen oyuncu üstte yer alır."))),
+        h("div", { class: "card-head" }, h("div", {}, h("h2", {}, `${r.brand.name} için rakip seti`), h("p", {}, "Rakipler veriden belirlenir: sıralamada yakınlık, pazar liderliği, ters yönde pay değişimi (ikame korelasyonu) ve benzer segment dağılımı. Daha çok seride öne çıkan şirket üstte yer alır."))),
         r.competitors.length ? table([
-          { label: "Oyuncu", key: "entity" },
+          { label: "Şirket", key: "entity" },
           { label: "Pay", num: true, render: (c) => sharePct(c.share) },
           { label: term("substitution", "Korelasyon (r)"), num: true, render: (c) => plainSigned(c.r, 2) },
           { label: "Gerekçeler", render: (c) => h("ul", { class: "reasons" }, reasonLines(c).map((x) => h("li", {}, x))) },
@@ -1119,7 +1141,7 @@ views.pazar = async (root) => {
         h("div", { class: "card-head" }, h("div", {}, h("h2", {}, term("market_share", "Pay geçmişi")), h("p", {}, `${seriesName(p.series)} · ${basisText} tabanında yüzde pay. Kalın çizgi ${p.focus}.`))),
         lineChart({ dates: r.share_history.dates, series: history, height: 320, format: (v) => sharePct(v, 1) })),
       seg ? h("section", { class: "card" },
-        h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Segmentler"), h("p", {}, "Pazarı bölen serilerde ağırlık ve markanın payı."))),
+        h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Segmentler"), h("p", {}, "Pazarı segmentlere ayıran serilerde her segmentin ağırlığı ve markanın payı."))),
         table([
           { label: "Segment", render: (x) => seriesName(x.segment) },
           { label: "Ağırlık", num: true, render: (x) => sharePct(x.weight) },
@@ -1127,12 +1149,12 @@ views.pazar = async (root) => {
           { label: "Bir yıllık değişim", num: true, render: (x) => ppText(x.focus_share_d_pp) },
           { label: "Lider", render: (x) => (x.leader ? `${x.leader} (${sharePct(x.leader_share)})` : "—") },
         ], seg.segments),
-        ss ? h("p", {}, term("shift_share", "Shift-share"), `: ${monthName(ss.from)} → ${monthName(ss.to)} arasında ${ppText(ss.total_pp, 2)}; ${ppText(ss.share_effect_pp, 2)} segment içi pay, ${ppText(ss.mix_effect_pp, 2)} segment karması etkisi.`) : null) : null,
+        ss ? h("p", {}, term("shift_share", "Shift-share"), `: ${monthName(ss.from)} → ${monthName(ss.to)} arasında ${ppText(ss.total_pp, 2)}; ${ppText(ss.share_effect_pp, 2)} segment içi pay, ${ppText(ss.mix_effect_pp, 2)} segment dağılımı etkisi.`) : null) : null,
       evidenceCard(r.evidence, r.brand.name, r.brand.sector),
       searchCard(r),
       brandFeatures(r),
       r.issues.length ? h("section", { class: "card" },
-        h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Veri notları"), h("p", {}, "Sonucu yorumlarken dikkate alınması gereken durumlar."))),
+        h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Veri notları"), h("p", {}, "Sonucu yorumlarken dikkat etmeniz gerekenler."))),
         h("div", { class: "feature-list" }, r.issues.map((i) => h("div", { class: "feature-row" },
           h("h3", {}, i.message), status(...(SEVERITY[i.severity] || ["none", i.severity])))))) : null,
       h("section", { class: "card" },
@@ -1182,27 +1204,27 @@ views.pazar = async (root) => {
     const trendBars = (list, sign) => list.length
       ? barChart(list.slice(0, 10).map((p) => ({ label: p.entity, value: Math.abs(p.trend_pp_per_year), highlight: p.entity === meta.focus, note: `t = ${plainSigned(p.trend_t, 1)} · pay ${sharePct(p.share)}` })),
         { format: (v) => `${sign}${fx(2).format(v)} puan/yıl` })
-      : h("p", { class: "muted" }, "Bu grupta anlamlı trend gösteren oyuncu yok.");
+      : h("p", { class: "muted" }, "Bu grupta anlamlı trend gösteren şirket yok.");
 
     const competitorCard = meta.focus
       ? h("section", { class: "card" },
-        h("div", { class: "card-head" }, h("div", {}, h("h2", {}, `${meta.focus} için rakip seti`), h("p", {}, "Adaylar veriden çıkarılır: pay sıralamasında komşuluk, pazar liderliği, ters yönlü pay değişimi (substitution correlation) ve segment karmasının örtüşmesi. Gerekçe sayısı arttıkça aday güçlenir."))),
+        h("div", { class: "card-head" }, h("div", {}, h("h2", {}, `${meta.focus} için rakip seti`), h("p", {}, "Adaylar veriden belirlenir: sıralamada yakınlık, pazar liderliği, ters yönde pay değişimi (ikame korelasyonu) ve benzer segment dağılımı. Gerekçe sayısı arttıkça aday güçlenir."))),
         cands.length ? table([
-          { label: "Oyuncu", key: "entity" },
+          { label: "Şirket", key: "entity" },
           { label: "Pay", num: true, render: (c) => sharePct(c.share) },
           { label: term("substitution", "Korelasyon (r)"), num: true, render: (c) => plainSigned(c.r, 2) },
           { label: "Gerekçeler", render: (c) => h("ul", { class: "reasons" }, c.reasons.map((x) => h("li", {}, x))) },
         ], cands) : h("p", { class: "muted" }, "Veriden belirgin bir rakip adayı çıkmadı."),
-        h("details", { class: "about" }, h("summary", {}, "Tüm oyuncularla substitution correlation"),
+        h("details", { class: "about" }, h("summary", {}, "Tüm şirketlerle ikame korelasyonu"),
           h("div", {}, table([
-            { label: "Oyuncu", key: "entity" },
+            { label: "Şirket", key: "entity" },
             { label: "r", num: true, render: (x) => plainSigned(x.r, 2) },
             { label: "Gözlem (n)", num: true, key: "n" },
             { label: "Anlamlı", render: (x) => (x.significant ? status("ok", "Evet") : status("none", "Hayır")) },
           ], r.competitors.substitution))),
-        h("p", { class: "caption" }, "Negatif r, odak oyuncu pay kazanırken o oyuncunun pay kaybettiğini gösterir. En az 12 gözlem ve |r| ≥ 2/√n koşulunda anlamlı sayılır; nedensellik kanıtı değildir. Nitel ölçütlerle (fiyat segmenti, kanal, coğrafya) birlikte değerlendirin."))
+        h("p", { class: "caption" }, "Negatif r, incelenen şirket pay kazanırken karşısındaki şirketin pay kaybettiğini gösterir. En az 12 gözlem ve |r| ≥ 2/√n koşulunda anlamlı sayılır; neden-sonuç ilişkisini kanıtlamaz. Fiyat segmenti, kanal ve coğrafya gibi nitel ölçütlerle birlikte değerlendirin."))
       : h("section", { class: "card" },
-        h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Rakip seti"), h("p", {}, "Rakip adaylarını görmek için yukarıdaki \"Odak oyuncu\" listesinden bir oyuncu seçin; analiz o oyuncuya göre yeniden hesaplanır."))));
+        h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Rakip seti"), h("p", {}, "Rakip adaylarını görmek için yukarıdaki \"İncelenen şirket\" listesinden bir şirket seçin; analiz o şirkete göre yenilenir."))));
 
     const segmentCard = seg ? h("section", { class: "card" },
       h("div", { class: "card-head" }, h("div", {}, h("h2", {}, `Segment kırılımı (${periodName(seg.date, ppy)})`), h("p", {}, "Her segmentin pazardaki ağırlığı, yoğunlaşması ve lideri." + (meta.focus ? ` ${meta.focus} için segment payları ve bir yıllık değişimleri.` : "")))),
@@ -1218,57 +1240,57 @@ views.pazar = async (root) => {
       ], seg.segments),
       ss ? h("div", { class: "stack" },
         h("h3", {}, term("shift_share", `Shift-share: ${periodName(ss.from, ppy)} → ${periodName(ss.to, ppy)}`)),
-        h("p", {}, `${meta.focus} payındaki ${ppText(ss.total_pp, 2)} değişimin ${ppText(ss.share_effect_pp, 2)} kısmı segment içi pay değişiminden, ${ppText(ss.mix_effect_pp, 2)} kısmı segment karmasındaki değişimden geliyor.`),
+        h("p", {}, `${meta.focus} payındaki ${ppText(ss.total_pp, 2)} değişimin ${ppText(ss.share_effect_pp, 2)} kısmı segment içi pay değişiminden, ${ppText(ss.mix_effect_pp, 2)} kısmı segment dağılımındaki değişimden geliyor.`),
         table([
           { label: "Segment", key: "segment" },
           { label: "Segment içi pay etkisi", num: true, render: (x) => ppText(x.share_effect_pp, 2) },
-          { label: "Segment karması etkisi", num: true, render: (x) => ppText(x.mix_effect_pp, 2) },
+          { label: "Segment dağılımı etkisi", num: true, render: (x) => ppText(x.mix_effect_pp, 2) },
           { label: "Toplam", num: true, render: (x) => ppText(x.share_effect_pp + x.mix_effect_pp, 2) },
         ], [...ss.by_segment, { segment: "Toplam", share_effect_pp: ss.share_effect_pp, mix_effect_pp: ss.mix_effect_pp, total: true }],
         { rowClass: (x) => (x.total ? "best" : null) }))
         : meta.focus ? h("p", { class: "muted" }, "Shift-share için en az bir yıllık segment verisi gerekir.")
-          : h("p", { class: "caption" }, "Odak oyuncu seçildiğinde pay değişimi segment içi pay etkisi ve segment karması etkisine ayrıştırılır.")) : null;
+          : h("p", { class: "caption" }, "Bir şirket seçtiğinizde pay değişimi, segment içi pay etkisi ve segment dağılımı etkisi olarak ikiye ayrılır.")) : null;
 
     fill(out,
       summary(
-        [h("strong", {}, `${periodName(meta.last, ppy)} itibarıyla ilk üç oyuncunun toplam payı ${sharePct(conc.cr3)}; HHI ${num(conc.hhi, 0)} ile yoğunlaşma ${L.hhi_class[conc.class]} düzeyde.`),
-          ` Paylar ${basisText} tabanında, ${meta.entities} oyuncu üzerinden hesaplandı.`],
-        fp ? `${fp.entity} ${sharePct(fp.share)} payla ${fp.rank}. sırada; payı bir yılda ${ppText(fp.d_year_pp)} değişti; trend: ${trendOf(fp)}.` : "Rakip setini ve segment ayrıştırmasını görmek için odak oyuncuyu seçin.",
+        [h("strong", {}, `${periodName(meta.last, ppy)} itibarıyla ilk üç şirketin toplam payı ${sharePct(conc.cr3)}; HHI ${num(conc.hhi, 0)} ile yoğunlaşma ${L.hhi_class[conc.class]} düzeyde.`),
+          ` Paylar ${basisText} tabanında, ${meta.entities} şirket üzerinden hesaplandı.`],
+        fp ? `${fp.entity} ${sharePct(fp.share)} payla ${fp.rank}. sırada; payı bir yılda ${ppText(fp.d_year_pp)} değişti; trend: ${trendOf(fp)}.` : "Rakip setini ve segment ayrıştırmasını görmek için incelemek istediğiniz şirketi seçin.",
         gainers.length || losers.length
           ? `Son ${o.trend_years} yılda anlamlı biçimde pay kazananlar: ${gainers.length ? listNames(gainers) : "yok"}; pay kaybedenler: ${losers.length ? listNames(losers) : "yok"}.`
           : `Son ${o.trend_years} yılda istatistiksel olarak anlamlı bir pay kazanımı ya da kaybı yok.`,
         cands.length ? `${meta.focus} için öne çıkan rakip adayları: ${cands.slice(0, 3).map((c) => c.entity).join(", ")}.` : null),
       h("div", { class: "tiles" },
         tile("HHI", num(conc.hhi, 0), `${L.hhi_class[conc.class]} yoğunlaşma${ago ? ` · bir yıl önce ${num(ago.hhi, 0)}` : ""}`, "Hesap"),
-        tile("CR3 / CR5", `${sharePct(conc.cr3)} / ${sharePct(conc.cr5)}`, "ilk 3 ve ilk 5 oyuncunun toplam payı", "Hesap"),
-        tile("Eşdeğer oyuncu sayısı", fx(1).format(conc.equivalent_players), "aynı HHI'yi veren eşit paylı oyuncu sayısı", "Hesap"),
+        tile("CR3 / CR5", `${sharePct(conc.cr3)} / ${sharePct(conc.cr5)}`, "ilk 3 ve ilk 5 şirketin toplam payı", "Hesap"),
+        tile("Eşdeğer şirket sayısı", fx(1).format(conc.equivalent_players), "aynı HHI'yi veren eşit paylı şirket sayısı", "Hesap"),
         fp ? tile(`${fp.entity} payı`, sharePct(fp.share), `${fp.rank}. sıra · bir yılda ${ppText(fp.d_year_pp)}`, "Hesap") : null,
         marketSize !== null ? tile("Pazar büyüklüğü", `${num(marketSize, 0)}${meta.unit ? ` ${meta.unit}` : ""}`, `${basisText}${growth !== null ? ` · bir yılda ${signedPct(growth)}` : ""}`, meta.has_total ? "Ölçüm" : "Hesap") : null,
-        coverage !== null ? tile("Coverage", sharePct(coverage), "listelenen oyuncular / pazar toplamı", "Hesap") : null),
+        coverage !== null ? tile("Kapsama oranı", sharePct(coverage), "listelenen şirketler / pazar toplamı", "Hesap") : null),
       h("section", { class: "card" },
-        h("div", { class: "card-head" }, h("div", {}, h("h2", {}, term("market_share", "Pazar payları")), h("p", {}, `${basisText} tabanında yüzde pay.${meta.focus ? " Kalın çizgi odak oyuncudur." : ""} Kesikli çizgiler küçük oyuncuların toplamını ve tabloda listelenmeyen kısmı gösterir.`))),
+        h("div", { class: "card-head" }, h("div", {}, h("h2", {}, term("market_share", "Pazar payları")), h("p", {}, `${basisText} tabanında yüzde pay.${meta.focus ? " Kalın çizgi incelenen şirkettir." : ""} Kesikli çizgiler küçük şirketlerin toplamını ve tabloda listelenmeyen kısmı gösterir.`))),
         lineChart({ dates: r.shares.dates, series: shareSeries, height: 340, format: (v) => sharePct(v, 1) })),
       h("div", { class: "grid-2" },
         h("section", { class: "card" },
           h("div", { class: "card-head" }, h("div", {}, h("h2", {}, term("hhi", "HHI")), h("p", {}, "1.000'in altı düşük, 1.000–2.000 orta, 2.000'in üstü yüksek yoğunlaşma (AB Yatay Birleşme Rehberi)."))),
           lineChart({ dates: r.concentration.dates, series: [{ name: "HHI", values: r.concentration.hhi, color: "var(--series-1)" }], height: 220, format: (v) => num(v, 0) })),
         h("section", { class: "card" },
-          h("div", { class: "card-head" }, h("div", {}, h("h2", {}, term("cr_k", "CR3 ve CR5")), h("p", {}, "En büyük 3 ve 5 oyuncunun toplam payı."))),
+          h("div", { class: "card-head" }, h("div", {}, h("h2", {}, term("cr_k", "CR3 ve CR5")), h("p", {}, "En büyük 3 ve 5 şirketin toplam payı."))),
           lineChart({ dates: r.concentration.dates, series: [
             { name: "CR3", values: r.concentration.cr3, color: "var(--series-1)" },
             { name: "CR5", values: r.concentration.cr5, color: "var(--series-2)" }], height: 220, format: (v) => sharePct(v, 1) }))),
       h("div", { class: "grid-2" },
         h("section", { class: "card" },
-          h("div", { class: "card-head" }, h("div", {}, h("h2", {}, term("share_trend", "Pay kazananlar")), h("p", {}, `Son ${o.trend_years} yılda pay trendi anlamlı biçimde pozitif olan oyuncular.`))),
+          h("div", { class: "card-head" }, h("div", {}, h("h2", {}, term("share_trend", "Pay kazananlar")), h("p", {}, `Son ${o.trend_years} yılda pay trendi anlamlı biçimde pozitif olan şirketler.`))),
           trendBars(gainers, "+")),
         h("section", { class: "card" },
-          h("div", { class: "card-head" }, h("div", {}, h("h2", {}, term("share_trend", "Pay kaybedenler")), h("p", {}, `Son ${o.trend_years} yılda pay trendi anlamlı biçimde negatif olan oyuncular.`))),
+          h("div", { class: "card-head" }, h("div", {}, h("h2", {}, term("share_trend", "Pay kaybedenler")), h("p", {}, `Son ${o.trend_years} yılda pay trendi anlamlı biçimde negatif olan şirketler.`))),
           trendBars(losers, "−"))),
       h("section", { class: "card" },
-        h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Oyuncular"), h("p", {}, "Son dönemdeki pay, pay değişimleri ve trend. Trend yılda en az 0,2 puan ve |t| ≥ 2 ise anlamlı sayılır."))),
+        h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Şirketler"), h("p", {}, "Son dönemdeki pay, pay değişimleri ve trend. Trend yılda en az 0,2 puan ve |t| ≥ 2 ise anlamlı sayılır."))),
         table([
           { label: "Sıra", num: true, key: "rank" },
-          { label: "Oyuncu", render: (p) => h("span", {}, p.entity, p.entity === meta.focus ? h("span", { class: "chip accent tag-after" }, "odak") : null) },
+          { label: "Şirket", render: (p) => h("span", {}, p.entity, p.entity === meta.focus ? h("span", { class: "chip accent tag-after" }, "odak") : null) },
           { label: "Pay", num: true, render: (p) => sharePct(p.share, 2) },
           { label: "Önceki döneme göre", num: true, render: (p) => ppText(p.d_prev_pp, 2) },
           { label: "Bir yıllık değişim", num: true, render: (p) => ppText(p.d_year_pp, 2) },
@@ -1285,11 +1307,11 @@ views.pazar = async (root) => {
           h("h3", {}, i.message), status(...(SEVERITY[i.severity] || ["none", i.severity])))))) : null,
       h("details", { class: "card" }, h("summary", {}, "Yöntem ve varsayımlar"),
         h("ul", {},
-          h("li", {}, h("strong", {}, "Pay: "), meta.has_total ? "Oyuncu değeri / TOPLAM satırlarındaki pazar toplamı." : "Oyuncu değeri / listelenen oyuncuların toplamı (pazar toplamı verilmedi)."),
+          h("li", {}, h("strong", {}, "Pay: "), meta.has_total ? "Şirket değeri / TOPLAM satırlarındaki pazar toplamı." : "Şirket değeri / listelenen şirketlerin toplamı (pazar toplamı verilmedi)."),
           h("li", {}, h("strong", {}, "Taban: "), `${basisText}. ${meta.basis === "ttm" ? "Akım verisinde mevsimselliği gidermek için son 12 ayın toplamı kullanıldı." : "Her dönemin kendi değeri kullanıldı."}`),
-          h("li", {}, h("strong", {}, "Yoğunlaşma: "), "HHI = payların karelerinin toplamı; CR3 ve CR5 = en büyük 3 ve 5 oyuncunun payı."),
-          h("li", {}, h("strong", {}, "Trend: "), `Son ${o.trend_years} yılın dönemlik paylarına doğrusal trend uydurulur; eğim puan/yıl cinsindendir, anlamlılık t istatistiğiyle sınanır.`),
-          h("li", {}, h("strong", {}, "Sınırlamalar: "), src.kind === "source" ? `Sonuçlar yalnızca seçilen kaynak serisini yansıtır (${meta.source.name}). Rakip adayları istatistiksel ipucudur; nitel ölçütlerle doğrulanmalıdır.` : "Sonuçlar yalnızca yüklenen tabloyu yansıtır. Rakip adayları istatistiksel ipucudur; fiyat, kanal ve coğrafya gibi nitel ölçütlerle doğrulanmalıdır."))),
+          h("li", {}, h("strong", {}, "Yoğunlaşma: "), "HHI = payların karelerinin toplamı; CR3 ve CR5 = en büyük 3 ve 5 şirketin payı."),
+          h("li", {}, h("strong", {}, "Trend: "), `Son ${o.trend_years} yılın dönemlik paylarına doğrusal trend uydurulur; eğim puan/yıl olarak verilir, anlamlılık t istatistiğiyle sınanır.`),
+          h("li", {}, h("strong", {}, "Sınırlamalar: "), src.kind === "source" ? `Sonuçlar yalnızca seçilen kaynak serisini yansıtır (${meta.source.name}). Rakip adayları istatistiksel bir ipucudur; fiyat, kanal ve coğrafya gibi nitel ölçütlerle doğrulayın.` : "Sonuçlar yalnızca yüklenen tabloyu yansıtır. Rakip adayları istatistiksel bir ipucudur; fiyat, kanal ve coğrafya gibi nitel ölçütlerle doğrulayın."))),
       stampBar({
         sources: src.kind === "source" ? `${meta.source.attribution.replace(/^Kaynak:\s*/, "")} · ${meta.source.name} (${meta.source.series})`
           : src.kind === "sample" ? "Örnek veri (sentetik, otomotiv benzeri)" : src.kind === "file" ? `Kullanıcı tablosu (${src.name})` : "Kullanıcı tablosu (yapıştırıldı)",
@@ -1300,7 +1322,7 @@ views.pazar = async (root) => {
   };
 
   fill(root,
-    viewHead("Pazar payı", "Pazar payı ve rakipler", "Bir marka ya da şirket adı yazın: sektörü, sırası, payı, rakipleri ve yoğunlaşması oyuncu düzeyinde veri veren kaynaklardan (ODMD, TBB, BDDK, TSB, EPDK, BTK) çıkarılır. Kendi tablonuzu da yükleyebilirsiniz; yüklenen tablo yalnızca bu bilgisayarda işlenir ve diske yazılmaz."),
+    viewHead("Pazar payı", "Pazar payı ve rakipler", "Bir marka ya da şirket adı yazın; sektörünü, sırasını, payını, rakiplerini ve pazarın yoğunlaşmasını görün. Veriler şirket bazında yayın yapan kaynaklardan (ODMD, TBB, BDDK, TSB, EPDK, BTK) gelir. Kendi tablonuzu da yükleyebilirsiniz; tablonuz yalnızca bu bilgisayarda işlenir ve diske yazılmaz."),
     h("section", { class: "card" },
       h("div", { class: "button-row", role: "group", "aria-label": "Veri girişi" }, modeBrand, modeTable, modeSource),
       brandBox,
@@ -1310,7 +1332,7 @@ views.pazar = async (root) => {
           h("div", { class: "file-pick" },
             h("strong", {}, "Dosya seçin (CSV ya da JSON)"),
             file,
-            h("p", { class: "caption" }, "Sütunlar: entity, date, value ve isteğe bağlı segment. Pazar toplamı, oyuncu adı TOPLAM (ya da TOTAL) olan satırlarla verilir. Dönem: YYYY-AA, YYYY-Qn ya da YYYY. Noktalı virgülle ayrılmış Excel çıktılarında ondalık virgül kabul edilir. En fazla 8 MB."),
+            h("p", { class: "caption" }, "Sütunlar: entity, date, value ve isteğe bağlı segment. Pazar toplamı, şirket adı TOPLAM (ya da TOTAL) olan satırlarla verilir. Dönem: YYYY-AA, YYYY-Qn ya da YYYY. Noktalı virgülle ayrılmış Excel çıktılarında ondalık virgül kabul edilir. En fazla 8 MB."),
             h("div", { class: "button-row" }, sample)),
           inputStatus),
         h("div", {},
@@ -1321,9 +1343,9 @@ views.pazar = async (root) => {
         field(term("ttm", "Pay tabanı"), basis),
         field("Birim", unit, true),
         field(term("share_trend", "Trend penceresi (yıl)"), years),
-        field("Odak oyuncu", focus)),
+        field("İncelenen şirket", focus)),
       h("div", { class: "button-row", "data-share-options": "" }, run,
-        h("span", { class: "caption" }, "Odak oyuncuyu değiştirdiğinizde analiz kendiliğinden yenilenir."))),
+        h("span", { class: "caption" }, "İncelenen şirketi değiştirdiğinizde analiz otomatik olarak yenilenir."))),
     out,
   );
   const drop = root.querySelector(".drop");

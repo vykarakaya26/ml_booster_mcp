@@ -308,7 +308,7 @@ def test_petrol_table_errors():
         reports.petrol_sales(reports.read_docx(no_total))
     renamed = docx(("p", "Ocak 2026 Dönemi Lisans Sahibi Şirketlere Göre Yurtiçi Satışlar"),
                    ("tbl", [["Lisans Sahibinin Ünvanı", "Lisans Türü", "Benzin", "Motorin", "Hepsi"]]))  # fmt: skip
-    with pytest.raises(UnexpectedResponse, match="kolonları değişmiş"):
+    with pytest.raises(UnexpectedResponse, match="sütunları değişmiş"):
         reports.petrol_sales(reports.read_docx(renamed))
     assert reports.petrol_sales(reports.read_docx(docx(("p", "başka bir rapor")))) is None
 
@@ -353,7 +353,7 @@ def test_lpg_long_table_errors():
         reports.lpg_sales([Grid("", rows[:6] + rows[-1:])], 2026, 1)
     with pytest.raises(UnexpectedResponse, match="toplam satırı"):
         reports.lpg_sales([Grid("", rows[:-1])], 2026, 1)
-    with pytest.raises(UnexpectedResponse, match="kolonları"):
+    with pytest.raises(UnexpectedResponse, match="sütunları"):
         reports.lpg_sales([Grid("", rows[:3] + [["", "Tür"]])], 2026, 1)
 
 
@@ -361,7 +361,7 @@ def test_lpg_wide_table_errors():
     grid = reports.read_docx(lpg_docx())[1]
     with pytest.raises(UnexpectedResponse, match="toplam satırı"):
         reports.lpg_sales([Grid(grid.caption, grid.rows[:-1])], 2025, 12)
-    with pytest.raises(UnexpectedResponse, match="kolonları"):
+    with pytest.raises(UnexpectedResponse, match="sütunları"):
         reports.lpg_sales([Grid(grid.caption, [grid.rows[0], [""] * 9])], 2025, 12)
 
 

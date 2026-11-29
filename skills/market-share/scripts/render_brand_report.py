@@ -48,9 +48,9 @@ FAMILIES = {"brand": "marka", "base": "panel değişkeni", "lag": "lag", "rollin
 def _chart(history: dict, focus: str) -> str:
     dates = [date.fromisoformat(d) for d in history["dates"]]
     series = history["series"]
-    names = [focus, *[n for n in series if n != focus and n not in {"Diğer oyuncular", "Listelenmeyen"}]][:3]
+    names = [focus, *[n for n in series if n != focus and n not in {"Diğer şirketler", "Listelenmeyen"}]][:3]
     return line_chart(LineChart(dates, [Series(n, series[n], i + 1) for i, n in enumerate(names) if n in series],
-                                f"Pazar payı (%): {focus} ve en büyük oyuncular", y_format=lambda v: f"%{num(v, 0)}"))  # fmt: skip
+                                f"Pazar payı (%): {focus} ve en büyük şirketler", y_format=lambda v: f"%{num(v, 0)}"))  # fmt: skip
 
 
 def summary_section(r: dict, narrative: str | None) -> str:
@@ -59,10 +59,10 @@ def summary_section(r: dict, narrative: str | None) -> str:
     gap_note = f"en yakın rakip: {p['next_below'] or '—'}" if p["rank"] == 1 else f"lider: {p['leader']} ({pct(p['leader_share'])})"
     body = f"<p><strong>{H.esc(r['headline'])}</strong></p>"
     if r["is_proxy"]:
-        body += '<p class="muted">Sonuçlar proxy veriye dayanır; paylar yaklaşık olarak yorumlanmalıdır.</p>'
+        body += '<p class="muted">Sonuçlar proxy veriye dayanıyor; payları yaklaşık değer olarak yorumlayın.</p>'
     body += H.kpis([
         ("Pay", pct(p["share"]), f"{BASIS.get(p['basis'], p['basis'])} · {month(p['last'])}"),
-        ("Sıra", f"{p['rank']} / {p['players']}", f"bir yıl önce {p['rank_year_ago']}. sıra" if p.get("rank_year_ago") else "aktif oyuncular arasında"),
+        ("Sıra", f"{p['rank']} / {p['players']}", f"bir yıl önce {p['rank_year_ago']}. sıra" if p.get("rank_year_ago") else "aktif şirketler arasında"),
         ("Bir yıllık değişim", pp(p.get("d_year_pp")), None),
         ("Lidere uzaklık", gap, gap_note),
         ("HHI", num(conc["hhi"], 0), f"yoğunlaşma {HHI_CLASS.get(conc['class'], conc['class'])}"),
@@ -72,7 +72,7 @@ def summary_section(r: dict, narrative: str | None) -> str:
         body += H.markdown(narrative)
     if r.get("others"):
         names = ", ".join(f"{m['name']} ({m['id']})" for m in r["others"])
-        body += f'<p class="muted">Adı benzeyen diğer oyuncular: {H.esc(names)}.</p>'
+        body += f'<p class="muted">Adı benzeyen diğer şirketler: {H.esc(names)}.</p>'
     return H.section("Marka özeti", body, "summary")
 
 
@@ -84,7 +84,7 @@ def group_section(g: dict) -> str:
         since = f"{m['from']} tarihinden itibaren" if m["from"] else "başlangıcı doğrulanamadı"
         basis = safe_link(m["url"], "belge") + H.esc(f" · {m['checked']}" + (f" · {m['note']}" if m["note"] else ""))
         rows.append((H.esc(name), pct(m["share"], 2), "—" if m["rank"] is None else m["rank"], signed(m["d_year_pp"]), H.esc(since), basis))
-    body = f"<p><strong>Grup payı {pct(g['share'], 2)}: {H.esc(g['label'])}.</strong> Kaynak bu grubu ayrı bir oyuncu olarak yayımlamaz.</p>"
+    body = f"<p><strong>Grup payı {pct(g['share'], 2)}: {H.esc(g['label'])}.</strong> Kaynak bu grubu ayrı bir şirket olarak yayımlamaz.</p>"
     body += H.table(["Marka", "Pay", "Sıra", "Yıllık değişim (puan)", "Üyelik", "Dayanak"], rows, numeric=[1, 2, 3], raw=range(6))
     body += "<ul>" + "".join(f"<li>{H.esc(n)}</li>" for n in g["notes"]) + "</ul>"
     return H.section(f"{g['name']}: grup bileşimi", body, "group")
@@ -106,7 +106,7 @@ def sector_section(r: dict) -> str:
 
 
 def competitor_section(r: dict, documented: dict | None) -> str:
-    names = {**r["series_names"], "segment": "Segment karması"}
+    names = {**r["series_names"], "segment": "Segment dağılımı"}
     docs = {c["entity"]: c for c in (documented or {}).get("competitors", [])}
     rows = []
     for c in r["competitors"]:
@@ -124,14 +124,14 @@ def competitor_section(r: dict, documented: dict | None) -> str:
                 qual += f' <a href="{H.esc(d["source_url"])}" rel="noopener noreferrer">kaynak</a>'
         rows.append((H.esc(c["entity"]), pct(c["share"]), num(c["r"], 2), len(c["series"]), H.esc(evidence), qual,
                      H.esc(CONFIDENCE.get((d or {}).get("confidence", ""), "—"))))  # fmt: skip
-    body = H.table(["Oyuncu", "Pay", "Substitution correlation", "Seri sayısı", "Veriye dayalı kanıt", "Nitel değerlendirme", "Güven"],
+    body = H.table(["Şirket", "Pay", "İkame korelasyonu", "Seri sayısı", "Veriye dayalı kanıt", "Nitel değerlendirme", "Güven"],
                    rows, numeric=[1, 2, 3], raw=[0, 4, 5, 6])  # fmt: skip
     if not documented:
         body += '<p class="muted">Nitel değerlendirme eklenmemiştir; rakip seti yalnızca pay verisine dayanan bir ön değerlendirmedir.</p>'
 
     def movers(title: str, items: list[dict]) -> str:
         cells = [(H.esc(m["entity"]), pct(m["share"]), signed(m["d_year_pp"])) for m in items]
-        return f"<div><h3>{H.esc(title)}</h3>" + (H.table(["Oyuncu", "Pay", "Yıllık değişim (puan)"], cells, numeric=[1, 2], raw=[0]) if cells else "<p>Yok.</p>") + "</div>"
+        return f"<div><h3>{H.esc(title)}</h3>" + (H.table(["Şirket", "Pay", "Yıllık değişim (puan)"], cells, numeric=[1, 2], raw=[0]) if cells else "<p>Yok.</p>") + "</div>"
 
     body += '<div class="grid-2">' + movers("Yakın sıralarda pay kazananlar", r["movers"]["gainers"]) + movers("Yakın sıralarda pay kaybedenler", r["movers"]["losers"]) + "</div>"
     return H.section("Rakipler", body, "competitors")
@@ -149,21 +149,21 @@ def concentration_section(r: dict) -> str:
     for s in r["series"]:
         c = s["concentration"]
         rows.append((H.esc(s["name"]), num(c["hhi"], 0), H.esc(HHI_CLASS.get(c["class"], c["class"])), signed(c["d_hhi_year"], 0), pct(c["cr3"]), pct(c["cr5"]), num(c["equivalent_players"], 1)))
-    body = H.table(["Seri", "HHI", "Yoğunlaşma", "HHI yıllık değişim", "CR3", "CR5", "Eşdeğer oyuncu"], rows, numeric=[1, 3, 4, 5, 6], raw=[0, 2])
-    body += '<p class="muted">Eşikler AB Yatay Birleşme Kılavuzu\'na göredir: 1.000\'in altı düşük, 1.000–2.000 orta, 2.000\'in üstü yüksek.</p>'
+    body = H.table(["Seri", "HHI", "Yoğunlaşma", "HHI yıllık değişim", "CR3", "CR5", "Eşdeğer şirket"], rows, numeric=[1, 3, 4, 5, 6], raw=[0, 2])
+    body += '<p class="muted">Eşikler AB Yatay Birleşme Rehberi\'ne göredir: 1.000\'in altı düşük, 1.000–2.000 orta, 2.000\'in üstü yüksek.</p>'
     return H.section("Yoğunlaşma", body, "concentration")
 
 
 def features_section(f: dict) -> str:
-    body = f"<p>{H.esc(month(f['first']))} – {H.esc(month(f['last']))} · {f['months']} ay · {f['columns']} kolon. Panel, ML'e hazır biçimde yerel veri dizinine yazıldı.</p>"
+    body = f"<p>{H.esc(month(f['first']))} – {H.esc(month(f['last']))} · {f['months']} ay · {f['columns']} sütun. Panel, ML'e hazır biçimde yerel veri dizinine yazıldı.</p>"
     rows = [(H.esc(c["name"]), H.esc(c["description"])) for c in f["brand_columns"]]
-    body += H.table(["Kolon", "Tanım"], rows, raw=[0, 1])
+    body += H.table(["Sütun", "Tanım"], rows, raw=[0, 1])
     families = ", ".join(f"{FAMILIES.get(k, k)}: {v}" for k, v in sorted(f["families"].items()))
     body += f'<p class="muted">Kolon aileleri. {H.esc(families)}.</p>'
     for note in f["notes"]:
         body += f'<p class="muted">{H.esc(note)}</p>'
     if f["withheld"]:
-        body += f'<p class="muted">Kullanım koşulları saklamaya izin vermediği için {len(f["withheld"])} kolon dosyaya yazılmadı.</p>'
+        body += f'<p class="muted">Kullanım koşulları saklamaya izin vermediği için {len(f["withheld"])} sütun dosyaya yazılmadı.</p>'
     if f["skipped"]:
         body += f'<p class="muted">Panele alınamayan değişkenler: {H.esc(", ".join(sorted(f["skipped"])))}.</p>'
     return H.section("Feature'lar", body, "features")
@@ -194,7 +194,7 @@ def _evidence_rows(items: list[dict]) -> str:
 
 def evidence_section(ev: dict) -> str:
     """Findings copied from web pages. They are shown beside the computed shares, never merged with them."""
-    body = f"<p><strong>Bu bölüm {H.esc(ev['label'])}.</strong> Rakamlar web sayfalarından aktarılmıştır; hesaplanmış paylarla birleştirilmez, feature'lara girmez.</p>"
+    body = f"<p><strong>Bu bölüm: {H.esc(ev['label'])}.</strong> Rakamlar web sayfalarından aktarılır; hesaplanan paylarla birleştirilmez ve feature'lara girmez.</p>"
     if ev["current"]:
         body += _evidence_rows(ev["current"])
     else:
@@ -246,13 +246,13 @@ def search_section(s: dict) -> str:
 
 METHOD = """
 <ul>
-<li><strong>Marka eşleştirme:</strong> ad, oyuncu düzeyinde veri veren kaynaklardaki adlarla karşılaştırılır. Yalnızca katalogdaki bir
+<li><strong>Marka eşleştirme:</strong> ad, şirket bazında veri veren kaynaklardaki adlarla karşılaştırılır. Yalnızca katalogdaki bir
 takma ad ya da tam ad eşleşmesi markayı doğrudan çözer; kısmi ve yakın eşleşmeler aday olarak sunulur.</li>
-<li><strong>Pay:</strong> oyuncu değeri ÷ pazar toplamı. Aylık akım verisinde pay son 12 ayın toplamıyla hesaplanır; stok ve birikimli
+<li><strong>Pay:</strong> şirket değeri ÷ pazar toplamı. Aylık akım verisinde pay son 12 ayın toplamıyla hesaplanır; stok ve birikimli
 seriler dönemliktir. Yüzde olarak yayımlanan seriler olduğu gibi kullanılır.</li>
-<li><strong>Sıra:</strong> son dönemde hacmi olan oyuncular arasındadır; kaynağın "Diğer" satırı oyuncu sayılmaz.</li>
+<li><strong>Sıra:</strong> son dönemde hacmi olan şirketler arasındadır; kaynağın "Diğer" satırı şirket sayılmaz.</li>
 <li><strong>Rakip seti:</strong> her seride pay sıralamasında komşuluk, pazar liderliği, anlamlı ters yönlü pay değişimi ve segment
-karması örtüşmesiyle çıkarılır; korelasyon nedensellik göstermez.</li>
+dağılımı örtüşmesiyle çıkarılır; korelasyon nedensellik göstermez.</li>
 <li><strong>Feature'lar:</strong> her gözlem yayımlandığı aya yazılır (point-in-time). Rakip payı her dönemin kendi sıralamasından hesaplanır;
 sonraki revizyonlar geçmiş satırlarda görünür.</li>
 <li><strong>Yayımlanmış pay bulguları:</strong> kaynak politikasına uyan sayfalardan elle doğrulanarak derlenir. Hesaplanmış pay değildir; rakamlar
@@ -275,7 +275,7 @@ def limits_page(r: dict) -> str:
         sections.append(search_section(r["search_interest"]))
     items = "".join(f"<li>{H.esc(a['message'])}" + (f" Seri kodu: <code>{H.esc(a['series'])}</code>." if a.get("series") else "") + "</li>" for a in r["available"])
     sections.append(H.section("Bunun yerine kullanılabilecekler", f"<ul>{items}</ul>", "available"))
-    subtitle = "Oyuncu düzeyinde veri yok; pay hesaplanmadı, yayımlanmış bulgular derlendi" if found else "Oyuncu düzeyinde veri yok; pazar payı hesaplanmadı"
+    subtitle = "Şirket bazında veri yok; pay hesaplanmadı, yayımlanmış bulgular derlendi" if found else "Şirket bazında veri yok; pazar payı hesaplanmadı"
     return H.page(f"{r['query']}: marka raporu", subtitle, sections, "ML Booster kaynak kataloğu.")
 
 
