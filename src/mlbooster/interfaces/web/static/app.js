@@ -59,11 +59,11 @@ function valueText(info, v) {
 function deltaText(info, a, b) {
   if (a === null || b === null || a === undefined || b === undefined) return null;
   const d = a - b;
-  const sign = d > 0 ? "+" : d < 0 ? "−" : "±";
-  if (!info) return `${sign}${num(Math.abs(d), 3)}`;
-  if (info.transform === "log_diff") return `${sign}${nf(1).format(Math.abs(d) * 100)} puan`;
-  if (info.transform === "yoy_pct" || info.unit.startsWith("yüzde")) return `${sign}${nf(2).format(Math.abs(d))} puan`;
-  return `${sign}${num(Math.abs(d), 2)}`;
+  const log = info?.transform === "log_diff";
+  const points = log || info?.transform === "yoy_pct" || Boolean(info?.unit.startsWith("yüzde"));
+  const size = !info ? num(Math.abs(d), 3) : log ? nf(1).format(Math.abs(d) * 100) : points ? nf(2).format(Math.abs(d)) : num(Math.abs(d), 2);
+  const sign = /^0([,.]0+)?$/.test(size) ? "±" : d > 0 ? "+" : "−"; // a change that rounds to zero has no direction
+  return `${sign}${size}${points ? " puan" : ""}`;
 }
 
 // --- API ---------------------------------------------------------------------------------------------------
@@ -244,7 +244,7 @@ const FEATURE_STATUS = { ready: "ok", pending_discovery: "warn", no_provider: "n
 // What the user needs to do for a skipped feature.
 function skippedAdvice(m, name, reason) {
   const label = labelOf(m, name);
-  if (/keşif bekliyor|seri kodu bekleniyor/.test(reason)) return [h("strong", {}, label), ": EVDS seri kodu henüz bağlanmadı. Yapay zekâ aracınıza", h("em", {}, `"${label.toLocaleLowerCase("tr")} serisini bul"`), " yazın ya da seriyi ", h("code", { class: "pill" }, "mlbooster catalog search"), " komutuyla arayıp ", h("code", { class: "pill" }, "catalog set-feature"), " komutuyla bağlayın."];
+  if (/keşif bekliyor|seri kodu bekleniyor/.test(reason)) return [h("strong", {}, label), ": EVDS seri kodu henüz bağlanmadı. Yapay zekâ aracınıza ", h("em", {}, `"${label.toLocaleLowerCase("tr")} serisini bul"`), " yazın ya da seriyi ", h("code", { class: "pill" }, "mlbooster catalog search"), " komutuyla arayıp ", h("code", { class: "pill" }, "catalog set-feature"), " komutuyla bağlayın."];
   if (/sağlayıcısı henüz yok|henüz provider yok/.test(reason)) return [h("strong", {}, label), ": bu kaynak henüz otomatik çekilemiyor; yol haritasında."];
   if (/Credentials|anahtar/i.test(reason)) return [h("strong", {}, label), ": erişim bilgisi tanımlı değil. EVDS API anahtarınızı .env dosyasına EVDS_API_KEY adıyla ekleyin."];
   return [h("strong", {}, label), `: ${reason}`];
