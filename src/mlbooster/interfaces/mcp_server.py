@@ -59,7 +59,7 @@ server = MCPServer(
     "mlbooster",
     version=__version__,
     instructions=(
-        "TCMB EVDS ve diğer veri kaynaklarını makine öğrenmesi modelleri ve analizler için hazırlar ve kullandırır. "
+        "TCMB EVDS ve diğer veri kaynaklarını makine öğrenmesi modelleri ve sektörel analizler için hazırlar ve kullandırır. "
         "Önce list_sources ile kaynakları ve eksik erişim bilgilerini görün; describe_source bir kaynağın serilerini, "
         "find_series bütün kaynaklarda aramayı verir. Katalogda olmayan EVDS serilerini search_series ve discover_series "
         "ile bulun. Veriyi fetch_series ile çekin, depodakini read_series ile okuyun ve build_panel ile sektör panelini "
