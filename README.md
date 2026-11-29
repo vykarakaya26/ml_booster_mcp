@@ -1,12 +1,12 @@
 # ML Booster Map: veriyi model ve analiz için hazırlayın
 
-ML Booster Map; TCMB EVDS, TÜİK, BDDK, EPİAŞ ve diğer veri kaynaklarını **makine öğrenmesi modelleri ve farklı analizler için hazırlayan** ve bu veriyi komut satırından, web panelinden ya da yapay zekâ aracınızdan **kullandıran** açık kaynaklı bir araçtır.
+ML Booster Map; TCMB EVDS, TÜİK, BDDK, EPİAŞ ve diğer veri kaynaklarını **makine öğrenmesi modelleri ve farklı analizler için hazırlayan** açık kaynaklı bir araç ve MCP sunucusudur. Veriyi ChatGPT, Claude, Gemini gibi yapay zekâ araçlarından, komut satırından ya da web panelinden kullanırsınız.
 
 ## Hedef
 
 Her kaynağın erişim yolu, dosya biçimi, frekansı ve yayın tarihi farklıdır. Modele ya da analize girecek tabloyu elle hazırlamak zaman alır; tarih hizalama hataları da look-ahead bias yaratır. ML Booster Map, kaynak seçiminden ML'e hazır tabloya kadar olan işi tek ve denetlenebilir bir akışta yapar.
 
-| Teslim edilen | İçerik |
+| Ne elde edersiniz | İçerik |
 |---|---|
 | Veri haritası | Sektör için hangi kaynak ve serilerin bulunduğu, hangilerinin hazır olduğu |
 | Panel | Her değerin yayımlandığı aya yazıldığı (point-in-time) aylık, haftalık ya da iş günü tablosu; Parquet veya CSV |
@@ -14,7 +14,7 @@ Her kaynağın erişim yolu, dosya biçimi, frekansı ve yayın tarihi farklıd�
 | Ön işleme ve feature'lar | Eğitim penceresinden tahmin edilen ön işleme planı, sektöre özgü feature üretimi ve ön seçim |
 | Pazar analizi | Marka ya da şirket adından pazar payı, sıra, rakip seti ve yoğunlaşma |
 
-**Kime göre:** veri bilimciler, analistler, strateji ve ürün ekipleri.
+**Kimler için:** veri bilimciler, analistler, strateji ve ürün ekipleri.
 
 **Kapsam dışı:** tahmin üretmek, model eğitmek ve model karşılaştırmak. Araç modelin ve analizin girdisini hazırlar; modeli siz kurarsınız.
 
@@ -23,13 +23,85 @@ flowchart LR
     A[Veri kaynakları] --> B[Çekme ve saklama] --> C[Point-in-time panel] --> D[Kalite denetimi] --> E[Ön işleme ve feature] --> F[Modeliniz ya da analiziniz]
 ```
 
-## Örnek kullanım senaryoları
+## Yapay zekâ aracınıza bağlayın
 
-Kurulum (Python 3.12 veya üstü):
+Model ya da sağlayıcı fark etmez: aracınız MCP destekliyorsa aynı sunucuya, aynı araçlara ve aynı kurallara erişir. Bağlantı üç adımdır.
+
+1. Paketi kurun (Python 3.12 veya üstü):
 
 ```bash
+python3 -m venv ~/.mlbooster/venv
+source ~/.mlbooster/venv/bin/activate      # Windows: ~/.mlbooster/venv/Scripts/activate
 pip install "git+https://github.com/vykarakaya26/ml_booster_mcp.git"
 ```
+
+2. Aracınız için gereken ayarı yazdırın ve aracın ayar dosyasına ekleyin. Komut yalnızca metin yazdırır, dosya değiştirmez:
+
+```bash
+mlbooster setup <istemci>
+```
+
+3. Aracı yeniden başlatın ve sorun: "Hangi veri kaynakları var?"
+
+| Yapay zekâ aracı | `<istemci>` | Skill kurulumu | Panel ve CLI'dan web araması |
+|---|---|---|---|
+| ChatGPT (web) | `chatgpt` | Yok | Yok |
+| ChatGPT masaüstü ve Codex | `codex` | `mlbooster skills install --client codex` | Var (ChatGPT planı, Codex CLI 0.172.0 veya üstü) |
+| Claude (masaüstü) | `claude-desktop` | Yok | Yok |
+| Claude Code | `claude-code` | Plugin ile gelir | Var (Claude planı) |
+| Gemini (Antigravity) | `antigravity` | `mlbooster skills install --client antigravity` | Yok |
+| Gemini CLI | `gemini` | `mlbooster skills install --client gemini` | Yok |
+| Cursor | `cursor` | Araç Agent Skills okuyorsa `--project <klasör>` | Yok |
+| VS Code | `vscode` | Araç Agent Skills okuyorsa `--project <klasör>` | Yok |
+| Diğer MCP istemcileri | `other` | Araç Agent Skills okuyorsa `--project <klasör>` | Yok |
+
+Tabloda olmayan bir istemcide sunucuyu stdio ile tanımlamanız yeterlidir (tam yolu `mlbooster setup other` verir):
+
+```json
+{
+  "mcpServers": {
+    "mlbooster": { "command": "/tam/yol/mlbooster-mcp", "args": [] }
+  }
+}
+```
+
+Bilmeniz gerekenler:
+
+- ChatGPT web yerel sunucuya doğrudan bağlanamaz; OpenAI Secure MCP Tunnel gerekir. Bunun için bir tunnel_id ve runtime API anahtarı açmalısınız. Yazan araçlar Business, Enterprise ve Edu planlarında kullanılır (Pro'da yalnızca okuma) ve tek istek 120 saniyeyi aşamaz.
+- Gemini CLI kurumsal lisans ya da ücretli API anahtarıyla çalışır; bireysel kullanım Antigravity'ye taşınmıştır.
+- İlk marka analizi birkaç dakika sürebilir. İstemcinin araç zaman aşımını yükseltin (`setup` çıktısı gereken ayarı içerir).
+- Web araması her araçta sohbetten istenebilir (aracın web araması varsa). Sohbette araç izinlerini yapay zekâ aracınız yönetir.
+- `mlbooster assistants`, panelden ve CLI'dan arama başlatabilen araçların hazır olup olmadığını gösterir.
+
+### Web araması güvenliği (panel ve CLI)
+
+Aramayı hangi araçla başlatırsanız başlatın aynı kurallar geçerlidir:
+
+- Arama kendi aboneliğinizle çalışır; API anahtarları ve sağlayıcı ayarları arama sürecine aktarılmaz.
+- Arama süreci yalnızca web'de arama yapabilir, sayfa açabilir ve beş bulgu aracını çağırabilir. Shell ve dosya aracı yoktur.
+- Kural dışı bir işlem aramayı durdurur. Süre sınırı vardır ve bir bilgisayarda aynı anda tek arama çalışır.
+- Codex'te modele açılan araç listesi her aramadan önce bu bilgisayarda, token harcamadan okunur. Doğrulanamazsa arama başlamaz.
+
+Araç şu sırayla seçilir: `--ai` seçeneği, `MLBOOSTER_ASSISTANT` değişkeni, komutu çalıştıran araç, ilk hazır olan araç.
+
+### Claude Code için kısa yol: plugin
+
+Plugin, MCP sunucusunu, skill'leri ve araştırma agent'ını birlikte kurar. [uv](https://docs.astral.sh/uv/) gerekir.
+
+```bash
+claude plugin install ml-booster --marketplace vykarakaya26/ml_booster_mcp
+```
+
+Plugin, `main` dalındaki her birleştirmeyi yeni sürüm olarak görür. Üçüncü taraf marketplace'lerde otomatik güncelleme kapalı gelir; `/plugin` → **Marketplaces** → `ml-booster-tools` → **Enable auto-update** yoluyla bir kez açın.
+
+### Güncellemeler ve veri önbelleği
+
+- `check_updates` MCP aracı ve `mlbooster version --check` komutu yeni sürüm olup olmadığını bildirir. Sonuç 24 saat önbellekte tutulur; kontrolü kapatmak için `MLBOOSTER_NO_UPDATE_CHECK=1` kullanın.
+- **Veri önbelleğinin yenilenmesi.** Panel kurulurken yerel önbellek serinin frekansına göre belirlenen TTL'yi aşmışsa (günlük 12 saat, haftalık 1 gün, aylık 3 gün, çeyreklik 7 gün) veri kaynaktan yeniden çekilir. Her çekim ayrı bir vintage olarak saklanır; eski vintage'lar korunur.
+
+## Örnek kullanım senaryoları
+
+Örnekler, [kurulumu](#yapay-zekâ-aracınıza-bağlayın) tamamladığınızı varsayar.
 
 ### 1. Erişim bilgisi olmadan deneyin
 
@@ -79,9 +151,9 @@ sales = pd.read_csv("satislar.csv", parse_dates=["date"], index_col="date")  # d
 data = panel.join(sales["satis"].shift(-1).rename("satis_gelecek_ay"))
 ```
 
-### 3. Yapay zekâ aracınızla çalışın
+### 3. Yapay zekâ aracınıza yazın
 
-[Aracınızı bağladıktan](#yapay-zekâ-aracınıza-bağlayın) sonra istediğinizi yazmanız yeterlidir:
+Hangi aracı kullanırsanız kullanın istek aynıdır:
 
 | Yazacağınız istek | Kullanılan araçlar |
 |---|---|
@@ -128,15 +200,6 @@ Katalogda 14 kaynak ve 174 seri vardır.
 
 Hazır feature, seri kodu katalogda bağlı olan feature'dır. Erişim bilgisi isteyen kaynaklardaki feature'lar için ilgili değişkeni tanımlamanız gerekir.
 
-## Kullanım yolları
-
-- **MCP sunucusu:** 14 kaynağın tamamına araç, prompt ve resource olarak erişim ([ayrıntı](#mcp-sunucusu)).
-- **Skill'ler:** uçtan uca 6 analiz skill'i ve web araştırma skill'i; "Otomotiv sektörünü analiz et" gibi bir istek paylaşılabilir bir HTML rapor üretir.
-- **CLI / Python paketi:** `mlbooster` ([komutlar](#cli)).
-- **Yerel web paneli:** `mlbooster web`; yalnızca bu bilgisayarda (127.0.0.1) çalışır.
-
-Belirli bir yapay zekâ sağlayıcısına bağlı değildir: Claude, ChatGPT/Codex, Gemini/Antigravity ve MCP destekleyen diğer araçlar aynı sunucuyu kullanır.
-
 ## Erişim bilgileri
 
 Üç kaynak erişim bilgisi ister: TCMB EVDS, EPİAŞ ve Google Trends. Diğer on bir kaynak ek ayar istemez. Eksik bilgisi olan kaynaklar atlanır ve hangi değişkenin gerektiği yazılır.
@@ -168,62 +231,18 @@ Türkiye'nin günlük Google Trends listeleri (Top 25 ve yükselen 25 terim) Goo
 
 Yerel kopya (isteğe bağlı): `mlbooster trends-mirror enable` Google Trends'in Türkiye satırlarını yerel depoya indirir; liste geçmişi 30 günle sınırlı kalmaz. İlk kopya yaklaşık 42 GiB okur (ücretsiz aylık 1 TiB kotadan düşer), yaklaşık 8 dakika sürer ve diskte yaklaşık 16 MB yer kaplar; sonraki güncellemeler yalnızca yeni günleri okur. Kapatmak ve silmek için `mlbooster trends-mirror disable`. Kullanıcı onaylamadan kopya alınmaz. Veri setinin koşulları yerel saklamayı yasaklamıyor, ama açıkça da izin vermiyor.
 
-## Yapay zekâ aracınıza bağlayın
+## Analiz skill'leri
 
-Önce paketi kurun, sonra aracınızın yapılandırmasını yazdırın. `setup` yalnızca metin yazdırır, dosya değiştirmez.
-
-```bash
-pip install "git+https://github.com/vykarakaya26/ml_booster_mcp.git"
-mlbooster setup codex        # claude-code, claude-desktop, codex, chatgpt, antigravity, gemini, cursor, vscode, other
-mlbooster skills install --client codex   # codex, gemini, antigravity; ya da --project <klasör> (.agents/skills)
-mlbooster assistants         # panelden ve CLI'dan web araması başlatabilen araçlar hazır mı
-```
-
-| Araç | MCP | Skill'ler | Web araması: sohbette | Web araması: panel ve CLI |
-|---|---|---|---|---|
-| Claude Code | plugin ya da `claude mcp add` | plugin | evet (`share-research` agent'ı) | evet (Claude planı) |
-| Codex CLI / IDE, ChatGPT masaüstünde Codex | `~/.codex/config.toml` | `skills install --client codex` | evet | evet (ChatGPT planı, Codex CLI 0.172.0+) |
-| ChatGPT web | OpenAI Secure MCP Tunnel | yok | evet (MCP yönergesiyle) | hayır |
-| Antigravity (Gemini) | `~/.gemini/config/mcp_config.json` | `skills install --client antigravity` | evet | henüz yok |
-| Gemini CLI (kurumsal / API anahtarı) | `~/.gemini/settings.json` | `skills install --client gemini` | evet | henüz yok |
-| Claude Desktop, Cursor, VS Code, diğer | stdio MCP yapılandırması | Agent Skills destekliyorsa `--project` | aracın web araması varsa | hayır |
-
-Notlar:
-- ChatGPT web yerel sunucuya doğrudan bağlanamaz. Tunnel kurulumu için bir OpenAI tunnel_id ve runtime API anahtarı gerekir; tam MCP erişimi Business, Enterprise ve Edu planlarındadır (Pro'da yalnızca okuma) ve tek istek 120 saniyeyi aşamaz.
-- Antigravity ve Gemini için panelden başlatma, aracın kısıtlamaları gerçek kurulumda doğrulanana kadar sunulmaz; arama sohbet içinden yapılır.
-- İlk marka analizi birkaç dakika sürebilir; istemcinin araç zaman aşımını yükseltin (`setup` çıktısı bunu içerir).
-- Sohbet içinden yapılan aramada araç izinlerini kullandığınız yapay zekâ aracı yönetir. Aşağıdaki araç kısıtları yalnızca panel ve CLI'dan başlatılan aramada uygulanır.
-
-### Web araması güvenliği (panel ve CLI)
-Hangi araçla başlatılırsa başlatılsın aynı kurallar geçerlidir: arama kendi aboneliğinizle çalışır (API anahtarı ve sağlayıcı ayarları alt sürece geçirilmez), alt süreç yalnızca web'de arama yapabilir, sayfa açabilir ve beş bulgu aracını çağırabilir; shell ve dosya aracı yoktur; kural dışı bir işlem aramayı durdurur; süre sınırı ve bilgisayar başına tek arama vardır. Codex'te bu, her aramadan önce modele açılan araç listesi bu bilgisayarda (token harcamadan) okunarak doğrulanır; doğrulanamazsa arama başlamaz. Araç seçimi: `--ai`, `MLBOOSTER_ASSISTANT`, komutu çalıştıran araç, ilk hazır olan.
-
-### Claude Code plugin'i
-
-[uv](https://docs.astral.sh/uv/) gerekir; MCP sunucusu `uvx` ile otomatik kurulur. Claude Code kullananlar için en kısa yoldur.
-
-```bash
-claude plugin install ml-booster --marketplace vykarakaya26/ml_booster_mcp
-```
-
-Claude Code içinden de kurulabilir: `/plugin install ml-booster --marketplace vykarakaya26/ml_booster_mcp`
-
-**Otomatik güncelleme.** Plugin, `main` dalındaki her merge'ü yeni sürüm olarak görür; MCP sunucusu ve skill'ler plugin'in kendi kopyasından çalışır (`uvx --from ${CLAUDE_PLUGIN_ROOT}`). Üçüncü taraf marketplace'lerde otomatik güncelleme varsayılan olarak kapalıdır ve yalnızca kullanıcı açabilir; bir kez açmanız yeterlidir:
-
-1. Claude Code'da `/plugin` → **Marketplaces** → `ml-booster-tools` → **Enable auto-update**.
-2. Güncelleme indiğinde Claude Code `Plugin updated: ml-booster · Run /reload-plugins to apply` mesajını gösterir. `/reload-plugins` yeni sürümü hemen yükler; komut çalıştırılmazsa yeni sürüm bir sonraki oturumda yüklenir.
-
-Ek olarak:
-- `check_updates` MCP aracı ve `mlbooster version --check` komutu yeni sürüm olup olmadığını bildirir. Sonuç 24 saat önbellekte tutulur; kontrolü kapatmak için `MLBOOSTER_NO_UPDATE_CHECK=1` kullanın.
-- **Veri önbelleğinin yenilenmesi.** Panel kurulurken yerel önbellek serinin frekansına göre belirlenen TTL'yi aşmışsa (günlük 12 saat, haftalık 1 gün, aylık 3 gün, çeyreklik 7 gün) veri kaynaktan yeniden çekilir. Her çekim ayrı bir vintage olarak saklanır; eski vintage'lar korunur.
+Skill'ler, bir isteği baştan sona yürüten yönergelerdir ve paylaşılabilir bir HTML rapor üretir. Agent Skills biçimini okuyan araçlarda çalışır; kurulum için [yukarıdaki tabloya](#yapay-zekâ-aracınıza-bağlayın) bakın.
 
 | Skill | Ne yapar | Örnek istem |
 |---|---|---|
 | `sector-analysis` | Kaynak haritasını, feature panelini ve kalite özetini yorumlu bir HTML raporda birleştirir | "Otomotiv sektörü için veri analizi ve rapor hazırla" |
 | `evds-series-discovery` | EVDS'de güncel seri kodunu bulur, canlı doğrular ve feature'a bağlar | "Bankacılıkta kredi faizi feature'ı eksik, EVDS'den bul" |
-| `data-quality-audit` | Güncellenmeyen seri, eksik gözlem, outlier, yapısal kırılma ve collinearity denetimi yapar (HTML) | "Sigorta panelindeki verilerin kalitesini denetle" |
-| `market-share` | Marka ya da şirket adından sektör, sıra, pay, rakip ve yoğunlaşma raporu; web'de yayımlanmış pay rakamlarını kaynak politikasına göre derler ve hesaplanmış paylardan ayrı gösterir (`share-research`; panelden ve CLI'dan kullanıcının Claude Code'u ya da Codex'i ile çalışır); ayrıca kullanıcının tablosuyla pazar payı analizi: paylar (aylık akımda son 12 ay tabanı), yoğunlaşma (HHI aralığı, CR3/CR5, istikrarsızlık endeksi), şirket bazında trend, veriye dayalı rakip seti (ikame korelasyonu, segment örtüşmesi) ve nitel rakip değerlendirmesi, shift-share ayrıştırması, pazar büyümesinin makro sürücüleri (HTML). Girdi sütunları `entity, date, value[, segment]`; pazar toplamı `TOPLAM` satırlarıyla verilir (`TOTAL` da kabul edilir) | "Elimdeki ODMD verisiyle Marka X'in pazar payını ve rakiplerini analiz et" |
-| `data-prep` | Dağılıma dayalı ön işleme: her feature için eğitim penceresinde ortalama/standart sapma ile medyan/MAD/IQR arasında seçim, nedensel Hampel filtresiyle outlier'ları winsorize etme ya da işaretleme, log/Yeo–Johnson, birim kök varsa fark alma, standard/robust scaling; bütün parametreler yalnızca eğitim penceresinden tahmin edilir (HTML) | "Telekom panelini doğrusal model için hazırla; medyan mı ortalama mı karar ver" |
-| `feature-engineering` | Sektöre özgü otomatik feature üretimi (lag, hareketli istatistik, momentum, z-score, reel faiz ve faiz farkı tarifleri, iş günü ve bayram takvimi, ÖTV/eşel mobil/deprem gibi olaylar) ve etkin örneklem + Benjamini–Hochberg ile leakage'sız seçim (HTML) | "Enflasyon modelim için 1 ay ilerisine göre feature üret ve seç" |
+| `data-quality-audit` | Güncellenmeyen seri, eksik gözlem, outlier, yapısal kırılma ve yüksek korelasyon denetimi yapar (HTML) | "Sigorta panelindeki verilerin kalitesini denetle" |
+| `market-share` | Marka ya da şirket adından pazar payı ve rakip raporu üretir (HTML): paylar, sıra, yoğunlaşma (HHI, CR3/CR5), trend, rakip seti ve shift-share. Kendi tablonuzu da verebilirsiniz (`entity, date, value[, segment]`; pazar toplamı `TOPLAM` satırlarıyla). Web'de yayımlanmış pay rakamlarını hesaplanan paylardan ayrı gösterir | "Elimdeki ODMD verisiyle Marka X'in pazar payını ve rakiplerini analiz et" |
+| `data-prep` | Her feature'ın dağılımına göre ön işleme planı kurar: merkez ve ölçek seçimi, outlier işleme, dönüşüm, fark alma ve scaling. Parametreler yalnızca eğitim penceresinden tahmin edilir (HTML) | "Telekom panelini doğrusal model için hazırla" |
+| `feature-engineering` | Sektöre özgü feature'lar üretir (gecikme, hareketli istatistik, momentum, reel faiz, takvim, olay) ve leakage olmadan ön seçim yapar (HTML) | "Enflasyon modelim için 1 ay ilerisine göre feature üret ve seç" |
 
 Raporlar çalışma dizininde `mlbooster-reports/<sektör>-<tarih>/` altına yazılır. Her rapor tek dosyadır, açık/koyu temayı destekler ve dış kaynak yüklemez.
 
@@ -231,7 +250,7 @@ Raporlar çalışma dizininde `mlbooster-reports/<sektör>-<tarih>/` altına yaz
 Analiz yapan skill'ler işe başlamadan önce kullanıcıdan şu girdileri alır:
 - amaç ve desteklenen karar
 - hedef değişken
-- horizon
+- tahmin ufku (kaç dönem sonrası)
 - nominal ya da reel çalışılacağı
 - sektör varsayımları
 
@@ -267,8 +286,7 @@ Hazır istekler (MCP prompt'u): `source_overview`, `source_check`, `sector_analy
 
 Okunabilir belgeler (MCP resource'u): `mlbooster://sources`, `mlbooster://sources/{source}`, `mlbooster://sectors`, `mlbooster://sectors/{sector}`, `mlbooster://guides/research`.
 
-Seri kodlarını keşfetmek için TCMB'nin resmi EVDS-MCP sunucusu (`https://mcp.tcmb.gov.tr/tcmb-mcp/evds/mcp`, HTTP) da eklenebilir. Claude Code örneği:
-`claude mcp add --transport http evds https://mcp.tcmb.gov.tr/tcmb-mcp/evds/mcp`
+Seri kodlarını keşfetmek için TCMB'nin resmi EVDS-MCP sunucusunu da aracınıza ekleyebilirsiniz (HTTP): `https://mcp.tcmb.gov.tr/tcmb-mcp/evds/mcp`
 
 ## CLI
 
@@ -390,6 +408,6 @@ python3.12 -m venv .venv && .venv/bin/pip install -e ".[dev]"
 .venv/bin/pytest -m live    # canlı contract testleri, EVDS_API_KEY gerekir
 ```
 
-Geliştirici dokümantasyonu (kaynak bazındaki kurallar, mimari ve katkı rehberi) İngilizce olarak [CLAUDE.md](CLAUDE.md) dosyasındadır.
+Geliştirici dokümantasyonu (kaynak kuralları, mimari ve katkı rehberi) İngilizce olarak [CLAUDE.md](CLAUDE.md) dosyasındadır. Dosya adı bir araca özgü görünse de kurallar bütün kodlama araçları için geçerlidir; [AGENTS.md](AGENTS.md) okuyan araçlar aynı dosyaya yönlendirilir.
 
 Kod [MIT](LICENSE) lisanslıdır; verilerin kullanım koşulları yukarıda belirtildiği gibi kaynak kurumlara aittir.
