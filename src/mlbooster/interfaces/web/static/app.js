@@ -261,12 +261,12 @@ views.genel = async (root) => {
     h("section", { class: "hero" },
       h("span", { class: "eyebrow" }, "ML Booster Map"),
       h("h1", {}, "Sektörünüzü seçin, kaynağı belli ve ML'e hazır aylık paneli oluşturun"),
-      h("p", {}, "ML Booster; TCMB EVDS, TÜİK, BDDK, TBB, TSB, BTK, ODMD, EPDK, BKM, EPİAŞ, BIS ve OECD gibi ücretsiz kamu kaynaklarından sektörünüzle ilgili verileri çeker. Her veriyi yayımlandığı aya yazarak (point-in-time) tek bir aylık panelde birleştirir, veri kalitesini denetler ve ML'e hazır feature'ları dışa aktarır. Beş sektörde (bankacılık, sigorta, telekom, otomotiv, akaryakıt) bir marka ya da şirket adı yazarak pazar payını ve rakipleri doğrudan kaynaktan görebilirsiniz. Tüm işlemler bu bilgisayarda yapılır."),
+      h("p", {}, "ML Booster; TCMB EVDS, TÜİK, BDDK, TBB, TSB, BTK, ODMD, EPDK, BKM, EPİAŞ, BIS ve OECD gibi kaynaklardan sektörünüzün verisini çeker ve model ya da analiz için hazırlar. Her veriyi yayımlandığı aya yazarak (point-in-time) tek bir aylık panelde birleştirir, veri kalitesini denetler ve ML'e hazır feature'ları dışa aktarır. Beş sektörde (bankacılık, sigorta, telekom, otomotiv, akaryakıt) bir marka ya da şirket adı yazarak pazar payını ve rakipleri doğrudan kaynaktan görebilirsiniz. Tüm işlemler bu bilgisayarda yapılır."),
       h("div", { class: "button-row" },
         h("button", { type: "button", onclick: () => go($("#sector").value) }, `${sectorName()} ile başla`),
         h("button", { type: "button", class: "ghost", onclick: () => openGlossary() }, "Terim sözlüğü"))),
     h("div", { class: "steps" },
-      [["1", "Sektör ve kaynaklar", "Sektörünüzün ücretsiz veri kaynakları ve kullanıma hazır olanlar.", "Çıktı: veri kaynağı haritası", "harita"],
+      [["1", "Sektör ve kaynaklar", "Sektörünüzün veri kaynakları ve kullanıma hazır olanlar.", "Çıktı: veri kaynağı haritası", "harita"],
         ["2", "Feature paneli", "Her feature yayımlandığı aya yazılır (point-in-time) ve tek bir takvimde birleştirilir.", "Çıktı: CSV ya da Parquet panel", "panel"],
         ["3", "Veri kalitesi", "Güncellenmeyen seriler, eksik değerler, outlier'lar ve yapısal kırılmalar denetlenir.", "Çıktı: önem sırasına göre bulgular", "kalite"]]
         .map(([n, t, p, o, v]) => h("a", { class: "step", href: `#${v}` }, h("span", { class: "num" }, n), h("h3", {}, t), h("p", {}, p), h("span", { class: "out" }, o)))),
@@ -311,7 +311,7 @@ views.harita = async (root) => {
   };
 
   fill(root,
-    viewHead("Adım 1", `${m.sector.name}: veri kaynakları ve feature'lar`, "Sektörünüzün ücretsiz kaynakları ve modelde kullanacağınız feature'lar. Hazır olanlar bir sonraki adımda panele dönüşür."),
+    viewHead("Adım 1", `${m.sector.name}: veri kaynakları ve feature'lar`, "Sektörünüzün kaynakları ve modelde kullanacağınız feature'lar. Hazır olanlar bir sonraki adımda panele dönüşür."),
     summary(
       [h("strong", {}, `${m.sector.name} için ${m.macro_features.length} feature tanımlı; ${ready} tanesi kullanıma hazır.`),
         sourceNames.length ? ` Hazır feature'ların kaynakları: ${sourceNames.join(", ")}.` : ""],

@@ -14,6 +14,7 @@ from mlbooster.domain.model import Source
 from mlbooster.domain.validation import DateRange, series_code, slug
 
 MAX_TAIL_ROWS = 500
+TAIL_COLUMNS = ("series_id", "entity_id", "entity_name", "metric", "date", "value", "unit", "is_proxy")
 
 
 class DiscoverSeries:
@@ -121,7 +122,8 @@ class FetchSeries:
         return FetchSummary(
             rows=len(df),
             by_series=by_series.astype(str).to_dict(orient="records"),
-            tail=tail[["series_id", "metric", "date", "value"]].astype({"date": str}).to_dict(orient="records"),
+            # the entity columns tell which company, brand or group a row belongs to; without them such series are unreadable
+            tail=tail[[c for c in TAIL_COLUMNS if c in tail.columns]].astype({"date": str}).to_dict(orient="records"),
             attribution=attribution,
             fetched=ranges,
         )

@@ -1,7 +1,9 @@
 # ML Booster Map — Project Specification
 
 ## Purpose
-The user selects a sector in Turkey; the system produces for that sector (a) a map of free data sources,
+Goal: prepare data sources (TCMB EVDS and others) for machine learning models and other analyses, and make them usable
+from the CLI, a local web panel and any AI assistant. User-facing positioning does not lead with a country or with "free";
+the catalog currently covers Turkish sources. The user selects a sector; the system produces for it (a) a map of data sources,
 (b) macro/sector features, and (c) market share series (direct or proxy), and exports them as an ML-ready
 monthly panel (Parquet). Distribution: GitHub repository, `pip install git+...`.
 Usage is through the CLI (`mlbooster`), the MCP server (`mlbooster-mcp`, stdio) and a local web panel
@@ -27,7 +29,7 @@ src/mlbooster/
                      # NO I/O.
   application/       # ports.py (Protocols), dto.py (FetchRequest: input validation gate), errors.py,
                      # use_cases/ (catalog, series, discovery, panel, health, analysis, modeling, market_share, brand, evidence, research,
-                     # files: ExportTable). Depends only on domain.
+                     # files: ExportTable; sources: SourceGuide, ReadStoredSeries). Depends only on domain.
   infrastructure/    # port implementations: providers/ (evds3, sdmx, tuik, bddk, tbb, bkm, tsb, odmd, epdk, epdk_tariffs, btk, epias,
                      # bigquery_trends + bigquery_terms + google_auth/bigquery_rest, registry), http_client.py (SecureHttpClient),
                      # catalog_yaml.py (pydantic → domain), secret_store.py, settings.py, storage/,
@@ -282,6 +284,13 @@ feature flags are overridden by the model catalog, hence `HARDENED_MODEL`; `--sa
 permission profile); local stdio MCP needs the local environment, so `CODEX_EXEC_SERVER_URL=none` cannot be used.
 Antigravity: researched, no runner yet. `agy -p` has no per-run tool restriction; a workspace PreToolUse hook could deny
 tools, but its behaviour on hook failure and the MCP tool names are undocumented and need a logged-in install to verify.
+
+## MCP coverage
+Every source in the catalog must be usable through MCP: listed and described (`SourceGuide`, offline, names of missing
+credential variables only, never values), searchable (`find_series`), fetchable (`fetch_series`, source inferred from the
+codes) and readable with its entity columns (`read_series`, not for sources with `storage.observations: false`). Prompts
+and resources live in `interfaces/mcp_library.py`. tests/interfaces/test_mcp_sources.py checks this for every source and
+sector, so a new source needs no extra MCP code.
 
 ## Client independence
 The MCP server, the skills and the guide must not depend on one vendor. Skills keep `${CLAUDE_SKILL_DIR}` and

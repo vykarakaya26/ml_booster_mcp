@@ -1,6 +1,6 @@
 {
   "name": "ml-booster",
-  "description": "Türkiye için ücretsiz veri kaynakları haritası → ML'e hazır aylık panel ve türetilmiş feature'lar. MCP sunucusu ile sektör analizi, pazar payı ve rakip analizi, seri keşfi, veri kalitesi denetimi, dağılıma dayalı ön işleme ve otomatik feature üretimi skill'leri.",
+  "description": "TCMB EVDS ve diğer veri kaynaklarını makine öğrenmesi modelleri ve analizler için hazırlar ve kullandırır. MCP sunucusu ile sektör analizi, pazar payı ve rakip analizi, seri keşfi, veri kalitesi denetimi, dağılıma dayalı ön işleme ve otomatik feature üretimi skill'leri.",
   "author": {
     "name": "Yağız Karakaya"
   },

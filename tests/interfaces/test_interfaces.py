@@ -28,7 +28,9 @@ def test_mcp_tools_registered_with_annotations():
         "analyze_market_share", "analyze_source_market_share", "prepare_panel", "engineer_features",
         "analyze_brand", "build_brand_features", "analyze_search_interest", "trends_mirror_status", "trends_mirror_update",
         "evidence_policy", "read_evidence_pdf", "record_share_evidence", "list_share_evidence", "reject_share_evidence",
+        "describe_source", "find_series", "read_series",
     }  # fmt: skip
+    assert all(tools[name].annotations.read_only_hint for name in ("show_map", "list_sources", "describe_source", "find_series", "read_series"))
     assert tools["show_map"].annotations.read_only_hint is True
     assert tools["fetch_series"].annotations.destructive_hint is False
 

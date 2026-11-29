@@ -40,7 +40,7 @@ from mlbooster.interfaces.presenters import (
     sector_map_markdown,
 )
 
-app = typer.Typer(help="ML Booster Map: Türkiye için ücretsiz veri kaynakları → ML'e hazır panel", no_args_is_help=True)
+app = typer.Typer(help="ML Booster Map: veri kaynaklarını makine öğrenmesi modelleri ve analizler için hazırlar", no_args_is_help=True)
 catalog_app = typer.Typer(help="Kaynak kataloğu", no_args_is_help=True)
 map_app = typer.Typer(help="Sektör → kaynak haritası", no_args_is_help=True)
 evidence_app = typer.Typer(help="Yayımlanmış pazar payı bulguları (derlenmiş; hesaplanmış pay değildir)", no_args_is_help=True)
