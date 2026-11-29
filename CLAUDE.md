@@ -1,7 +1,7 @@
 # ML Booster Map — Project Specification
 
 ## Purpose
-Goal: prepare data sources (TCMB EVDS and others) for machine learning models and other analyses, and make them usable
+Goal: prepare data sources (TCMB EVDS and others) for machine learning models and sector analyses, and make them usable
 from the CLI, a local web panel and any AI assistant. User-facing positioning does not lead with a country or with "free";
 the catalog currently covers Turkish sources. The user selects a sector; the system produces for it (a) a map of data sources,
 (b) macro/sector features, and (c) market share series (direct or proxy), and exports them as an ML-ready

@@ -1,10 +1,10 @@
-# ML Booster Map: veriyi model ve analiz için hazırlayın
+# ML Booster Map: veriyi modeller ve sektörel analizler için hazırlayın
 
-ML Booster Map; TCMB EVDS, TÜİK, BDDK, EPİAŞ ve diğer veri kaynaklarını **makine öğrenmesi modelleri ve farklı analizler için hazırlayan** açık kaynaklı bir araç ve MCP sunucusudur. Veriyi ChatGPT, Claude, Gemini gibi yapay zekâ araçlarından, komut satırından ya da web panelinden kullanırsınız.
+ML Booster Map; TCMB EVDS, TÜİK, BDDK, EPİAŞ ve diğer veri kaynaklarını **makine öğrenmesi modelleri ve sektörel analizler için hazırlayan** açık kaynaklı bir araç ve MCP sunucusudur. Veriyi ChatGPT, Claude, Gemini gibi yapay zekâ araçlarından, komut satırından ya da web panelinden kullanırsınız.
 
 ## Hedef
 
-Her kaynağın erişim yolu, dosya biçimi, frekansı ve yayın tarihi farklıdır. Modele ya da analize girecek tabloyu elle hazırlamak zaman alır; tarih hizalama hataları da look-ahead bias yaratır. ML Booster Map, kaynak seçiminden ML'e hazır tabloya kadar olan işi tek ve denetlenebilir bir akışta yapar.
+Her kaynağın erişim yolu, dosya biçimi, frekansı ve yayın tarihi farklıdır. Modele ya da sektörel analize girecek tabloyu elle hazırlamak zaman alır; tarih hizalama hataları da look-ahead bias yaratır. ML Booster Map, kaynak seçiminden ML'e hazır tabloya kadar olan işi tek ve denetlenebilir bir akışta yapar.
 
 | Ne elde edersiniz | İçerik |
 |---|---|
@@ -16,11 +16,11 @@ Her kaynağın erişim yolu, dosya biçimi, frekansı ve yayın tarihi farklıd�
 
 **Kimler için:** veri bilimciler, analistler, strateji ve ürün ekipleri.
 
-**Kapsam dışı:** tahmin üretmek, model eğitmek ve model karşılaştırmak. Araç modelin ve analizin girdisini hazırlar; modeli siz kurarsınız.
+**Kapsam dışı:** tahmin üretmek, model eğitmek ve model karşılaştırmak. Araç modelin ve sektörel analizin girdisini hazırlar; modeli siz kurarsınız.
 
 ```mermaid
 flowchart LR
-    A[Veri kaynakları] --> B[Çekme ve saklama] --> C[Point-in-time panel] --> D[Kalite denetimi] --> E[Ön işleme ve feature] --> F[Modeliniz ya da analiziniz]
+    A[Veri kaynakları] --> B[Çekme ve saklama] --> C[Point-in-time panel] --> D[Kalite denetimi] --> E[Ön işleme ve feature] --> F[Modeliniz ya da sektörel analiziniz]
 ```
 
 ## Yapay zekâ aracınıza bağlayın

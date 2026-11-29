@@ -6,7 +6,7 @@
     {
       "name": "ml-booster",
       "source": "./",
-      "description": "Veri kaynaklarını model ve analiz için hazırlayan MCP sunucusu ve analiz skill'leri"
+      "description": "Veri kaynaklarını modeller ve sektörel analizler için hazırlayan MCP sunucusu ve analiz skill'leri"
     }
   ]
 }
