@@ -207,9 +207,9 @@ def _mutated(change) -> httpx.Response:
 @pytest.mark.parametrize(
     ("change", "match"),
     [
-        (lambda j: j["colModels"].pop(0), "kolon yapısı"),
+        (lambda j: j["colModels"].pop(0), "sütun yapısı"),
         (lambda j: [r["cell"].__setitem__(2, "Başka") for r in j["data"]["rows"]], "TOPLAM_AKTIFLER' satırı"),
-        (lambda j: [c.__setitem__("name", "X") for c in j["colModels"][4:]], "'Toplam' kolonu"),
+        (lambda j: [c.__setitem__("name", "X") for c in j["colModels"][4:]], "'Toplam' sütunu"),
         (lambda j: j["data"]["rows"][1]["cell"].__setitem__(6, "1.234"), "sayısal olmayan"),
     ],
 )

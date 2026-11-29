@@ -1,7 +1,9 @@
 # ML Booster Map — Project Specification
 
 ## Purpose
-The user selects a sector in Turkey; the system produces for that sector (a) a map of free data sources,
+Goal: prepare data sources (TCMB EVDS and others) for machine learning models and other analyses, and make them usable
+from the CLI, a local web panel and any AI assistant. User-facing positioning does not lead with a country or with "free";
+the catalog currently covers Turkish sources. The user selects a sector; the system produces for it (a) a map of data sources,
 (b) macro/sector features, and (c) market share series (direct or proxy), and exports them as an ML-ready
 monthly panel (Parquet). Distribution: GitHub repository, `pip install git+...`.
 Usage is through the CLI (`mlbooster`), the MCP server (`mlbooster-mcp`, stdio) and a local web panel
@@ -27,17 +29,19 @@ src/mlbooster/
                      # NO I/O.
   application/       # ports.py (Protocols), dto.py (FetchRequest: input validation gate), errors.py,
                      # use_cases/ (catalog, series, discovery, panel, health, analysis, modeling, market_share, brand, evidence, research,
-                     # files: ExportTable). Depends only on domain.
+                     # files: ExportTable; sources: SourceGuide, ReadStoredSeries). Depends only on domain.
   infrastructure/    # port implementations: providers/ (evds3, sdmx, tuik, bddk, tbb, bkm, tsb, odmd, epdk, epdk_tariffs, btk, epias,
                      # bigquery_trends + bigquery_terms + google_auth/bigquery_rest, registry), http_client.py (SecureHttpClient),
                      # catalog_yaml.py (pydantic → domain), secret_store.py, settings.py, storage/,
                      # update_check.py (GitHub tags), table_reader.py (user CSV/JSON input; CLI only),
                      # document_reader.py (text layer of one allowed PDF; storage/ holds evidence_store.py),
-                     # claude_runner.py (the user's `claude` CLI for the web search)
+                     # research_runner.py (shared supervision of the web search child), claude_runner.py, codex_runner.py,
+                     # runner_registry.py (assistant selection), client_integration.py (client setup text, skill installer)
   interfaces/        # cli.py (typer), mcp_server.py (MCPServer), presenters.py, web/ (Starlette JSON API + static
                      # JS/CSS, no build step; labels.py derives readable feature names) — call use cases only
                      # (tests/test_architecture.py forbids container().<port> access)
   bootstrap.py       # composition root: the single wiring point
+  assistant_data/    # research.md: the research guide every assistant gets (agents/share-research.md has the same body)
   catalog_data/      # sources/*.yaml, sectors/*.yaml, brands.yaml, evidence_sources.yaml (package-data); user override: ~/.mlbooster/catalog/overrides.yaml
 skills/              # Claude Code plugin skills (sector-analysis, data-quality-audit, data-prep, feature-engineering,
                      # evds-series-discovery, market-share); _shared/ = stdlib-only report library
@@ -259,20 +263,40 @@ URL and the day it was checked; `from`/`to` limit it, a missing `from` is applie
 so. Before its date a member stays a separate player. A membership nobody could open is left out.
 
 ## Published share evidence
-The search runs only in the plugin agent `agents/share-research.md` (WebSearch, WebFetch and the evidence MCP tools; no
-shell, no local files). The package holds the rules (`evidence_sources.yaml`, `domain/services/evidence.py`), the records
+The search follows one guide (`assistant_data/research.md`), run by the plugin agent `agents/share-research.md`, by a
+runner (below) or inside any MCP client (`evidence_policy(include_guide=true)`, MCP prompt `share_research`). The package holds the rules (`evidence_sources.yaml`, `domain/services/evidence.py`), the records
 (`data_dir/evidence/share_evidence.duckdb`, one connection per call because CLI, MCP and panel are separate processes) and
-the presentation; it has no LLM and no search API. CLI and panel start the agent only through the user's Claude Code (see Web search). The tier comes from the domain,
+the presentation; it has no LLM and no search API. CLI and panel start it only through the user's own assistant (see Web search). The tier comes from the domain,
 never from the caller; unlisted domains are refused. A record is a compiled claim, not a computed share: it never enters
 the observation store, panels or features (tests/test_architecture.py), figures are never averaged and contradictions are
 shown as published. Rejected claims keep only their id and reason. `read_evidence_pdf` reads one PDF on an allowed domain
 and stores nothing. kap.org.tr: one disclosure link, no quote, never read by the tool.
 
 ## Web search
-`ResearchRunner` runs the share-research agent through the user's installed `claude` CLI (`claude -p`), on the user's login:
-no API key, no SDK, not an MCP tool, never automatic (panel button "Web'de kaynak ara", `mlbooster brand --web-search`).
-`infrastructure/claude_runner.py` holds the flags, the environment filter and the first-event check; `ALLOWED_TOOLS` must
-equal the agent's `tools:` (tests/test_drift.py). A child that starts with an API key or an extra tool is stopped.
+`ResearchRunner` runs the share-research guide through the user's own assistant CLI, on the user's login: no API key, no
+SDK, not an MCP tool, never automatic (panel button "Web'de kaynak ara", `mlbooster brand --web-search --ai <id>`).
+`research_runner.SupervisedRunner` holds every shared rule (environment filter, scratch dir, lock, timeout, cancel,
+cleanup); a runner only adds the readiness check, the command and the event reading. Adding an assistant = one subclass +
+one entry in `bootstrap.py`. **A runner is added only if its tool surface can be enforced and checked** (Claude: init
+event; Codex: pre-run capture of the offered tools) and was verified against the real CLI. Claude: `ALLOWED_TOOLS` must
+equal the agent's `tools:` (tests/test_drift.py). Codex (verified with 0.172.0, scripted local model, no live login):
+feature flags are overridden by the model catalog, hence `HARDENED_MODEL`; `--sandbox` must not be passed (it replaces the
+permission profile); local stdio MCP needs the local environment, so `CODEX_EXEC_SERVER_URL=none` cannot be used.
+Antigravity: researched, no runner yet. `agy -p` has no per-run tool restriction; a workspace PreToolUse hook could deny
+tools, but its behaviour on hook failure and the MCP tool names are undocumented and need a logged-in install to verify.
+
+## MCP coverage
+Every source in the catalog must be usable through MCP: listed and described (`SourceGuide`, offline, names of missing
+credential variables only, never values), searchable (`find_series`), fetchable (`fetch_series`, source inferred from the
+codes) and readable with its entity columns (`read_series`, not for sources with `storage.observations: false`). Prompts
+and resources live in `interfaces/mcp_library.py`. tests/interfaces/test_mcp_sources.py checks this for every source and
+sector, so a new source needs no extra MCP code.
+
+## Client independence
+The MCP server, the skills and the guide must not depend on one vendor. Skills keep `${CLAUDE_SKILL_DIR}` and
+`allowed-tools` in the source (Claude Code plugin); `mlbooster skills install` resolves and strips them for other clients,
+so use no other Claude-only syntax in SKILL.md. The wheel ships `skills/` as `mlbooster/skills_data`. Client paths and keys
+live in `client_integration.py`; check them against vendor docs when they change.
 
 ## Acceptance criteria (MVP)
 - 10 adapters (EVDS3 ✓, TÜİK ✓, BDDK ✓, TBB ✓, EPİAŞ ✓ code / healthcheck needs the user's account, EPDK ✓, BTK ✓, TSB ✓,
@@ -298,15 +322,18 @@ The repository uses a two-sided language split.
 status `ready | pending_discovery | no_provider`, feature families `base`, `lag`, `rolling_mean`, `sector_recipe`),
 dict/JSON keys, developer-facing log messages, YAML comments, and developer documents (CLAUDE.md, SECURITY.md).
 
-**User-facing text → fluent, objective, professional Turkish.** Reports, error messages shown to users
-(`DomainError` and provider errors), CLI help and output, MCP server instructions and tool descriptions, skill
-documents (SKILL.md, references, evals), catalog text shown to users, and README.md.
-- Write the way a Turkish data scientist writes: short, natural sentences, no translationese, no slang, metaphors,
-  exclamations or casual phrasing.
-- Technical terms always stay in English and are never Turkified; Turkish suffixes are attached with an apostrophe:
-  "feature'lar", "outlier'ları". Examples: not "bayat seri" but "stale seri"; not "aykırı değer
-  tespiti" but "outlier tespiti"; not "sızıntı" but "leakage"; not "nokta-zamanlı" but "point-in-time".
-- Plain domain words stay Turkish: pazar payı, oyuncu, sektör, enflasyon, kur, faiz, dönem, rapor, varsayım.
+**User-facing text → fluent, natural Turkish.** Reports, error messages shown to users (`DomainError` and provider
+errors), the web panel, CLI help and output, MCP server instructions and tool descriptions, skill documents (SKILL.md,
+references, evals), catalog text shown to users, and README.md.
+- Follow `skills/_shared/references/yazim-rehberi.md`: sentence structure, suffixes, UI wording, terms, content quality
+  and writing for search engines. Read it before writing user-facing text.
+- Never attach a Turkish suffix to a runtime value (`{brand}'nın`); build the sentence so that a fixed noun carries it.
+- A term with an established Turkish form is written in Turkish (şirket, güncellenmeyen seri, eksik veri, yapısal
+  kırılma, durağanlık, sütun, yapay zekâ aracı, API anahtarı); established technical jargon stays English (feature,
+  outlier, point-in-time, look-ahead bias, leakage, shift-share, proxy), with apostrophe suffixes ("feature'lar").
+  tests/test_drift.py rejects the replaced forms.
+- Entities of market share sources are "şirket" in user text ("marka" where the source lists brands), never "oyuncu".
+  Code identifiers and input column aliases are unaffected.
 - Code-level enum values are shown to users through Turkish labels (e.g. `STATUS_LABELS` in
   `interfaces/presenters.py`).
 

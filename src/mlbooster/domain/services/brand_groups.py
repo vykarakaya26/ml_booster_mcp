@@ -52,7 +52,7 @@ def summary(group: BrandGroup, players: list[dict], labels: dict[str, str], shar
     rows.sort(key=lambda r: (not r["included"], -(r["share"] or 0), r["name"]))
     total = sum(r["share"] or 0 for r in rows if r["included"])
     undated = [m.name for m in group.members if m.start is None]
-    notes = [f"Kaynak grubu ayrı bir oyuncu olarak yayımlamaz; grup payı {SUM_LABEL}dır. Sıra, HHI ve rakipler marka düzeyindeki öteki oyuncularla bu görünüme göre hesaplandı."]
+    notes = ["Kaynak bu grubu ayrıca yayımlamaz; grup payı, üye markaların toplamıdır. Sıra, HHI ve rakipler, grup tek bir şirket sayılarak diğer markalarla birlikte hesaplandı."]
     if undated:
         notes.append(f"Başlangıç tarihi doğrulanamadı, incelenen dönemin tamamında gruba dahil sayıldı: {', '.join(undated)}.")
     joined: dict[date, list[str]] = {}

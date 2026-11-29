@@ -88,7 +88,7 @@ def parse_remote(remote: str) -> tuple[str, str]:
     """(report, column) of a catalog `remote` field."""
     m = _REMOTE.fullmatch(remote)
     if m is None or m["column"] not in COLUMNS[m["report"]]:
-        raise InvalidInput(f"EPDK remote alanı 'petrol/<KOLON>' ya da 'lpg/<KOLON>' biçiminde olmalıdır: {remote!r}")
+        raise InvalidInput(f"EPDK remote alanı 'petrol/<SÜTUN>' ya da 'lpg/<SÜTUN>' biçiminde olmalıdır: {remote!r}")
     return m["report"], m["column"]
 
 
@@ -116,10 +116,10 @@ def validate(table: MonthTable, columns: set[str], label: str) -> None:
     for column in sorted(columns):
         total = table.totals.get(column)
         if total is None:
-            raise UnexpectedResponse(f"EPDK {label}: '{column}' kolonu için toplam yok")
+            raise UnexpectedResponse(f"EPDK {label}: '{column}' sütunu için toplam yok")
         pairs = table.shares.get(column, [])
         if pairs and abs(sum(s for _, s in pairs) - 100) > SHARE_TOLERANCE:
-            raise UnexpectedResponse(f"EPDK {label}: '{column}' kolonunda yayımlanan payların toplamı %{sum(s for _, s in pairs):.2f}")
+            raise UnexpectedResponse(f"EPDK {label}: '{column}' sütununda yayımlanan payların toplamı %{sum(s for _, s in pairs):.2f}")
         parts = sum(values.get(column, 0.0) for _, values in table.entities.values())
         if total <= 0:
             if abs(parts) > 1e-6:
@@ -132,7 +132,7 @@ def validate(table: MonthTable, columns: set[str], label: str) -> None:
             table.totals[column] = parts
             continue
         raise UnexpectedResponse(
-            f"EPDK {label}: '{column}' kolonunda şirketlerin payları toplamı %{parts / total * 100:.2f} (100±0,5 bekleniyor)"
+            f"EPDK {label}: '{column}' sütununda şirketlerin payları toplamı %{parts / total * 100:.2f} (100±0,5 bekleniyor)"
         )
 
 

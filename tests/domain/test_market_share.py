@@ -82,10 +82,10 @@ def test_share_measure_accepts_fractions_and_rejects_over_100():
 @pytest.mark.parametrize(
     ("frame", "match"),
     [
-        (pd.DataFrame({"entity": ["A"], "date": ["2025-01"]}), "eksik kolon"),
+        (pd.DataFrame({"entity": ["A"], "date": ["2025-01"]}), "eksik sütun"),
         (pd.DataFrame({"entity": ["A", "A", "B"], "date": ["2025-01"] * 3, "value": [1, 2, 3]}), "birden fazla satır"),
         (pd.DataFrame({"entity": ["A", "B"], "date": ["2025-01"] * 2, "value": [1, -2]}), "Negatif değer"),
-        (pd.DataFrame({"entity": ["A", "A"], "date": ["2025-01", "2025-02"], "value": [1, 2]}), "en az iki oyuncu"),
+        (pd.DataFrame({"entity": ["A", "A"], "date": ["2025-01", "2025-02"], "value": [1, 2]}), "en az iki şirket"),
         (pd.DataFrame({"entity": ["A" * 81, "B"], "date": ["2025-01"] * 2, "value": [1, 2]}), "en fazla 80"),
     ],
 )
@@ -97,7 +97,7 @@ def test_input_validation(frame, match):
 def test_turkish_column_aliases_and_unknown_focus():
     df = pd.DataFrame({"Şirket": ["A", "B"], "Dönem": ["2025-Q1"] * 2, "Değer": [3, 1]})
     assert analyze(df, ShareConfig(kind="stock"))["meta"]["periods_per_year"] == 1
-    with pytest.raises(InvalidInput, match="Odak oyuncu"):
+    with pytest.raises(InvalidInput, match="İncelenen şirket"):
         analyze(df, ShareConfig(focus="Z", kind="stock"))
 
 

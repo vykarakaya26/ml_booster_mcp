@@ -1,6 +1,6 @@
 ---
 name: sector-analysis
-description: Türkiye'de bir sektör (bankacılık, sigorta, telekom, otomotiv, akaryakıt…) için uçtan uca veri ve feature analizi yapar. Ücretsiz veri kaynaklarının haritasını çıkarır, TCMB EVDS'den point-in-time aylık feature paneli üretir, veri kalitesini denetler ve yorumlu, paylaşılabilir bir HTML rapor teslim eder. Kullanıcı bir sektör için "analiz", "rapor", "hangi veriler var", "ML için feature hazırla", "makro görünüm", "sektörün veri haritası" gibi bir şey istediğinde ya da Türkiye makro verisini (kur, enflasyon, faiz, kredi, güven endeksi) bir sektörle ilişkilendirmek istediğinde, skill adını anmasa bile bunu kullan. Tek bir adım istendiğinde kullanma: yalnızca veri kalitesi için data-quality-audit, oyuncu düzeyinde pay için market-share, tek bir seri kodu için evds-series-discovery. Forecast ve model karşılaştırması kapsam dışıdır; akış veri haritası, feature paneli ve kalite denetiminde biter. Also use for "Turkey sector macro data analysis / EVDS feature report".
+description: Türkiye'de bir sektör (bankacılık, sigorta, telekom, otomotiv, akaryakıt…) için uçtan uca veri ve feature analizi yapar. Veri kaynaklarının haritasını çıkarır, TCMB EVDS'den point-in-time aylık feature paneli üretir, veri kalitesini denetler ve yorumlu, paylaşılabilir bir HTML rapor teslim eder. Kullanıcı bir sektör için "analiz", "rapor", "hangi veriler var", "ML için feature hazırla", "makro görünüm", "sektörün veri haritası" gibi bir şey istediğinde ya da Türkiye makro verisini (kur, enflasyon, faiz, kredi, güven endeksi) bir sektörle ilişkilendirmek istediğinde, skill adını anmasa bile bunu kullan. Tek bir adım istendiğinde kullanma: yalnızca veri kalitesi için data-quality-audit, şirket bazında pay için market-share, tek bir seri kodu için evds-series-discovery. Forecast ve model karşılaştırması kapsam dışıdır; akış veri haritası, feature paneli ve kalite denetiminde biter. Also use for "Turkey sector macro data analysis / EVDS feature report".
 allowed-tools:
   - Bash(${CLAUDE_SKILL_DIR}/../_shared/bin/mlb *)
   - Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/render_sector_report.py *)
@@ -28,11 +28,11 @@ kullanır; kaynağı olmayan ya da tahmine dayanan tek bir rakam bile raporun g�
 MLB="${CLAUDE_SKILL_DIR}/../_shared/bin/mlb"
 "$MLB" health --source evds3
 ```
-- `skipped … EVDS_API_KEY tanımlı değil` sonucunu görürsen dur. Kullanıcıdan API key'i `~/.mlbooster/.env`
+- `skipped … EVDS_API_KEY tanımlı değil` sonucunu görürsen dur. Kullanıcıdan API anahtarını `~/.mlbooster/.env`
   dosyasına `EVDS_API_KEY=...` satırıyla eklemesini iste. Key, evds3.tcmb.gov.tr → Benim Sayfam → Profilim →
-  "API KEY KOPYALA" yolundan alınır. Key'i sohbete yapıştırmasını isteme, dosyayı okuma ve key'i hiçbir
+  `API KEY KOPYALA` yolundan alınır. Key'i sohbete yapıştırmasını isteme, dosyayı okuma ve key'i hiçbir
   çıktıya yazma.
-- `fail` görürsen hata mesajını kullanıcıya olduğu gibi ilet. Stale seri ya da kod değişikliği gibi bilinen
+- `fail` görürsen hata mesajını kullanıcıya olduğu gibi ilet. Güncellenmeyen seri ya da kod değişikliği gibi bilinen
   sorunlar için `evds-series-discovery` skill'ine yönlendir.
 
 ### 1. Sektörü ve çalışma klasörünü belirle
@@ -76,15 +76,15 @@ seri kodlarını bağla.
 - Başlangıç 2012-01'dir; EVDS serilerinin çoğu bu tarihten itibaren ortak dönemi kapsar. Kullanıcı daha uzun
   geçmiş isterse değiştir.
 - Hedef adayını sektöre göre `references/targets.md` tablosundan seç (1–2 hedef yeterli) ve `panel.csv`
-  kolonlarında olup olmadığını kontrol et.
+  sütunlarında olup olmadığını kontrol et.
 - `build-panel` çıktısındaki "atlandı" satırlarını kaydet; bunlar rapora girer.
 
 ### 4. Yönetici özetini yaz → `$OUT/narrative.md`
 `references/narrative-guide.md` ve `${CLAUDE_SKILL_DIR}/../_shared/references/analysis-playbook.md`
 dosyalarını oku ve oradaki yapıya uy. Önce `audit.json` ve `panel.csv` (son satırlar) dosyalarını oku. Her bulguya ay ve değer koy (ör. "TÜFE yıllık %31,5, 2026-09"). Yatırım tavsiyesi verme.
-Metni akıcı, nesnel ve kurumsal Türkçeyle yaz. Teknik terimleri İngilizce bırak ve eki kesme işaretiyle
-ekle ("feature'lar", "outlier'lar"); terimlere Türkçe karşılık uydurma. Rakamları Türkçe
-biçimde yaz (%31,5; 2,4 puan), yüzde ile yüzde puanı ayır.
+Metni yazım rehberine (`${CLAUDE_SKILL_DIR}/../_shared/references/yazim-rehberi.md`) göre akıcı, nesnel ve kurumsal Türkçeyle yaz.
+Yerleşik Türkçesi olan terimi Türkçe, iş dilinde yerleşmiş terimi İngilizce yaz ve eki kesme işaretiyle bağla
+("feature'lar", "outlier'lar"). Rakamları Türkçe biçimde ver (%31,5; 2,4 puan); yüzde ile yüzde puanı ayır.
 
 ### 5. Raporu üret ve teslim et
 ```bash
@@ -112,7 +112,7 @@ Her ifade dört dayanaktan birine bağlanır ve bu dayanak metinde görünür (a
 - **Veri**: yayımlanmış gözlem; ay ve kaynakla.
 - **Varsayım**: `(A2)` gibi bir kimlikle. Onaylanmamış ya da güncelliğini yitirmiş bir varsayıma dayanan
   sonuç koşullu yazılır.
-- **Model**: istatistiksel hesap (ör. structural break testi, korelasyon); yöntem ve örneklemle.
+- **Model**: istatistiksel hesap (ör. yapısal kırılma testi, korelasyon); yöntem ve örneklemle.
 - **Yorum**: analistin çıkarımı; güven düzeyiyle ("muhtemel, orta güven"). Nedensellik iddia edilmez.
 Bulguyu zayıflatan kanıtı da yaz: dönem seçimi, kısa rejim örneklemi, baz etkisi, nominal yanılsama.
 Belirsizliği gizlemek okuru yanıltır; doğru ölçüde vermek kararı güçlendirir.
@@ -121,5 +121,5 @@ Belirsizliği gizlemek okuru yanıltır; doğru ölçüde vermek kararı güçle
 Bu skill zincirin başlangıcıdır (`${CLAUDE_SKILL_DIR}/../_shared/references/workflow.md`). Kullanıcı model
 kurmak istiyorsa rapordan sonra şu sırayı öner ve aynı çalışma klasörüyle devam et: `data-quality-audit`
 (veri sorunları) → `data-prep` (dağılıma göre hazırlık) → `feature-engineering` (sektöre özgü feature'lar ve
-seçim). Zincir ML'e hazır feature'larda biter; forecast ve model karşılaştırması kapsam dışıdır. Oyuncu
+seçim). Zincir ML'e hazır feature'larda biter; forecast ve model karşılaştırması kapsam dışıdır. Şirket
 düzeyinde bir soru varsa `market-share` skill'ini aynı sektörle çalıştır.

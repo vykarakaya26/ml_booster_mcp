@@ -71,10 +71,10 @@ def parse_remote(remote: str) -> tuple[str, str | None, tuple[str, ...]]:
     """(report slug, merchant group or None, columns to sum) of a catalog `remote` field."""
     m = _REMOTE.fullmatch(remote)
     if m is None:
-        raise InvalidInput(f"BKM remote alanı '<rapor>[,<grup>]/<KOLON>[+<KOLON>...]' biçiminde olmalıdır: {remote!r}")
+        raise InvalidInput(f"BKM remote alanı '<rapor>[,<grup>]/<SÜTUN>[+<SÜTUN>...]' biçiminde olmalıdır: {remote!r}")
     columns = tuple(m["columns"].split("+"))
     if len(set(columns)) != len(columns):
-        raise InvalidInput(f"BKM remote alanında tekrarlanan kolon var: {remote!r}")
+        raise InvalidInput(f"BKM remote alanında tekrarlanan sütun var: {remote!r}")
     return m["page"], m["group"], columns
 
 
@@ -185,7 +185,7 @@ def parse_report(html: str) -> dict[str, dict[date, float]]:
             if month is None:  # quarter and year totals, empty separator rows
                 continue
             if len(line) != width:
-                raise UnexpectedResponse(f"BKM raporunda {year}/{month} satırının kolon sayısı başlıkla uyuşmuyor")
+                raise UnexpectedResponse(f"BKM raporunda {year}/{month} satırının sütun sayısı başlıkla uyuşmuyor")
             for key, text in zip(keys[1:], line[1:], strict=True):
                 if text in ("", "-"):
                     continue
@@ -261,7 +261,7 @@ class BkmProvider:
                 report = parsed[(page, group)]
                 missing = [c for c in columns if c not in report]
                 if missing:
-                    raise UnexpectedResponse(f"{seed.code}: BKM raporunda '{missing[0]}' kolonu bulunamadı ({page})")
+                    raise UnexpectedResponse(f"{seed.code}: BKM raporunda '{missing[0]}' sütunu bulunamadı ({page})")
                 common = set.intersection(*(set(report[c]) for c in columns))  # a sum needs every part
                 rows += [
                     (seed.code, d, sum(report[c][d] for c in columns))

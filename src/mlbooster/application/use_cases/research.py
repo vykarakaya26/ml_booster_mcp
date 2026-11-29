@@ -1,6 +1,6 @@
 """Web search for published share figures, started from the panel or the CLI. The search itself is the share-research
-agent; a `ResearchRunner` runs it on the user's own Claude Code. It never starts by itself, and what it finds reaches the
-reports only as stored evidence, apart from computed shares."""
+agent; a `ResearchRunner` runs it on the user's own AI assistant (Claude Code, Codex). It never starts by itself, and what
+it finds reaches the reports only as stored evidence, apart from computed shares."""
 
 from __future__ import annotations
 
@@ -12,13 +12,13 @@ from uuid import uuid4
 
 from mlbooster.application.dto import ResearchEvent, ResearchOutcome
 from mlbooster.application.errors import ResearchUnavailable
-from mlbooster.application.ports import CatalogRepository, EvidenceStore, ResearchRunner
+from mlbooster.application.ports import CatalogRepository, EvidenceStore, ResearchRunner, ResearchRunners
 from mlbooster.domain.errors import InvalidInput
 from mlbooster.domain.services import evidence as rules
 from mlbooster.domain.validation import brand_query, slug
 
 RUNNING = ("starting", "searching")
-STATUS_LABELS = {"idle": "Arama başlatılmadı", "starting": "Claude Code başlatılıyor", "searching": "Kaynaklar taranıyor", "finished": "Tamamlandı",
+STATUS_LABELS = {"idle": "Arama başlatılmadı", "starting": "Araç başlatılıyor", "searching": "Kaynaklar taranıyor", "finished": "Tamamlandı",
                  "failed": "Tamamlanamadı", "cancelled": "Durduruldu"}  # fmt: skip
 
 
@@ -35,6 +35,8 @@ class ResearchJob:
     report: str | None = None  # the agent's closing report: text derived from web pages, shown as data
     started_at: str | None = None
     finished_at: str | None = None
+    assistant: str | None = None  # id of the assistant that runs the search
+    assistant_label: str | None = None
 
 
 def _now() -> str:
@@ -44,9 +46,9 @@ def _now() -> str:
 class WebResearch:
     """One job at a time. `start` runs it in the background for the panel, `run` waits for it for the CLI."""
 
-    def __init__(self, catalog: CatalogRepository, runner: ResearchRunner, store: EvidenceStore):
+    def __init__(self, catalog: CatalogRepository, runners: ResearchRunners, store: EvidenceStore):
         self._catalog = catalog
-        self._runner = runner
+        self._runners = runners
         self._store = store
         self._lock = threading.Lock()
         self._job: ResearchJob | None = None
@@ -58,14 +60,17 @@ class WebResearch:
             return {"status": "idle", "label": STATUS_LABELS["idle"], "running": False}
         return asdict(job) | {"label": STATUS_LABELS[job.status], "running": job.status in RUNNING}
 
-    def start(self, brand: str, sector: str | None = None) -> dict:
-        name, sector_id = self._begin(brand, sector)
-        threading.Thread(target=self._work, args=(name, sector_id, None), daemon=True).start()
+    def assistants(self) -> list[dict]:
+        return self._runners.options()
+
+    def start(self, brand: str, sector: str | None = None, assistant: str | None = None) -> dict:
+        runner, name, sector_id = self._begin(brand, sector, assistant)
+        threading.Thread(target=self._work, args=(runner, name, sector_id, None), daemon=True).start()
         return self.status()
 
-    def run(self, brand: str, sector: str | None = None, on_update: Callable[[dict], None] | None = None) -> dict:
-        name, sector_id = self._begin(brand, sector)
-        self._work(name, sector_id, on_update)
+    def run(self, brand: str, sector: str | None = None, on_update: Callable[[dict], None] | None = None, assistant: str | None = None) -> dict:
+        runner, name, sector_id = self._begin(brand, sector, assistant)
+        self._work(runner, name, sector_id, on_update)
         return self.status()
 
     def cancel(self) -> dict:
@@ -74,21 +79,23 @@ class WebResearch:
         self._cancel.set()
         return self.status()
 
-    def _begin(self, brand: str, sector: str | None) -> tuple[str, str | None]:
+    def _begin(self, brand: str, sector: str | None, assistant: str | None) -> tuple[ResearchRunner, str, str | None]:
         catalog = self._catalog.load()
         name = rules.canonical_brand(brand_query(brand), catalog.brands)
         sector_id = slug(sector, "sector") if sector else None
+        chosen = slug(assistant, "assistant") if assistant else None
         with self._lock:
             if self._job is not None and self._job.status in RUNNING:
                 raise InvalidInput(f"{self._job.brand} için bir arama sürüyor; bitmesini bekleyin ya da durdurun.")
-            ready = self._runner.readiness()
+            runner = self._runners.select(chosen)
+            ready = runner.readiness()
             if not ready.ready:
                 raise ResearchUnavailable(f"{ready.reason} {ready.next_step}")
             self._cancel = threading.Event()
-            self._job = ResearchJob(uuid4().hex[:12], name, started_at=_now())
-        return name, sector_id
+            self._job = ResearchJob(uuid4().hex[:12], name, started_at=_now(), assistant=runner.assistant, assistant_label=runner.label)
+        return runner, name, sector_id
 
-    def _work(self, name: str, sector: str | None, on_update: Callable[[dict], None] | None) -> None:
+    def _work(self, runner: ResearchRunner, name: str, sector: str | None, on_update: Callable[[dict], None] | None) -> None:
         keys = [rules.brand_key(name, self._catalog.load().brands)]
         before = {e.id for e in self._store.list(keys)}
 
@@ -98,7 +105,7 @@ class WebResearch:
                 on_update(self.status())
 
         try:
-            outcome = self._runner.run(name, sector, on_event, self._cancel)
+            outcome = runner.run(name, sector, on_event, self._cancel)
         except Exception as exc:  # the job must end, whatever the child did; details stay out of the panel
             outcome = ResearchOutcome("failed", f"Arama beklenmedik biçimde durdu ({type(exc).__name__}).")
         added = len({e.id for e in self._store.list(keys)} - before)

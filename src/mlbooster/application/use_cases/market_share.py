@@ -67,11 +67,11 @@ class SourceShareTable:
                 raise InvalidInput(f"{code}: {period.start} – {period.end} aralığında tamamlanmış ay yok")
         entity = df["entity_id"].fillna("") != ""
         if not entity.any():
-            raise InvalidInput(f"{code} serisi oyuncu ya da grup kırılımı içermiyor; pazar payı için kırılımlı bir seri seçin")
+            raise InvalidInput(f"{code} serisi şirket ya da grup kırılımı içermiyor; pazar payı için kırılımlı bir seri seçin")
         latest = _latest_names(df)
         names = df["entity_id"].map(latest).where(entity).fillna(df["entity_id"])
         if names[entity].str.casefold().isin([a.casefold() for a in TOTAL_ALIASES]).any():
-            raise InvalidInput(f"{code}: oyuncu adı pazar toplamı işaretiyle çakışıyor")
+            raise InvalidInput(f"{code}: şirket adı pazar toplamı işaretiyle çakışıyor")
         values, negative = _without_negatives(df, entity, code)
         table = pd.DataFrame(
             {"entity": names.where(entity, TOTAL_ALIASES[0]), "date": pd.to_datetime(df["date"]).dt.strftime("%Y-%m-%d"),
@@ -170,7 +170,7 @@ def _without_negatives(df: pd.DataFrame, entity: pd.Series, code: str) -> tuple[
     if (ratio > NEGATIVE_TOLERANCE).any():
         worst = ratio.idxmax()
         raise InvalidInput(
-            f"{code}: bazı dönemlerde oyuncuların negatif net tutarları pazar toplamının %0,5'ini aşıyor "
+            f"{code}: bazı dönemlerde şirketlerin negatif net tutarları pazar toplamının %0,5'ini aşıyor "
             f"(ör. {worst:%Y-%m}); bu seriyle pay hesaplanamaz. Kaynağın birikimli ya da stok niteliğindeki serisini seçin."
         )
     return values.where(~negative, 0.0), int(negative.sum())

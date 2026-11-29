@@ -106,7 +106,7 @@ def test_chunked_fetch_deduplicates(evds):
         (httpx.Response(302, headers={"location": "https://evds3.tcmb.gov.tr/"}), UnexpectedResponse, "302"),
         (httpx.Response(200, content=b""), UnexpectedResponse, "boş"),
         (httpx.Response(200, json={"foo": 1}), UnexpectedResponse, "items"),
-        (httpx.Response(200, json={"items": [{"Tarih": "2026-1", "OTHER": "1"}]}), UnexpectedResponse, "kolon"),
+        (httpx.Response(200, json={"items": [{"Tarih": "2026-1", "OTHER": "1"}]}), UnexpectedResponse, "sütun"),
         (httpx.Response(200, content=b"{not json"), UnexpectedResponse, "JSON"),
     ],
 )

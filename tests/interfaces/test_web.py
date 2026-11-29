@@ -190,12 +190,12 @@ def test_sector_map_sends_turkish_labels_for_every_enum(client):
     assert all(f["status"] in labels["status"] for f in m["macro_features"])
 
 
-# Turkified technical terms and old headings the panel must not show (CLAUDE.md language standard).
-BANNED_PANEL_TERMS = ("çıta", "çapa", "kırılma", "durağan", "eğilim", "hizala", "geleceği görmeyen", "sızıntı",
-                      "aykırı", "bayat", "kantil", "ne yapmalı", "sizden gerekenler", "kısaca")
+# Awkward coinages, replaced terms and old headings the panel must not show (writing guide).
+BANNED_PANEL_TERMS = ("çıta", "çapa", "eğilim", "hizala", "geleceği görmeyen", "sızıntı", "aykırı", "bayat", "kantil",
+                      "ne yapmalı", "sizden gerekenler", "kısaca", "oyuncu")
 
 
-def test_panel_text_keeps_technical_terms_in_english():
+def test_panel_text_follows_the_writing_guide():
     for name in ("app.js", "glossary.js", "charts.js", "index.html"):
         text = (WEB_STATIC / name).read_text(encoding="utf-8").lower().replace("İ", "i")
         found = [t for t in BANNED_PANEL_TERMS if t in text]
@@ -290,8 +290,8 @@ def test_market_share_entity_names_are_returned_as_data(client):
     ({"text": "entity,date,value\nA,2024-01,1", "format": "xlsx"}, "csv ya da json"),
     ({"text": "entity,date,value\nA,2024-01,1\nB,2024-01,2", "measure": "adet"}, "measure"),
     ({"text": "entity,date,value\nA,2024-01,1\nB,2024-01,2", "trend_years": 99}, "trend_years"),
-    ({"text": "entity,date,value\nA,2024-01,1\nB,2024-01,2", "focus": "Z"}, "Odak oyuncu tabloda yok"),
-    ({"text": "firma,tutar\nA,1"}, "eksik kolon"),
+    ({"text": "entity,date,value\nA,2024-01,1\nB,2024-01,2", "focus": "Z"}, "ncelenen şirket tabloda yok"),
+    ({"text": "firma,tutar\nA,1"}, "eksik sütun"),
     ({"text": "entity,date,value\nA,dün,1\nB,dün,2"}, "Dönem biçimi"),
     ({"text": "[1, 2]", "format": "json"}, "liste"),
 ])  # fmt: skip
@@ -477,7 +477,7 @@ def research_client(catalog_repo):
     def factory():
         return Container(
             catalog=catalog_repo, providers=BrandFactory(), observations=InMemoryObservationStore(), panels=InMemoryPanelStore(),
-            overrides=catalog_repo, evidence_store=InMemoryEvidenceStore(), research_runner=runner,
+            overrides=catalog_repo, evidence_store=InMemoryEvidenceStore(), research_runners=runner,
         )  # fmt: skip
 
     client = TestClient(create_app(factory, token=TOKEN), base_url=BASE, raise_server_exceptions=False)
@@ -514,6 +514,17 @@ def test_web_search_routes_need_the_token_and_a_valid_name(research_client):
     assert client.post("/api/research/start", json={}, headers=AUTH).status_code == 400
     assert client.post("/api/research/start", json={"query": "x"}, headers=AUTH).status_code == 400
     assert client.runner.calls == []
+
+
+def test_the_panel_lists_assistants_and_starts_the_chosen_one(research_client):
+    client = research_client
+    assert client.get("/api/research/assistants").status_code == 403
+    listed = client.get("/api/research/assistants", headers=AUTH).json()["assistants"]
+    assert listed[0]["id"] == "claude" and listed[0]["ready"]
+    res = client.post("/api/research/start", json={"query": "Migros", "assistant": "codex"}, headers=AUTH)
+    assert res.status_code == 200 and client.runner.selected == "codex" and res.json()["assistant_label"] == "Claude Code"
+    client.release.set()
+    assert client.post("/api/research/start", json={"query": "Migros", "assistant": "../x"}, headers=AUTH).status_code == 400
 
 
 def test_web_search_says_the_next_step_when_claude_is_missing(research_client):

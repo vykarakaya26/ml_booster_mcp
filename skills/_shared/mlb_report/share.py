@@ -100,10 +100,10 @@ def segment_section(seg: dict, focus: str | None, names: dict | None = None) -> 
         body += (
             f"<h3>{H.esc(focus)} pay değişiminin kaynağı ({H.esc(month(ss['from']))} → {H.esc(month(ss['to']))})</h3>"
             f"<p>Toplam pay değişimi <strong>{pp(ss['total_pp'])}</strong>: segment içi pay etkisi {pp(ss['share_effect_pp'])}, "
-            f"segment karması etkisi {pp(ss['mix_effect_pp'])}. Pay etkisi oyuncunun segmentlerde rakiplerine karşı "
-            "konumundaki değişimi, karma etkisi ise oyuncunun güçlü olduğu segmentlerin büyüyüp küçülmesini gösterir.</p>"
+            f"segment dağılımı etkisi {pp(ss['mix_effect_pp'])}. Pay etkisi şirketin segmentlerde rakiplerine karşı "
+            "konumundaki değişimi, segment dağılımı etkisi ise şirketin güçlü olduğu segmentlerin büyüyüp küçülmesini gösterir.</p>"
         )
-        body += H.table(["Segment", "Pay etkisi (puan)", "Karma etkisi (puan)"],
+        body += H.table(["Segment", "Pay etkisi (puan)", "Segment dağılımı etkisi (puan)"],
                         [(H.esc(names.get(r["segment"], r["segment"])), signed(r["share_effect_pp"]), signed(r["mix_effect_pp"])) for r in ss["by_segment"]],
                         numeric=[1, 2], raw=[0])  # fmt: skip
     return body

@@ -1,12 +1,13 @@
 """Published market share evidence: what a search may use, what it found, what the reports show.
 
-The search itself runs outside the package, in the Claude Code plugin (agents/share-research.md); the package holds
+The search itself runs outside the package, in the user's AI assistant (assistant_data/research.md); the package holds
 the rules and the records. A record never reaches the observation store or a feature panel: the only way out as a table
 is `EvidenceTable`, on explicit request and marked is_proxy.
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import date
 
 import pandas as pd
@@ -38,18 +39,20 @@ def _sector_of(catalog: Catalog, brand: str) -> str | None:
 class PlanEvidenceSearch:
     """The queries, sources and limits of one search, and what is already recorded."""
 
-    def __init__(self, catalog: CatalogRepository, store: EvidenceStore):
+    def __init__(self, catalog: CatalogRepository, store: EvidenceStore, guide: Callable[[], str] | None = None):
         self._catalog = catalog
         self._store = store
+        self._guide = guide
 
-    def __call__(self, brand: str, sector: str | None = None) -> dict:
+    def __call__(self, brand: str, sector: str | None = None, include_guide: bool = False) -> dict:
         catalog = self._catalog.load()
         policy = catalog.evidence
         name = rules.canonical_brand(brand_query(brand), catalog.brands)
         sector_id = slug(sector, "sector") if sector else _sector_of(catalog, name)
         today = date.today()
         known = self._store.list([rules.brand_key(name, catalog.brands)])
-        return {
+        guide = {"guide": self._guide()} if include_guide and self._guide else {}
+        return guide | {
             "brand": name, "sector": sector_id,
             "queries": rules.search_queries(policy, name, sector_id, today.year - 1),
             "tiers": rules.allowed_sources(policy, name, catalog.brands),

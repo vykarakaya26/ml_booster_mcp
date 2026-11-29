@@ -21,7 +21,7 @@ from mlb_report.data import read_json, read_panel_csv
 from mlb_report.svg import Flag, LineChart, Marker, Series, line_chart
 
 DESCRIPTION = "mlbooster audit --json çıktısı ve panel CSV'sinden HTML veri kalitesi raporu üretir."
-STATIONARITY = {"stationary": "stationary", "unit_root": "unit root", "break_suspected": "structural break şüphesi", "inconclusive": "belirsiz"}
+STATIONARITY = {"stationary": "stationary", "unit_root": "unit root", "break_suspected": "yapısal kırılma şüphesi", "inconclusive": "belirsiz"}
 
 
 def build(audit: dict, dates: list[date], columns: dict, sector: str, notes: str | None = None, assumptions: dict | None = None) -> str:
@@ -68,9 +68,9 @@ def build(audit: dict, dates: list[date], columns: dict, sector: str, notes: str
                     flags.append(Flag(d, v, f"Outlier: {d_iso[:7]} = {H.sig(v, 4)}"))
         charts.append(line_chart(LineChart(dates, [Series(name, values)], name, markers, flags)))
     legend = (
-        '<p class="muted">Dikey çizgi: tespit edilen ortalama kayması (structural break) · '
+        '<p class="muted">Dikey çizgi: tespit edilen ortalama kayması (yapısal kırılma) · '
         '<span class="badge serious"><span aria-hidden="true">▲</span> nokta</span>: robust z-score ile tespit edilen outlier. '
-        "Değerler, imleç grafiğin üzerine getirildiğinde görüntülenir.</p>"
+        "Değerleri görmek için imleci grafiğin üzerine getirin.</p>"
     )
     sections.append(H.section("Seriler", legend + f'<div class="grid-2">{"".join(charts)}</div>', "series"))
 
@@ -84,12 +84,12 @@ def build(audit: dict, dates: list[date], columns: dict, sector: str, notes: str
         ]  # fmt: skip
         recs = [(d["feature"], r) for d in diag for r in d["recommendations"]]
         body = (
-            '<p class="muted">ADF (H0: unit root, %5 kritik değer −2,86) ve KPSS (H0: stationary, %5 kritik değer 0,463) birlikte okunur. '
+            '<p class="muted">ADF (H0: birim kök, %5 kritik değer −2,86) ve KPSS (H0: durağan, %5 kritik değer 0,463) birlikte okunur. '
             "Volatilite oranı: son 36 aydaki değişimlerin std'si / tüm dönemdeki std. ACF12: lag 12'deki otokorelasyon (mevsimsellik).</p>"
-            + H.table(["Feature", "n", "Stationarity", "ADF t", "KPSS", "Skewness", "Excess kurtosis", "Volatilite oranı", "ACF12"], drows, numeric=[1, 3, 4, 5, 6, 7, 8])
+            + H.table(["Feature", "n", "Durağanlık", "ADF t", "KPSS", "Çarpıklık", "Fazla basıklık", "Volatilite oranı", "ACF12"], drows, numeric=[1, 3, 4, 5, 6, 7, 8])
             + ("<h3>Ön işleme önerileri</h3>" + H.table(["Feature", "Öneri"], recs) if recs else "")
         )
-        sections.append(H.section("Dağılım ve stationarity", body, "distribution"))
+        sections.append(H.section("Dağılım ve durağanlık", body, "distribution"))
 
     srows = [
         (
@@ -102,7 +102,7 @@ def build(audit: dict, dates: list[date], columns: dict, sector: str, notes: str
     sections.append(
         H.section(
             "Seri özeti",
-            H.table(["Feature", "İlk", "Son", "Gözlem", "Eksik", "Son gözlemden beri (ay)", "Outlier", "Structural break"], srows, numeric=[3, 4, 5, 6, 7]),
+            H.table(["Feature", "İlk", "Son", "Gözlem", "Eksik", "Son gözlemden beri (ay)", "Outlier", "Yapısal kırılma"], srows, numeric=[3, 4, 5, 6, 7]),
             "series-summary",
         )
     )
@@ -121,7 +121,7 @@ def build(audit: dict, dates: list[date], columns: dict, sector: str, notes: str
         f"Veri kalitesi denetimi — {sector}",
         f"Denetim tarihi {audit['as_of']} · point-in-time aylık panel",
         sections,
-        "Kaynak: TCMB EVDS ve katalogdaki diğer kurumlar. Structural break'ler Türkiye'deki bilinen şok tarihleriyle eşleştirilir; bu eşleştirme nedensellik iddiası taşımaz.",
+        "Kaynak: TCMB EVDS ve katalogdaki diğer kurumlar. Yapısal kırılmalar Türkiye'deki bilinen şok tarihleriyle eşleştirilir; bu eşleştirme nedensellik iddiası taşımaz.",
         nav=[("summary", "Özet")] + ([("assumptions", "Varsayımlar")] if assumptions else []) + ([("recommendations", "Öneriler")] if notes else [])
         + [("findings", "Bulgular"), ("distribution", "Dağılım"), ("series", "Seriler"), ("series-summary", "Seri özeti")],
     )

@@ -62,7 +62,7 @@ def parse_remote(remote: str) -> tuple[int, tuple[int, ...], str]:
     """(group, item keys newest first, value field) of a catalog `remote` field."""
     m = _REMOTE.fullmatch(remote)
     if m is None:
-        raise InvalidInput(f"TBB remote alanı '<grup>/<kalem>[+<eski kalem>...][.<kolon>]' biçiminde olmalıdır: {remote!r}")
+        raise InvalidInput(f"TBB remote alanı '<grup>/<kalem>[+<eski kalem>...][.<sütun>]' biçiminde olmalıdır: {remote!r}")
     if int(m["group"]) != SYSTEM_GROUP:
         raise InvalidInput(f"TBB remote alanında yalnızca {SYSTEM_GROUP} numaralı sistem grubu desteklenir: {remote!r}")
     keys = tuple(int(k) for k in m["keys"].split("+"))

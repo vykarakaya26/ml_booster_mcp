@@ -1,6 +1,6 @@
 ---
 name: data-prep
-description: Türkiye makro/sektör panelini modellemeye hazırlar. Her değişkenin dağılımını (ortalama, standart sapma, medyan, MAD, IQR, skewness, excess kurtosis, outlier oranı, stationarity) eğitim penceresinde ölçer; buna göre merkez/ölçek seçimini, imputation'ı, outlier winsorize etmeyi ya da işaretlemeyi, log/Yeo–Johnson dönüşümünü, fark almayı ve standard/robust scaling'i leakage olmadan uygular ve gerekçeli bir HTML rapor üretir. Kullanıcı "veri ön işleme", "data prep", "normalize et", "ölçekle", "outlier'ları temizle", "eksikleri doldur", "dağılım çarpık", "medyan mı ortalama mı", "modele hazırla" dediğinde ya da bir panelle model kurmadan önce kullan. Veri kalitesi teşhisi için kullanma (data-quality-audit); yeni feature üretimi için kullanma (feature-engineering). Forecast ve model karşılaştırması kapsam dışıdır. Also: "distribution-aware preprocessing for Turkish macro panel", "scaling, imputation, outlier handling".
+description: Türkiye makro/sektör panelini modellemeye hazırlar. Her değişkenin dağılımını (ortalama, standart sapma, medyan, MAD, IQR, çarpıklık, fazla basıklık, outlier oranı, durağanlık) eğitim penceresinde ölçer; buna göre merkez/ölçek seçimini, eksik veri doldurmayı, outlier winsorize etmeyi ya da işaretlemeyi, log/Yeo–Johnson dönüşümünü, fark almayı ve standard/robust scaling'i leakage olmadan uygular ve gerekçeli bir HTML rapor üretir. Kullanıcı "veri ön işleme", "data prep", "normalize et", "ölçekle", "outlier'ları temizle", "eksikleri doldur", "dağılım çarpık", "medyan mı ortalama mı", "modele hazırla" dediğinde ya da bir panelle model kurmadan önce kullan. Veri kalitesi teşhisi için kullanma (data-quality-audit); yeni feature üretimi için kullanma (feature-engineering). Forecast ve model karşılaştırması kapsam dışıdır. Also: "distribution-aware preprocessing for Turkish macro panel", "scaling, eksik veri doldurma, outlier handling".
 allowed-tools:
   - Bash(${CLAUDE_SKILL_DIR}/../_shared/bin/mlb *)
   - Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/render_prep_report.py *)
@@ -21,10 +21,10 @@ kaynaklar): `${CLAUDE_SKILL_DIR}/../_shared/references/literature.md`. Bütünse
 
 ## Dil
 Kullanıcıya görünen bütün metinleri (`prep-notes.md`, `assumptions.json` açıklamaları, sohbetteki özet) projenin
-dil standardına göre yaz (`market-share` skill'indeki `report-guide.md` dosyası): akıcı, nesnel ve kurumsal Türkçe.
-Teknik terimler İngilizce kalır ve Türkçeleştirilmez (outlier, winsorize, imputation, scaling, robust z-score,
-Yeo–Johnson, leakage, look-ahead); ek gerekiyorsa kesme işaretiyle bağlanır ("outlier'lar", "scaling'den önce").
-Sayılar Türkçe biçimde yazılır ("skewness +2,53; outlier oranı %14").
+yazım rehberine göre yaz (`${CLAUDE_SKILL_DIR}/../_shared/references/yazim-rehberi.md`): akıcı, nesnel ve kurumsal Türkçe.
+Yerleşik Türkçesi olan terimi Türkçe (eksik veri doldurma, yapısal kırılma, durağanlık), iş dilinde yerleşmiş terimi
+İngilizce yaz (outlier, winsorize, scaling, robust z-score, Yeo–Johnson, leakage); İngilizce sözcüğe eki kesme işaretiyle
+bağla ("outlier'lar", "scaling'den önce"). Sayıları Türkçe biçimde ver ("çarpıklık +2,53; outlier oranı %14").
 
 ## Akış
 
@@ -36,7 +36,7 @@ SECTOR=<sektör>; OUT="mlbooster-reports/${SECTOR}-$(date +%Y%m%d)"; mkdir -p "$
 Kullanıcıya en fazla üç kısa soru sor (yanıt gelmezse varsayılanı kullan ve `confirmed: false` olarak kaydet):
 - **Model ailesi**: doğrusal/regularized (varsayılan), ağaç tabanlı ya da yapay sinir ağı. Ağaç
   modellerinde scaling ve power transform gereksizdir; skill bunları atlar.
-- **Hedef değişken**: dağılımı değiştirilmeyecek kolon.
+- **Hedef değişken**: dağılımı değiştirilmeyecek sütun.
 - **Eğitim penceresi sonu**: feature seçimiyle aynı tarih olmalıdır (ör. son 36 ay test için
   ayrılıyorsa bundan önceki ay). Verilmezse örneklemin ilk %80'i kullanılır ve bu raporda belirtilir.
 
@@ -53,8 +53,8 @@ Kullanıcıya en fazla üç kısa soru sor (yanıt gelmezse varsayılanı kullan
 
 ### 3. Sonuçları değerlendir → `$OUT/prep-notes.md`
 `prep.json` dosyasını oku ve şu soruları yanıtla:
-- Hangi değişkenlerde robust merkez/ölçek seçildi ve neden (skewness, excess kurtosis, outlier oranı)?
-- Dönüşümden sonra skewness ve excess kurtosis ne kadar azaldı? |skewness| > 1 olmaya devam eden bir değişken varsa
+- Hangi değişkenlerde robust merkez/ölçek seçildi ve neden (çarpıklık, fazla basıklık, outlier oranı)?
+- Dönüşümden sonra çarpıklık ve fazla basıklık ne kadar azaldı? |çarpıklık| > 1 olmaya devam eden bir değişken varsa
   (ör. politika faizi farkı gibi basamaklı seriler) bunu açıkça yaz; bu, dönüşümle giderilemeyen yapısal bir
   özelliktir.
 - Outlier göstergeleri hangi dönemlerde yoğunlaşıyor? Bilinen şoklarla (2018-08, 2020-03/04, 2021-12, 2023-02,
@@ -75,6 +75,6 @@ Kullanıcıya rapor yolunu ver, `prepared.csv` dosyasının modele hazır olduğ
 ## Kalite ölçütleri
 - Raporda eğitim penceresi sonu ve model ailesi açıkça yazılıdır.
 - Hedef değişken dönüştürülmemiştir; yalnızca eksik değerleri ileri taşınmıştır.
-- Robust seçimin gerekçesi sayıyla verilir (ör. "skewness +2,53; outlier oranı %14").
+- Robust seçimin gerekçesi sayıyla verilir (ör. "çarpıklık +2,53; outlier oranı %14").
 - Outlier'lar "silindi" diye değil, "winsorize edildi ve işaretlendi" ya da "işaretlendi" diye anlatılır.
 - Ön işleme tek başına model performansını kanıtlamaz; model kurmak ve performans ölçmek bu ürünün kapsamı dışındadır.

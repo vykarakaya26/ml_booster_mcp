@@ -1,6 +1,6 @@
 # Sektöre göre önerilen hedefler
 
-Hedef, `panel.csv` kolonlarından biri olmalıdır. Panelde yoksa tablodaki bir sonraki adaya geç.
+Hedef, `panel.csv` sütunlarından biri olmalıdır. Panelde yoksa tablodaki bir sonraki adaya geç.
 Horizon, ilgili ML kullanımının karar sıklığına göre seçilir ve `feature-engineering` taramasında kullanılır.
 
 | Sektör | Birincil hedef (horizon) | İkincil hedef (horizon) | Neden |
@@ -12,7 +12,7 @@ Horizon, ilgili ML kullanımının karar sıklığına göre seçilir ve `featur
 | akaryakit | `usdtry_logdiff` (1) | `tufe_yoy` (3) | Ürün fiyatı kur geçişkenliğiyle belirlenir |
 
 Notlar:
-- Aylık ortalama hedeflerde (aofm, haftalık faizler) aynı serinin `_son` kolonu ay sonu değerini taşır. Bu kolon
+- Aylık ortalama hedeflerde (aofm, haftalık faizler) aynı serinin `_son` sütunu ay sonu değerini taşır. Bu sütun
   hedefle neredeyse aynı bilgiyi içerdiği için yorumlarken bunu belirt.
 - Yıllık değişim (`yoy_pct`) serileri mevsimsellikten büyük ölçüde arınmıştır; bu hedeflerde mevsimsel feature'ların
   katkısı sınırlıdır.
