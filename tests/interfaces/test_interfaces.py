@@ -78,7 +78,7 @@ def test_mcp_market_share_inline_records():
     ]
     out = mcp_server.analyze_market_share(records, focus="B", kind="stock")
     assert out["meta"]["periods_per_year"] == 4 and out["competitors"]["focus"] == "B"
-    with pytest.raises(ToolError, match="Odak oyuncu"):
+    with pytest.raises(ToolError, match="İncelenen şirket"):
         mcp_server.analyze_market_share(records, focus="Z")
 
 
@@ -126,7 +126,7 @@ def test_cli_market_share_from_bddk_source(monkeypatch, tmp_path):
         assert route.call_count == 10  # Jan–Oct; November is skipped after the 'latest month' message
         again = CliRunner().invoke(cli.app, args)
         assert again.exit_code == 0 and route.call_count == 10  # served from the local store
-    assert "Kaynak: BDDK" in out.output and "5 oyuncu" in out.output and "Mevduat-Kamu" in out.output
+    assert "Kaynak: BDDK" in out.output and "5 şirket" in out.output and "Mevduat-Kamu" in out.output
     assert "%37,72" in out.output  # 21,491,757 / 56,982,049 million TL, Sep 2026
     meta = json.loads((tmp_path / "o.json").read_text(encoding="utf-8"))["meta"]
     assert meta["kind"] == "stock" and meta["source"]["series"] == "BDDK.AKTIF" and meta["has_total"]
@@ -303,7 +303,7 @@ def test_cli_shows_a_few_comparisons_and_says_how_many_more():
 
 
 def _with_runner(container, runner):
-    container.research_runner = runner
+    container.research_runners = runner
     return container
 
 

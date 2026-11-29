@@ -176,7 +176,7 @@ def generate(
         specs.append(FeatureSpec(c, "base", (c,), "Panel değişkeni (dönüşüm uygulanmamış)"))
     for c in flags:
         out[c] = numeric[c]
-        specs.append(FeatureSpec(c, "indicator", (c.split("__")[0],), "Ön işleme göstergesi (missing value / outlier)"))
+        specs.append(FeatureSpec(c, "indicator", (c.split("__")[0],), "Ön işleme göstergesi (eksik değer / outlier)"))
     derived: dict[str, pd.Series] = {}
     for r in recipes:
         missing = [c for c in r.inputs if c not in numeric.columns]
@@ -331,12 +331,12 @@ def engineer(panel: pd.DataFrame, recipes: Iterable[FeatureRecipe], cfg: Feature
     if cfg.calendar and (missing := uncovered_years(features.index)):
         notes.append(
             f"Dini bayram tablosu {HOLIDAY_YEARS[0]}–{HOLIDAY_YEARS[1]} yıllarını kapsıyor; "
-            f"{', '.join(map(str, missing))} yıllarında is_gunu ve bayram kolonları boş (NaN) bırakıldı."
+            f"{', '.join(map(str, missing))} yıllarında is_gunu ve bayram sütunları boş (NaN) bırakıldı."
         )
     if not cfg.target:
         return FeatureResult(features, specs, skipped, None, [], None, None, notes)
     if cfg.target not in panel.columns:
-        raise InvalidInput(f"Hedef kolon panelde yok: {cfg.target}")
+        raise InvalidInput(f"Hedef sütun panelde yok: {cfg.target}")
     y = panel[cfg.target].astype(float)
     mode = cfg.label
     if mode == "auto":

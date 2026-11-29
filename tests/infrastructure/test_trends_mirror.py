@@ -210,14 +210,14 @@ def test_bad_values_are_refused(make, fake, monkeypatch, kind, rows, match):
 def test_unexpected_columns_are_refused(make, fake, monkeypatch, columns):
     original = fake._answer
     monkeypatch.setattr(fake, "_answer", lambda c, r: original(columns, []))
-    with pytest.raises(UnexpectedResponse, match="kolon"):
+    with pytest.raises(UnexpectedResponse, match="sütun"):
         make().sync()
 
 
 def test_backfill_columns_are_checked(make, fake, monkeypatch):
     original = fake._answer
     monkeypatch.setattr(fake, "_answer", lambda c, r: original(c if c == LIST_COLUMNS else ["x"], r if c == LIST_COLUMNS else []))
-    with pytest.raises(UnexpectedResponse, match="kolon"):
+    with pytest.raises(UnexpectedResponse, match="sütun"):
         make().sync()
 
 

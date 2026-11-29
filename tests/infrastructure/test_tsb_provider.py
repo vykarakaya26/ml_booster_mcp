@@ -379,8 +379,8 @@ def test_layout_changes_are_detected(tsb):
         ws["C9"] = 1035
 
     _workbook_error(tsb, _edited(workbook(2026, 9), drop_header), "başlık satırı")
-    _workbook_error(tsb, _edited(workbook(2026, 9), rename_value_column), "kolon yapısı")
-    _workbook_error(tsb, _edited(workbook(2026, 9), move_period_label), "kolon yapısı")
+    _workbook_error(tsb, _edited(workbook(2026, 9), rename_value_column), "sütun yapısı")
+    _workbook_error(tsb, _edited(workbook(2026, 9), move_period_label), "sütun yapısı")
     _workbook_error(tsb, _edited(workbook(2026, 9), drop_total), "sektör toplamı satırı yok")
     _workbook_error(tsb, _edited(workbook(2026, 9), duplicate_company), "tekrarlanıyor")
 

@@ -43,7 +43,7 @@ onaylamasını iste.
 ## 3. Raporda ifadeleri etiketle
 - **Veri**: yayımlanmış gözlem, EVDS kodu ya da ay ile. Örnek: "TÜFE yıllık %31,5 (2026-09 satırı)".
 - **Varsayım (A#)**: "A2 geçerliyse…". Onaysız varsayıma dayanan sonuç koşullu yazılır.
-- **Model**: istatistiksel hesap (ör. feature taraması, substitution correlation); yöntem ve örneklemle birlikte.
+- **Model**: istatistiksel hesap (ör. feature taraması, ikame korelasyonu); yöntem ve örneklemle birlikte.
 - **Yorum**: analistin çıkarımı, güven düzeyiyle. Örnek: "muhtemelen (orta güven)".
 
 Bölüm sırası (merkez bankası pratiğine yakın):
@@ -80,7 +80,7 @@ Belirsizlik yüksekken ihtiyatlı ol; ancak bu ilkeyi mekanik biçimde uygulama.
 ## 6. Abartıya karşı kontrol listesi
 - **Nedensellik yok.** Korelasyondan ya da Granger testinden sonra "etkiler" ifadesini kullanma;
   "ilişkili" ya da "örneklem içinde k ay öncü" gibi ifadeler kullan.
-- **Spurious regression.** Non-stationary düzeylerle kurulan regresyonu cointegration testi olmadan yorumlama.
+- **Spurious regression.** Durağan olmayan düzeylerle kurulan regresyonu cointegration testi olmadan yorumlama.
 - **Çoklu deneme.** Denenen tüm spesifikasyonların sayısını raporla.
 - **Dönem seçimi.** Başlangıç tarihini sonuçlara bakarak seçme. Tam dönemi ve rejim alt dönemlerini göster.
 - **Nominal yanılsama.** Nominal TL büyümesine reel karşılığı olmadan "büyüme" ifadesini kullanma.

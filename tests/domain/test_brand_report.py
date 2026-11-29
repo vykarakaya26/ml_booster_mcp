@@ -73,7 +73,7 @@ def test_segment_overlap_counts_only_players_ranked_near_the_brand(result):
     result["players"] += tiny
     segments = {"segments": {"overlap": {"Üçüncü": 0.8, "Lider": 0.3, "Küçük7": 1.0}}}
     merged = {c["entity"]: c for c in merge_competitors([("A", result)], segments)}
-    assert {"series": "segment", "reason": "segment karması örtüşüyor (%80)"} in merged["Üçüncü"]["reasons"]
+    assert {"series": "segment", "reason": "segment dağılımı örtüşüyor (%80)"} in merged["Üçüncü"]["reasons"]
     assert not any(r["series"] == "segment" for r in merged["Lider"]["reasons"])
     assert "Küçük7" not in merged  # same mix, but far from the brand in the ranking
 
@@ -87,7 +87,7 @@ def test_headline_is_turkish_with_period_and_units():
     primary = {"basis": "ttm", "last": "2026-10-31", "series": "ODMD.TOPLAM", "share": 4.61, "players": 55, "rank": 10, "d_year_pp": 1.8}
     assert headline("Togg", "Otomotiv", primary) == (
         "Togg, Otomotiv sektöründe ODMD.TOPLAM serisinde Ekim 2026 itibarıyla son 12 ay bazında %4,6 pay ile 55 aktif "
-        "oyuncu arasında 10. sırada. Payı bir yılda +1,8 puan değişti."
+        "şirket arasında 10. sırada. Payı bir yılda +1,8 puan değişti."
     )
     assert "bir yılda" not in headline("X", "Y", {**primary, "basis": "period", "d_year_pp": None})
 

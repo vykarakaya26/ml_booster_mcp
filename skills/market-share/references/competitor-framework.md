@@ -1,7 +1,7 @@
 # Rakip belirleme çerçevesi
 
 Rakip seti iki tür kanıtın birleşimidir. **Veriye dayalı kanıt** (`share.json` → `competitors.candidates`),
-oyuncuların pazarda gerçekte nasıl etkileştiğini gösterir. **Nitel değerlendirme** ise bu etkileşimin nedenini ve
+şirketlerin pazarda gerçekte nasıl etkileştiğini gösterir. **Nitel değerlendirme** ise bu etkileşimin nedenini ve
 veride henüz görünmeyen rekabet baskısını açıklar. Yalnızca birine dayanan rakip seti eksik kalır: veri yeni
 girenleri ve ikame ürünleri göstermez, nitel değerlendirme ise ölçeği ve yönü abartabilir.
 
@@ -22,8 +22,8 @@ Her aday için aşağıdaki boyutlarda örtüşmeyi değerlendir ve en güçlü 
 6. **Ölçek ve kapasite**: pay, üretim kapasitesi, dağıtım ağı.
 7. **İş modeli ve maliyet yapısı**: yerli üretim ya da ithalat, kur duyarlılığı, finansman koşulları.
 
-Stratejik gruplar (benzer fiyat bandı ve kanal stratejisi izleyen oyuncular) belirlenirse raporda rekabetin en
-yoğun olduğu grup ve odak oyuncunun bu gruptaki yeri belirtilir.
+Stratejik gruplar (benzer fiyat bandı ve kanal stratejisi izleyen şirketler) belirlenirse raporda rekabetin en
+yoğun olduğu grup ve incelenen şirketin bu gruptaki yeri belirtilir.
 
 ## Kaynaklar
 - Şirketlerin KAP bildirimleri, faaliyet raporları ve yatırımcı sunumları (şirket beyanı olarak).

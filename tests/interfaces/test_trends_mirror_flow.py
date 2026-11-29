@@ -217,7 +217,7 @@ def test_mcp_tools(monkeypatch, container, source, state):
 
 def test_mcp_tool_tells_the_assistant_to_ask_first():
     doc = inspect.getdoc(mcp_server.trends_mirror_update.__wrapped__ if hasattr(mcp_server.trends_mirror_update, "__wrapped__") else mcp_server.trends_mirror_update)
-    assert "KENDİLİĞİNDEN ÇAĞIRMA" in doc and "onay" in doc
+    assert "KENDİLİĞİNİZDEN ÇAĞIRMAYIN" in doc and "onay" in doc
 
 
 # --- Web ---------------------------------------------------------------------------------

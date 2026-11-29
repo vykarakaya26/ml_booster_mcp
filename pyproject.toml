@@ -37,6 +37,9 @@ mlbooster-mcp = "mlbooster.interfaces.mcp_server:main"
 [tool.hatch.build.targets.wheel]
 packages = ["src/mlbooster"]
 
+[tool.hatch.build.targets.wheel.force-include]
+"skills" = "mlbooster/skills_data"  # `mlbooster skills install` for pip users
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["tests"]

@@ -75,7 +75,7 @@ def sector_map_markdown(m: SectorMap) -> str:
     lines += [
         "## Kaynaklar",
         "",
-        "| Kaynak | Rol | Erişim | Auth | Frekans | Yayın gecikmesi (gün) | Doğrulama | Otomatik çekim |",
+        "| Kaynak | Rol | Erişim | Kimlik doğrulama | Frekans | Yayın gecikmesi (gün) | Doğrulama | Otomatik çekim |",
         "|---|---|---|---|---|---|---|---|",
     ]
     for e in m.sources:

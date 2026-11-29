@@ -189,7 +189,7 @@ class Evds3Provider:
         if raw.empty:
             return pd.DataFrame(columns=columns)
         if "SERIE_CODE" not in raw.columns:
-            raise UnexpectedResponse(f"serieList yanıtında SERIE_CODE yok; kolonlar: {list(raw.columns)[:20]}")
+            raise UnexpectedResponse(f"serieList yanıtında SERIE_CODE yok; sütunlar: {list(raw.columns)[:20]}")
         col = lambda name: raw[name] if name in raw.columns else None  # noqa: E731
         return pd.DataFrame(
             {
@@ -289,7 +289,7 @@ class Evds3Provider:
             return empty_observations()
         raw = pd.DataFrame(items)
         if "Tarih" not in raw.columns:
-            raise UnexpectedResponse(f"EVDS yanıtında 'Tarih' kolonu yok; kolonlar: {list(raw.columns)[:20]}")
+            raise UnexpectedResponse(f"EVDS yanıtında 'Tarih' sütunu yok; sütunlar: {list(raw.columns)[:20]}")
         parsed = raw["Tarih"].map(parse_evds_date)
         dates = [d for d, _ in parsed]
         inferred = parsed.iloc[0][1]
@@ -298,7 +298,7 @@ class Evds3Provider:
         for code in request.series_ids:
             column = self._series_column(raw.columns, code, formula)
             if column is None:
-                raise UnexpectedResponse(f"{code} için kolon bulunamadı; kolonlar: {list(raw.columns)[:20]}")
+                raise UnexpectedResponse(f"{code} için sütun bulunamadı; sütunlar: {list(raw.columns)[:20]}")
             seed = self.source.seed(code)
             freq = request.freq or (seed.freq if seed else inferred)
             if freq is Frequency.DAILY and not request.freq and not seed:

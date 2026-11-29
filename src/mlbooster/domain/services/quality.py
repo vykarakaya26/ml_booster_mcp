@@ -163,7 +163,7 @@ def audit_panel(
         )  # fmt: skip
 
         if months_since > t.stale_months:
-            issues.append(Issue(Severity.HIGH, name, "stale", f"Son gözlem {last.date()} ({months_since} ay önce). Serinin yayımı durdurulmuş ya da seri kodu değiştirilmiş olabilir (stale seri)."))
+            issues.append(Issue(Severity.HIGH, name, "stale", f"Son gözlem {last.date()} ({months_since} ay önce). Kaynak bu seriyi yayımlamayı bırakmış ya da seri kodunu değiştirmiş olabilir (güncellenmeyen seri)."))
         if missing > t.missing_ratio:
             issues.append(Issue(Severity.MEDIUM, name, "missing", f"Gözlem aralığındaki eksik değer oranı {tr_pct(missing * 100)}."))
         if outliers:
@@ -198,13 +198,13 @@ def audit_panel(
     diagnostics = diagnose_panel(panel, transforms)
     for d in diagnostics:
         if d.stationarity == "unit_root":
-            issues.append(Issue(Severity.INFO, d.feature, "nonstationary", f"ADF t={tr_num(d.adf_t, 'g')}, KPSS={tr_num(d.kpss_stat, 'g')}: unit root var, düzey non-stationary."))
+            issues.append(Issue(Severity.INFO, d.feature, "nonstationary", f"ADF t={tr_num(d.adf_t, 'g')}, KPSS={tr_num(d.kpss_stat, 'g')}: birim kök var, düzey durağan değil."))
         elif d.stationarity == "break_suspected":
-            issues.append(Issue(Severity.INFO, d.feature, "nonstationary", f"ADF ve KPSS ikisi de reddediyor (t={tr_num(d.adf_t, 'g')}, KPSS={tr_num(d.kpss_stat, 'g')}): structural break ya da rejim değişikliği şüphesi."))
+            issues.append(Issue(Severity.INFO, d.feature, "nonstationary", f"ADF ve KPSS testlerinin ikisi de reddediyor (t={tr_num(d.adf_t, 'g')}, KPSS={tr_num(d.kpss_stat, 'g')}): yapısal kırılma ya da rejim değişikliği şüphesi."))
         if d.managed_path:
-            issues.append(Issue(Severity.INFO, d.feature, "managed_path", "Kontrollü seyir: son 12 ayda değişim pozitif ve istikrarlı, volatilite düşük. Seri random walk gibi davranmıyor; ani sıçrama riski dağılımın kuyruğunda yoğunlaşıyor."))
+            issues.append(Issue(Severity.INFO, d.feature, "managed_path", "Kontrollü seyir: son 12 ayda değişim pozitif ve istikrarlı, volatilite düşük. Seri rastgele yürüyüş gibi davranmıyor; ani sıçrama riski dağılımın kuyruğunda yoğunlaşıyor."))
         if d.excess_kurtosis is not None and d.excess_kurtosis > 3:
-            issues.append(Issue(Severity.INFO, d.feature, "heavy_tails", f"Excess kurtosis {tr_num(d.excess_kurtosis, '.1f')}: heavy tail (şok dönemleri)."))
+            issues.append(Issue(Severity.INFO, d.feature, "heavy_tails", f"Fazla basıklık {tr_num(d.excess_kurtosis, '.1f')}: kalın kuyruk (şok dönemleri)."))
 
     order = {Severity.HIGH: 0, Severity.MEDIUM: 1, Severity.INFO: 2}
     issues.sort(key=lambda i: (order[i.severity], i.feature))

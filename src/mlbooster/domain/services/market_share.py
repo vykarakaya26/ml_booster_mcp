@@ -89,9 +89,9 @@ def clean_name(raw: object) -> str:
     text = unicodedata.normalize("NFC", str(raw))
     text = " ".join(_CONTROL.sub(" ", text).split())
     if not text:
-        raise InvalidInput("Oyuncu adı boş olamaz")
+        raise InvalidInput("Şirket adı boş olamaz")
     if len(text) > NAME_MAX:
-        raise InvalidInput(f"Oyuncu adı en fazla {NAME_MAX} karakter olabilir: {text[:40]}…")
+        raise InvalidInput(f"Şirket adı en fazla {NAME_MAX} karakter olabilir: {text[:40]}…")
     return text
 
 
@@ -127,7 +127,7 @@ def _rename(df: pd.DataFrame) -> pd.DataFrame:
     out = df.rename(columns=mapping)
     missing = {"entity", "date", "value"} - set(out.columns)
     if missing:
-        raise InvalidInput(f"Pazar payı tablosunda eksik kolon var: {', '.join(sorted(missing))} (beklenen kolonlar: entity, date, value[, segment])")
+        raise InvalidInput(f"Pazar payı tablosunda eksik sütun var: {', '.join(sorted(missing))} (beklenen sütunlar: entity, date, value[, segment])")
     return out
 
 
@@ -155,7 +155,7 @@ def prepare(raw: pd.DataFrame, cfg: ShareConfig) -> Prepared:
     dup = df.duplicated(["entity", "date", "segment"], keep=False)
     if dup.any():
         bad = df.loc[dup, ["entity", "date"]].head(3).astype(str).agg(" ".join, axis=1).tolist()
-        raise InvalidInput(f"Aynı oyuncu ve dönem için birden fazla satır var: {'; '.join(bad)}")
+        raise InvalidInput(f"Aynı şirket ve dönem için birden fazla satır var: {'; '.join(bad)}")
     markers = {cfg.total_entity.casefold()}
     if markers & {a.casefold() for a in TOTAL_ALIASES}:
         markers |= {a.casefold() for a in TOTAL_ALIASES}
@@ -163,17 +163,17 @@ def prepare(raw: pd.DataFrame, cfg: ShareConfig) -> Prepared:
     totals = df.loc[is_total, ["date", "segment", "value"]].reset_index(drop=True)
     frame = df.loc[~is_total, ["entity", "date", "value", "segment"]].reset_index(drop=True)
     if frame.empty:
-        raise InvalidInput("Tabloda pazar toplamı dışında oyuncu satırı yok")
+        raise InvalidInput("Tabloda pazar toplamı dışında şirket satırı yok")
     n_entities = frame["entity"].nunique()
     if n_entities > MAX_ENTITIES:
-        raise InvalidInput(f"En fazla {MAX_ENTITIES} oyuncu analiz edilebilir (tabloda {n_entities} oyuncu var)")
+        raise InvalidInput(f"En fazla {MAX_ENTITIES} şirket analiz edilebilir (tabloda {n_entities} şirket var)")
     if n_entities < 2:
-        raise InvalidInput("Pazar payı analizi için en az iki oyuncu gerekir")
+        raise InvalidInput("Pazar payı analizi için en az iki şirket gerekir")
     if cfg.measure == "share" and frame["value"].max() <= 1.0001:
         frame["value"] = frame["value"] * 100
         issues.append(_issue("info", "share_scale", "Paylar 0–1 aralığında verildiği için yüzdeye çevrildi."))
     if cfg.focus is not None and cfg.focus.casefold() not in set(frame["entity"].str.casefold()):
-        raise InvalidInput(f"Odak oyuncu tabloda yok: {cfg.focus}")
+        raise InvalidInput(f"İncelenen şirket tabloda yok: {cfg.focus}")
     ppy = infer_periods_per_year(frame["date"])
     _check_calendar(frame, ppy, issues)
     return Prepared(frame, totals, ppy, issues, bool(has_segments))
@@ -198,7 +198,7 @@ def _check_calendar(frame: pd.DataFrame, ppy: int, issues: list[dict]) -> None:
     if len(partial):
         issues.append(_issue(
             "info", "partial_entity",
-            f"{len(partial)} oyuncunun bazı dönemlerde kaydı yok (ör. {', '.join(partial.index[:3])}). "
+            f"{len(partial)} şirketin bazı dönemlerde kaydı yok (ör. {', '.join(partial.index[:3])}). "
             "Bu dönemler tutar verisinde sıfır kabul edildi, pay verisinde boş bırakıldı.",
         ))  # fmt: skip
 
@@ -248,7 +248,7 @@ def compute_shares(prep: Prepared, cfg: ShareConfig) -> ShareTables:
     market_total = totals.reindex(values.index).fillna(listed) if len(totals) else listed.copy()
     over = listed > market_total * 1.005
     if over.any():
-        raise InvalidInput(f"Oyuncuların toplamı pazar toplamını aşıyor (ör. {over.idxmax().date()}); toplam satırlarını kontrol edin")
+        raise InvalidInput(f"Şirketlerin toplamı pazar toplamını aşıyor (ör. {over.idxmax().date()}); toplam satırlarını kontrol edin")
     period_shares = values.div(market_total.replace(0, np.nan), axis=0) * 100
     basis = resolve_basis(cfg, ppy, len(values))
     if basis == "ttm":
@@ -414,7 +414,7 @@ def competitor_candidates(players: pd.DataFrame, subst: pd.DataFrame, overlaps: 
     if overlaps is not None:
         for entity, value in overlaps.drop(index=focus, errors="ignore").nlargest(3).items():
             if value >= OVERLAP_MIN:
-                reasons.setdefault(entity, []).append(f"segment karması en çok örtüşen oyunculardan ({tr_pct(value * 100, '.0f')})")
+                reasons.setdefault(entity, []).append(f"segment dağılımı en çok örtüşen şirketlerden ({tr_pct(value * 100, '.0f')})")
     share = dict(zip(players["entity"], players["share"], strict=True))
     r_of = {row.entity: row.r for row in subst.itertuples() if row.r is not None and not pd.isna(row.r)}
     out = [{"entity": e, "share": share.get(e), "r": r_of.get(e), "reasons": r} for e, r in reasons.items() if e != focus]
@@ -549,7 +549,7 @@ def _series_payload(tables: ShareTables, players: pd.DataFrame, focus: str | Non
     rest = s.drop(columns=chosen).sum(axis=1, min_count=1)
     series = {e: s[e].tolist() for e in chosen}
     if rest.notna().any():
-        series["Diğer oyuncular"] = rest.tolist()
+        series["Diğer şirketler"] = rest.tolist()
     if tables.market["residual"].fillna(0).gt(0.05).any():
         series["Listelenmeyen"] = tables.market["residual"].reindex(s.index).tolist()
     return {"dates": [d.date().isoformat() for d in s.index], "series": series}
@@ -571,9 +571,9 @@ def analyze(raw: pd.DataFrame, cfg: ShareConfig, panel: pd.DataFrame | None = No
     latest_cov = tables.market["coverage"].iloc[-1]
     if prep.totals.empty and cfg.measure == "value":
         issues.append(_issue("medium", "coverage_unknown",
-                             "Pazar toplamı verilmedi; paylar yalnızca listelenen oyuncuların toplamına göre hesaplandı."))  # fmt: skip
+                             "Pazar toplamı verilmedi; paylar yalnızca listelenen şirketlerin toplamına göre hesaplandı."))  # fmt: skip
     elif latest_cov < 80:
-        issues.append(_issue("medium", "low_coverage", f"Listelenen oyuncular pazarın yalnızca {tr_pct(latest_cov)} kadarını kapsıyor."))
+        issues.append(_issue("medium", "low_coverage", f"Listelenen şirketler pazarın yalnızca {tr_pct(latest_cov)} kadarını kapsıyor."))
 
     market = tables.market.copy()
     market["growth_yoy_pct"] = (market["market"] / market["market"].shift(ppy) - 1) * 100 if cfg.measure == "value" else np.nan

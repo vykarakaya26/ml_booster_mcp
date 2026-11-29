@@ -332,7 +332,7 @@ def _parse_sheet(ws, key: str, year: int, month: int) -> _Sheet:
         raise UnexpectedResponse(f"TSB '{key}' sayfasında başlık satırı bulunamadı ({year}/{month})")
     labels = [label_key(str(c or "")) for c in rows[header]]
     if "SIRKET_ADI" not in labels:
-        raise UnexpectedResponse(f"TSB '{key}' sayfasının kolon yapısı değişmiş ({year}/{month})")
+        raise UnexpectedResponse(f"TSB '{key}' sayfasının sütun yapısı değişmiş ({year}/{month})")
     name_col, code_col = labels.index("SIRKET_ADI"), labels.index("SIRKET_KODU")
     # The current period label ("2026-09") sits above its own "Toplam Üretim (TL)" column; the same header repeats for
     # the period a year earlier, so the value column is taken from the label's position.
@@ -341,7 +341,7 @@ def _parse_sheet(ws, key: str, year: int, month: int) -> _Sheet:
         raise UnexpectedResponse(f"TSB '{key}' sayfasının dönemi istenen ayla uyuşmuyor ({year}/{month})")
     value_col = periods[0][0]
     if labels[value_col] != "TOPLAM_URETIM_TL":
-        raise UnexpectedResponse(f"TSB '{key}' sayfasının kolon yapısı değişmiş ({year}/{month})")
+        raise UnexpectedResponse(f"TSB '{key}' sayfasının sütun yapısı değişmiş ({year}/{month})")
     total, companies = None, {}
     for row in rows[header + 1 :]:
         texts = [label_key(c) for c in row[: name_col + 1] if isinstance(c, str)]

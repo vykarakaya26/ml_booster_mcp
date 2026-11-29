@@ -15,12 +15,13 @@ from mlbooster.application.errors import ProviderNotImplemented
 from mlbooster.application.ports import (
     CatalogOverrides,
     CatalogRepository,
+    ClientIntegrator,
     DocumentReader,
     EvidenceStore,
     ObservationStore,
     PanelStore,
     ProviderFactory,
-    ResearchRunner,
+    ResearchRunners,
     TableReader,
     UpdateSource,
 )
@@ -59,13 +60,18 @@ from mlbooster.application.use_cases import (
     TrendsMirrorControl,
     WebResearch,
 )
+from mlbooster.application.use_cases.clients import InstallSkills, SetupClient
 from mlbooster.application.use_cases.trends_mirror import MirrorSource, MirrorState
 from mlbooster.domain.errors import InvalidInput
 from mlbooster.infrastructure.catalog_yaml import YamlCatalogRepository
 from mlbooster.infrastructure.claude_runner import ClaudeCodeRunner
+from mlbooster.infrastructure.client_integration import LocalClientIntegrator
+from mlbooster.infrastructure.codex_runner import CodexRunner
 from mlbooster.infrastructure.document_reader import PdfDocumentReader
 from mlbooster.infrastructure.providers.bigquery_mirror import TermLookups
 from mlbooster.infrastructure.providers.registry import ProviderRegistry
+from mlbooster.infrastructure.research_runner import research_guide
+from mlbooster.infrastructure.runner_registry import RunnerRegistry
 from mlbooster.infrastructure.search_terms_yaml import YamlSearchTerms
 from mlbooster.infrastructure.secret_store import EnvSecretProvider
 from mlbooster.infrastructure.settings import Settings
@@ -93,7 +99,8 @@ class Container:
     mirror_state: MirrorState | None = None
     mirror_source: Callable[[], MirrorSource] | None = None
     documents: DocumentReader | None = None
-    research_runner: ResearchRunner | None = None
+    research_runners: ResearchRunners | None = None
+    integrator: ClientIntegrator | None = None
 
     @cached_property
     def list_sectors(self) -> ListSectors:
@@ -197,7 +204,7 @@ class Container:
 
     @cached_property
     def plan_evidence(self) -> PlanEvidenceSearch:
-        return PlanEvidenceSearch(self.catalog, self._evidence)
+        return PlanEvidenceSearch(self.catalog, self._evidence, research_guide)
 
     @cached_property
     def read_evidence(self) -> ReadEvidenceDocument:
@@ -215,9 +222,17 @@ class Container:
     def reject_evidence(self) -> RejectEvidence:
         return RejectEvidence(self.catalog, self._evidence)
 
+    @property
+    def setup_client(self) -> SetupClient:
+        return SetupClient(self.integrator or LocalClientIntegrator())
+
+    @property
+    def install_skills(self) -> InstallSkills:
+        return InstallSkills(self.integrator or LocalClientIntegrator())
+
     @cached_property
     def web_research(self) -> WebResearch:
-        return WebResearch(self.catalog, self.research_runner or _NoRunner(), self._evidence)
+        return WebResearch(self.catalog, self.research_runners or _NoRunners(), self._evidence)
 
     @cached_property
     def evidence_table(self) -> EvidenceTable:
@@ -237,7 +252,18 @@ class _NoUpdates:
         return None
 
 
+class _NoRunners:
+    def options(self) -> list[dict]:
+        return []
+
+    def select(self, assistant):
+        return _NoRunner()
+
+
 class _NoRunner:
+    assistant = "none"
+    label = "Web araması"
+
     def readiness(self) -> RunnerReadiness:
         return RunnerReadiness(False, "Web araması bu kurulumda kullanılamıyor.", "Paneli `mlbooster web` ile başlatın.")
 
@@ -275,7 +301,7 @@ def build_container(settings: Settings | None = None) -> Container:
         updates=GitHubReleaseSource(settings.data_dir / "update_check.json"),
         tables=LocalTableReader(),
         evidence_store=DuckDbEvidenceStore(settings.data_dir / "evidence"),
-        research_runner=ClaudeCodeRunner(settings.data_dir),
+        research_runners=RunnerRegistry([ClaudeCodeRunner(settings.data_dir), CodexRunner(settings.data_dir)]),
         search_terms=YamlSearchTerms(settings.catalog_dir / "search_terms.yaml"),
         term_lookup=lookups.current,
         mirror_state=mirror,

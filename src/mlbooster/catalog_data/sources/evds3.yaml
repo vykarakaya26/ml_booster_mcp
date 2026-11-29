@@ -20,11 +20,11 @@ sectors: ["*"]
 publication_lag_days: 1
 verification_status: verified
 verification_notes: >-
-  2026-10-30: endpoint canlı olarak test edildi. API key olmadan → 403 JSON "Required request header 'key' is not present",
-  geçersiz API key → 401 text/plain, evds2.tcmb.gov.tr/service/evds → 302 (kapalı).
-  Geçerli API key ile yanıt biçimi (items/Tarih/KOD-<formül>, 2026-1, 2025-Q1, gg-aa-yyyy) canlı olarak doğrulandı.
+  2026-10-30: endpoint canlı olarak test edildi. API anahtarı olmadan → 403 JSON "Required request header 'key' is not present",
+  geçersiz API anahtarı → 401 text/plain, evds2.tcmb.gov.tr/service/evds → 302 (kapalı).
+  Geçerli API anahtarı ile yanıt biçimi (items/Tarih/KOD-<formül>, 2026-1, 2025-Q1, gg-aa-yyyy) canlı olarak doğrulandı.
 known_breaks:
-  - "2024-04-05: API key URL'den header'a taşındı"
+  - "2024-04-05: API anahtarı URL'den header'a taşındı"
   - "2025 sonu: evds2 REST endpoint'i kapandı (302 → SPA)"
   - "2026-01: TÜFE 2025=100 bazına ve ECOICOP v2'ye geçti; TP.FG.J0 (2003=100) 2026-01'de bitti → TP.TUKFIY2025.GENEL"
   - "2026: TP.DB.B01 / bie_dbdborc kaldırıldı (HTTP 400) → TP.BRUTDBORCLU.G1"

@@ -323,7 +323,10 @@ class StaticSearchTerms:
 
 
 class FakeResearchRunner:
-    """Stands in for Claude Code: emits events, records through `record`, and waits for `release` if one is given."""
+    """Stands in for an assistant (and for the registry that picks it): emits events, records through `record`, and waits
+    for `release` if one is given."""
+
+    assistant, label = "claude", "Claude Code"
 
     def __init__(self, ready=None, events=("started", "search", "page", "record"), outcome=None, record=None, release=None):
         self.ready = ready or RunnerReadiness(True, executable="claude", plugin_dir="/plugin")
@@ -332,6 +335,14 @@ class FakeResearchRunner:
 
     def readiness(self):
         return self.ready
+
+    def options(self):
+        return [{"id": self.assistant, "label": self.label, "ready": self.ready.ready, "reason": self.ready.reason,
+                 "next_step": self.ready.next_step, "preferred": False}]  # fmt: skip
+
+    def select(self, assistant):
+        self.selected = assistant
+        return self
 
     def run(self, brand, sector, on_event, cancel):
         self.calls.append((brand, sector))

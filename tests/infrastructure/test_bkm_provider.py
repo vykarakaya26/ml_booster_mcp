@@ -234,9 +234,9 @@ def test_grid_expands_spans():
         (_page("<table><tr><td>Lütfen tarih seçiniz.</td></tr></table>"), UnexpectedResponse, "tablosu bulunamadı"),
         (_page('<table><tr><th>2026 YILI</th></tr><tr><td>1. DÖNEM</td><td>1</td></tr></table>'), UnexpectedResponse, "ay satırları"),
         (_page(_card_table(2026, 2).replace("<td>1.000</td>", "<td>1,000.5</td>", 1)), UnexpectedResponse, "sayısal olmayan"),
-        (_page(_card_table(2026, 2).replace("<td>3.000</td></tr>", "</tr>", 1)), UnexpectedResponse, "kolon sayısı"),
+        (_page(_card_table(2026, 2).replace("<td>3.000</td></tr>", "</tr>", 1)), UnexpectedResponse, "sütun sayısı"),
         (_page(_card_table(2026, 2).replace('<th colspan="3">Kart', '<th colspan="2">Kart')), UnexpectedResponse, "başlık yapısı"),
-        (_page(_card_table(2026, 2).replace("Kredi Kartı", "Kredili Kart")), UnexpectedResponse, "TOPLAM_KREDI_KARTI' kolonu"),
+        (_page(_card_table(2026, 2).replace("Kredi Kartı", "Kredili Kart")), UnexpectedResponse, "TOPLAM_KREDI_KARTI' sütunu"),
     ],
 )
 def test_bad_responses(bkm, response, error, match):

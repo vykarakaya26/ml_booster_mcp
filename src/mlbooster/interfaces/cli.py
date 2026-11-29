@@ -49,6 +49,8 @@ app.add_typer(map_app, name="map")
 mirror_app = typer.Typer(help="Google Trends tablolarının isteğe bağlı yerel kopyası", no_args_is_help=True)
 app.add_typer(mirror_app, name="trends-mirror")
 app.add_typer(evidence_app, name="evidence")
+skills_app = typer.Typer(help="Analiz skill'lerini yapay zekâ araçlarına kurma", no_args_is_help=True)
+app.add_typer(skills_app, name="skills")
 
 
 @cache
@@ -83,7 +85,7 @@ def _fail(exc: Exception) -> None:
 
 
 @catalog_app.command("list")
-def catalog_list(sector: Annotated[str | None, typer.Option(help="Sektör id (ör. bankacilik)")] = None):
+def catalog_list(sector: Annotated[str | None, typer.Option(help="Sektör kimliği (ör. bankacilik)")] = None):
     """Katalogdaki kaynakları listeler."""
     try:
         sources = container().list_sources(sector)
@@ -107,7 +109,8 @@ def catalog_series(
     source: Annotated[str, typer.Option(help="Kaynak id")] = "evds3",
     datagroup: Annotated[str | None, typer.Option(help="EVDS veri grubu kodu (ör. bie_dkdovizgn)")] = None,
 ):
-    """Serileri listeler: datagroup verilirse kaynaktan canlı çeker, verilmezse katalogdaki seed serileri döner."""
+    """Serileri listeler. Veri grubu kodu verirseniz liste kaynaktan canlı çekilir; vermezseniz katalogdaki örnek seriler
+    gösterilir."""
     try:
         df = container().discover_series(source, datagroup)
     except DomainError as exc:
@@ -117,7 +120,7 @@ def catalog_series(
 
 @map_app.command("show")
 def map_show(
-    sector: Annotated[str, typer.Option(help="Sektör id")],
+    sector: Annotated[str, typer.Option(help="Sektör kimliği")],
     format: Annotated[str, typer.Option(help="markdown | json")] = "markdown",
 ):
     """Bir sektörün veri kaynağı haritasını gösterir."""
@@ -134,7 +137,7 @@ def fetch(
     source: Annotated[str, typer.Option(help="Kaynak id")] = "evds3",
     start: Annotated[
         str | None,
-        typer.Option(help="YYYY-AA[-GG]; verilmezse kaynağın varsayılan geçmişi (EPİAŞ: son 5 yıl), diğerleri 2010-01"),
+        typer.Option(help="Başlangıç, YYYY-AA[-GG]. Verilmezse EPİAŞ için son 5 yıl, diğer kaynaklar için 2010-01 kullanılır"),
     ] = None,
     end: Annotated[str | None, typer.Option(help="YYYY-AA[-GG], varsayılan bugün")] = None,
     freq: Annotated[str | None, typer.Option(help="D,B,W,SM,M,Q,S,A")] = None,
@@ -142,10 +145,8 @@ def fetch(
     formula: Annotated[int, typer.Option(help="0 düzey, 1 yüzde değişim, 3 yıllık yüzde değişim, ...")] = 0,
     refresh: Annotated[bool, typer.Option(help="Yerel depoyu yok sayıp bütün aralığı kaynaktan yeniden çek")] = False,
 ):
-    """Serileri çeker, yerel depoya yazar ve özetini gösterir.
-
-    Artımlı kaynaklarda (EPİAŞ) yerel depoda bulunan dönemler yeniden çekilmez: yalnızca eksik geçmiş ve son
-    günler kaynaktan istenir, istekler kaynağın tarih aralığı sınırına göre bölünür."""
+    """Serileri çeker, yerel depoya yazar ve özetini gösterir. EPİAŞ gibi artımlı kaynaklarda depodaki dönemler yeniden
+    çekilmez; yalnızca eksik geçmiş ve son günler istenir. İstekler, kaynağın izin verdiği tarih aralıklarına bölünür."""
     try:
         fetcher = container().fetch_series
         first = _date(start) if start else fetcher.default_start(source, DEFAULT_START)
@@ -158,7 +159,7 @@ def fetch(
     else:
         typer.echo("Yerel depo güncel; kaynağa istek gönderilmedi.")
     if not summary.rows:
-        typer.echo("Gözlem dönmedi.")
+        typer.echo("Kaynaktan gözlem gelmedi.")
         return
     for row in summary.by_series:
         typer.echo(f"{row['series_id']:<20} {row['metric']:<12} {row['freq']:<3} {row['count']:>6}  {row['min']} → {row['max']}")
@@ -167,14 +168,14 @@ def fetch(
 
 @app.command("build-panel")
 def build_panel(
-    sector: Annotated[str, typer.Option(help="Sektör id")],
+    sector: Annotated[str, typer.Option(help="Sektör kimliği")],
     out: Annotated[Path | None, typer.Option(help="Ek olarak bu .parquet / .csv yoluna da yaz")] = None,
     start: Annotated[str, typer.Option(help="YYYY-AA[-GG]")] = DEFAULT_START.isoformat(),
     end: Annotated[str | None, typer.Option(help="YYYY-AA[-GG]")] = None,
-    refresh: Annotated[bool, typer.Option(help="Yerel cache'i yok sayıp veriyi yeniden çek")] = False,
+    refresh: Annotated[bool, typer.Option(help="Yerel önbelleği yok sayıp veriyi yeniden çek")] = False,
     freq: Annotated[str, typer.Option(help="Panel frekansı: M (aylık), W (haftalık, Cuma), B (iş günü)")] = "M",
 ):
-    """Sektörün feature'larından point-in-time gold panel üretir (aylık, haftalık ya da iş günü frekansında)."""
+    """Sektörün feature'larından point-in-time bir panel üretir (aylık, haftalık ya da iş günü)."""
     try:
         if out is not None:
             container().export_table.check(out)
@@ -194,7 +195,7 @@ def build_panel(
 
 @app.command()
 def health(source: Annotated[str | None, typer.Option(help="Tek kaynak")] = None):
-    """Healthcheck (canary): her provider'ın kritik serilerinden son gözlemleri çeker."""
+    """Bağlantı testi: her veri sağlayıcının kontrol serilerinden son gözlemleri çeker."""
     try:
         results = container().health(source)
     except DomainError as exc:
@@ -226,7 +227,7 @@ def catalog_search(
     limit: Annotated[int, typer.Option(help="En fazla sonuç sayısı")] = 20,
     as_json: Annotated[bool, typer.Option("--json", help="Çıktıyı JSON olarak ver")] = False,
 ):
-    """Kaynakta veri grubu arar (Türkçe karakter ve büyük/küçük harf farkı gözetilmez)."""
+    """Kaynakta veri grubu arar. Türkçe karakter ve büyük-küçük harf farkı önemsenmez."""
     try:
         df = container().search_series(text, source, limit)
     except DomainError as exc:
@@ -243,18 +244,19 @@ def catalog_search(
 
 @catalog_app.command("set-feature")
 def catalog_set_feature(
-    sector: Annotated[str, typer.Option(help="Sektör id")],
+    sector: Annotated[str, typer.Option(help="Sektör kimliği")],
     feature: Annotated[str, typer.Option(help="Feature adı (map show çıktısında görünen)")],
     series: Annotated[str, typer.Option(help="Seri kodu (canlı doğrulanır)")],
     name: Annotated[str | None, typer.Option(help="Seri açıklaması")] = None,
     kind: Annotated[str, typer.Option(help="level | flow")] = "level",
-    lag: Annotated[int | None, typer.Option(help="Publication lag (gün); verilmezse frekansa göre varsayılan değer kullanılır")] = None,
+    lag: Annotated[int | None, typer.Option(help="Yayın gecikmesi (gün); verilmezse frekansa göre varsayılan değer kullanılır")] = None,
     datagroup: Annotated[str | None, typer.Option(help="Veri grubu kodu")] = None,
     create: Annotated[bool, typer.Option("--create", help="Feature sektörde yoksa yeni feature olarak ekle")] = False,
     transform: Annotated[str, typer.Option(help="--create ile: level | diff | log_diff | yoy_pct")] = "level",
     agg: Annotated[str | None, typer.Option(help="--create ile, yüksek frekanslı seriler için: avg | last | sum")] = None,
 ):
-    """Bir feature'a seri kodu bağlar ya da --create ile yeni feature ekler (~/.mlbooster/catalog/overrides.yaml)."""
+    """Bir feature'a seri kodu bağlar; --create ile yeni feature ekler. Değişiklik ~/.mlbooster/catalog/overrides.yaml
+    dosyasına yazılır."""
     try:
         b = container().set_feature_series(
             sector, feature, series, name, kind, lag, datagroup, create=create, transform=transform, agg=agg
@@ -262,19 +264,20 @@ def catalog_set_feature(
     except DomainError as exc:
         _fail(exc)
     typer.echo(
-        f"{b.sector_id}.{b.feature} ← {b.seed.code} (frekans {b.seed.freq.value}, publication lag {b.seed.publication_lag_days} gün, "
+        f"{b.sector_id}.{b.feature} ← {b.seed.code} (frekans {b.seed.freq.value}, yayın gecikmesi {b.seed.publication_lag_days} gün, "
         f"son gözlem {b.last_observation}) → {b.location}"
     )
 
 
 @app.command()
 def audit(
-    sector: Annotated[str, typer.Option(help="Sektör id")],
+    sector: Annotated[str, typer.Option(help="Sektör kimliği")],
     start: Annotated[str, typer.Option(help="YYYY-AA[-GG]")] = DEFAULT_START.isoformat(),
     end: Annotated[str | None, typer.Option(help="YYYY-AA[-GG]")] = None,
     json_out: Annotated[Path | None, typer.Option("--json", help="JSON raporu bu dosyaya yaz")] = None,
 ):
-    """Sektör panelinin veri kalitesini denetler (stale seri, eksik gözlem, outlier, structural break, collinearity)."""
+    """Sektör panelinin veri kalitesini denetler: güncellenmeyen seriler, eksik gözlemler, outlier'lar, yapısal kırılmalar
+    ve yüksek korelasyon."""
     try:
         report, result = container().audit_panel(sector, _date(start), _date(end))
     except DomainError as exc:
@@ -297,8 +300,8 @@ def _prep_config(target, train_end, model, outliers, power, scaling, difference,
 
 @app.command()
 def prep(
-    sector: Annotated[str, typer.Option(help="Sektör id")],
-    target: Annotated[str | None, typer.Option(help="Hedef kolon: yalnızca eksik değerleri doldurulur, dağılımı değiştirilmez")] = None,
+    sector: Annotated[str, typer.Option(help="Sektör kimliği")],
+    target: Annotated[str | None, typer.Option(help="Hedef sütun. Yalnızca eksik değerleri doldurulur, dağılımı değiştirilmez")] = None,
     train_end: Annotated[str | None, typer.Option(help="Eğitim penceresinin son ayı (YYYY-AA); parametreler yalnızca bu pencereden tahmin edilir")] = None,
     model: Annotated[str, typer.Option(help="Hedeflenen model ailesi: linear | tree | neural")] = "linear",
     outliers: Annotated[str, typer.Option(help="auto | flag | winsorize | none")] = "auto",
@@ -311,7 +314,8 @@ def prep(
     out: Annotated[Path | None, typer.Option(help="Ön işlenmiş paneli bu .csv / .parquet yoluna yaz")] = None,
     json_out: Annotated[Path | None, typer.Option("--json", help="Profil ve planı bu JSON dosyasına yaz")] = None,
 ):
-    """Dağılıma dayalı ön işleme: profil (ortalama/std ile medyan/MAD/IQR), plan ve leakage'sız uygulama."""
+    """Dağılıma dayalı ön işleme yapar: her feature'ın profilini çıkarır, işlem planını kurar ve planı leakage olmadan
+    uygular."""
     try:
         config = _prep_config(target, train_end, model, outliers, power, scaling, difference, max_gap)
         if out is not None:
@@ -334,8 +338,8 @@ def prep(
 
 @app.command()
 def features(
-    sector: Annotated[str, typer.Option(help="Sektör id")],
-    target: Annotated[str | None, typer.Option(help="Hedef kolon: verilirse feature'lar h dönem sonrasındaki hedefe göre taranır ve seçilir")] = None,
+    sector: Annotated[str, typer.Option(help="Sektör kimliği")],
+    target: Annotated[str | None, typer.Option(help="Hedef sütun. Verilirse feature'lar, hedefin h dönem sonraki değerine göre taranır ve seçilir")] = None,
     horizon: Annotated[int, typer.Option(help="Hedefin kaç ay sonrasına göre taranacağı (horizon)")] = 1,
     train_end: Annotated[str | None, typer.Option(help="Eğitim penceresinin son ayı (YYYY-AA)")] = None,
     label: Annotated[str, typer.Option(help="Tarama etiketi: auto | level | change")] = "auto",
@@ -348,7 +352,8 @@ def features(
     selected_out: Annotated[Path | None, typer.Option("--selected-out", help="Hedefi ve seçilen feature'ları bu .csv / .parquet yoluna yaz")] = None,
     json_out: Annotated[Path | None, typer.Option("--json", help="Feature kataloğunu ve tarama sonuçlarını bu JSON dosyasına yaz")] = None,
 ):
-    """Otomatik ve sektöre özgü feature üretimi (lag, rolling istatistik, sektör tarifi, takvim, olay) ve leakage'sız ön seçim."""
+    """Sektöre özgü feature'ları otomatik üretir (gecikme, hareketli istatistik, sektör tarifi, takvim, olay) ve leakage
+    olmadan ön seçim yapar."""
     try:
         fcfg = FeatureConfig(target=target, horizon=horizon, train_end=_period_end(train_end), label=label, max_features=max_features)
         pcfg = _prep_config(target, train_end, model, "auto", "auto", "auto", "auto", 2) if prep else None
@@ -385,30 +390,31 @@ def features(
 def market_share(
     input: Annotated[Path | None, typer.Option("--input", help="Pazar payı tablosu (.csv/.json): entity, date, value[, segment]")] = None,
     source: Annotated[str | None, typer.Option(help="--input yerine katalog kaynağı (ör. bddk); --series ile birlikte")] = None,
-    series: Annotated[str | None, typer.Option(help="Oyuncu/grup kırılımlı katalog serisi (ör. BDDK.AKTIF, BDDK.KREDI)")] = None,
-    refresh: Annotated[bool, typer.Option(help="--source ile: yerel cache'i yok sayıp veriyi yeniden çek")] = False,
-    focus: Annotated[str | None, typer.Option(help="Odak oyuncu (rakip seti bu oyuncuya göre çıkarılır)")] = None,
+    series: Annotated[str | None, typer.Option(help="Şirket/grup kırılımlı katalog serisi (ör. BDDK.AKTIF, BDDK.KREDI)")] = None,
+    refresh: Annotated[bool, typer.Option(help="--source ile: yerel önbelleği yok sayıp veriyi yeniden çek")] = False,
+    focus: Annotated[str | None, typer.Option(help="İncelenen şirket (rakip seti bu şirkete göre çıkarılır)")] = None,
     measure: Annotated[str, typer.Option(help="value (tutar/adet) | share (yüzde pay)")] = "value",
     kind: Annotated[str | None, typer.Option(help="flow (satış, prim gibi dönemlik akım) | stock (abone, mevduat gibi stok); varsayılan flow, --source ile katalogdaki seri türü")] = None,
     unit: Annotated[str, typer.Option(help="Değer birimi (ör. adet, TL, abone)")] = "",
-    total_entity: Annotated[str, typer.Option(help="Pazar toplamını taşıyan satırların oyuncu adı (TOTAL da kabul edilir)")] = "TOPLAM",
+    total_entity: Annotated[str, typer.Option(help="Pazar toplamını taşıyan satırların şirket adı (TOTAL da kabul edilir)")] = "TOPLAM",
     basis: Annotated[str, typer.Option(help="auto | period (dönemlik) | ttm (son 12 ay toplamı)")] = "auto",
     trend_years: Annotated[int, typer.Option(help="Trend penceresi (yıl)")] = 3,
-    top_n: Annotated[int, typer.Option(help="Grafikte ayrı gösterilecek oyuncu sayısı")] = 8,
-    sector: Annotated[str | None, typer.Option(help="Sektör id: verilirse pazar büyümesi makro panelle ilişkilendirilir")] = None,
+    top_n: Annotated[int, typer.Option(help="Grafikte ayrı gösterilecek şirket sayısı")] = 8,
+    sector: Annotated[str | None, typer.Option(help="Sektör kimliği. Verilirse pazar büyümesi makro panelle ilişkilendirilir")] = None,
     start: Annotated[str, typer.Option(help="Makro panel ve --source verisinin başlangıcı, YYYY-AA[-GG]")] = DEFAULT_START.isoformat(),
     end: Annotated[str | None, typer.Option(help="--source ile: bitiş, YYYY-AA[-GG], varsayılan bugün")] = None,
     json_out: Annotated[Path | None, typer.Option("--json", help="Analizi bu JSON dosyasına yaz")] = None,
 ):
-    """Pazar payı analizi: paylar, yoğunlaşma (HHI, CR-k), oyuncu dinamikleri, rakip seti, segment bazında shift-share ayrıştırması.
-    Girdi bir tablo (--input) ya da oyuncu/grup kırılımlı bir katalog serisidir (--source bddk --series BDDK.AKTIF)."""
+    """Pazar payını analiz eder: paylar, yoğunlaşma (HHI, CR-k), şirketlerin pay hareketleri, rakip seti ve segment bazında
+    shift-share ayrıştırması. Girdi olarak bir tablo (--input) ya da şirket kırılımlı bir katalog serisi (--source bddk
+    --series BDDK.AKTIF) verin."""
     if (input is None) == (source is None) or (source is None) != (series is None):
         _fail(ValueError("--input ya da --source ile --series birlikte verilmelidir (ikisi aynı anda değil)"))
     try:
         config = ShareConfig(focus=focus, measure=measure, kind=kind or "flow", total_entity=total_entity, basis=basis,
                              trend_years=trend_years, top_n=top_n, unit=unit)  # fmt: skip
         if source is not None:
-            typer.echo(f"{source} kaynağından {series} çekiliyor (yerel cache kullanılır; ilk çekim birkaç dakika sürebilir)", err=True)
+            typer.echo(f"{source} kaynağından {series} çekiliyor (yerel önbellek kullanılır; ilk çekim birkaç dakika sürebilir)", err=True)
             result = container().market_share.from_source(source, series, config, _date(start), _date(end), sector, refresh, kind)
         else:
             result = container().market_share.from_file(input, config, sector, _date(start))
@@ -419,9 +425,9 @@ def market_share(
     meta, conc = result["meta"], result["concentration"]["latest"]
     if src := meta.get("source"):
         typer.echo(f"{src['name']} · {src['attribution']}")
-    typer.echo(f"Dönem {meta['first']} – {meta['last']} · taban: {BASIS_LABELS.get(meta['basis'], meta['basis'])} · {meta['entities']} oyuncu")
+    typer.echo(f"Dönem {meta['first']} – {meta['last']} · taban: {BASIS_LABELS.get(meta['basis'], meta['basis'])} · {meta['entities']} şirket")
     typer.echo(f"HHI {tr_num(conc['hhi'], ',.0f')} ({HHI_CLASS_LABELS.get(conc['class'], conc['class'])}) · CR3 %{tr_num(conc['cr3'], '.1f')} · "
-               f"eşdeğer oyuncu {tr_num(conc['equivalent_players'], '.1f')}")
+               f"eşdeğer şirket {tr_num(conc['equivalent_players'], '.1f')}")
     for p in result["players"][:top_n]:
         d, share = p.get("d_year_pp"), "%" + tr_num(p["share"], ".2f")
         trend = TREND_LABELS.get(p["trend"], p["trend"])
@@ -495,7 +501,7 @@ def _echo_brand(out: dict, top: int = 5) -> None:
     _echo_search(out)
 
 
-def _search_web(result: dict) -> bool:
+def _search_web(result: dict, assistant: str | None = None) -> bool:
     """Runs the opt-in web search for what the name led to. A search that cannot start leaves the report as it is."""
     if result["status"] == "ambiguous":
         typer.secho("Web araması için önce adayı seçin (--choice).", fg=typer.colors.YELLOW, err=True)
@@ -508,11 +514,11 @@ def _search_web(result: dict) -> bool:
         counts = (job["searches"], job["pages"], job["records"])
         if not seen or seen[-1] != counts:
             seen.append(counts)
-            typer.echo(f"{job['label']}: {job['searches']} arama, {job['pages']} sayfa, {job['records']} kayıt", err=True)
+            typer.echo(f"{job['assistant_label']} · {job['label']}: {job['searches']} arama, {job['pages']} sayfa, {job['records']} kayıt", err=True)
 
-    typer.echo("Web araması başlıyor: kendi Claude Code planınız kullanılır, birkaç dakika sürer. Durdurmak için Ctrl+C.", err=True)
+    typer.echo("Web araması başlıyor. Kendi yapay zekâ aracınızın aboneliği kullanılır ve arama birkaç dakika sürer. Durdurmak için Ctrl+C.", err=True)
     try:
-        job = container().web_research.run(brand.get("name") or result["query"], brand.get("sector") or candidates[0].get("sector"), progress)
+        job = container().web_research.run(brand.get("name") or result["query"], brand.get("sector") or candidates[0].get("sector"), progress, assistant)
     except ResearchUnavailable as exc:
         typer.secho(f"Web araması başlatılamadı: {exc}", fg=typer.colors.YELLOW, err=True)
         return False
@@ -521,29 +527,65 @@ def _search_web(result: dict) -> bool:
 
 
 @app.command()
+def setup(client: Annotated[str, typer.Argument(help="claude-code, claude-desktop, codex, chatgpt, antigravity, gemini, cursor, vscode ya da other")]):
+    """mlbooster MCP sunucusunu seçtiğiniz yapay zekâ aracına eklemek için gereken ayarı yazdırır. Hiçbir dosyayı
+    değiştirmez."""
+    try:
+        typer.echo(container().setup_client(client))
+    except DomainError as exc:
+        _fail(exc)
+
+
+@skills_app.command("install")
+def skills_install(
+    client: Annotated[str | None, typer.Option(help="codex, gemini ya da antigravity: o istemcinin kullanıcı klasörüne kurar")] = None,
+    project: Annotated[str | None, typer.Option(help="Proje klasörü: <proje>/.agents/skills altına kurar")] = None,
+):
+    """Skill'leri Agent Skills biçimini okuyan araçlara kurar. Claude Code'da bu adım gerekmez; skill'ler plugin ile gelir."""
+    try:
+        out = container().install_skills(client, project)
+    except DomainError as exc:
+        _fail(exc)
+    typer.echo(f"{len(out['skills'])} skill kuruldu → {out['folder']}: {', '.join(out['skills'])}")
+
+
+@app.command()
+def assistants():
+    """Panelden ve `brand --web-search` ile web araması başlatabilen araçları ve hazır olup olmadıklarını gösterir. Token
+    harcamaz."""
+    for a in container().web_research.assistants():
+        state = "hazır" if a["ready"] else f"hazır değil: {a['reason']} {a['next_step']}"
+        typer.echo(f"{a['id']:8} {a['label']:18} {state}{' (varsayılan)' if a['preferred'] else ''}")
+    typer.echo("Diğer araçlarda (ChatGPT, Gemini/Antigravity, Cursor vb.) aramayı sohbetten isteyin. Kurulum: `mlbooster setup <istemci>`.")
+
+
+@app.command()
 def brand(
     name: Annotated[str, typer.Argument(help="Marka ya da şirket adı (ör. Togg, Garanti, Anadolu Sigorta)")],
     choice: Annotated[str | None, typer.Option(help="Birden fazla aday çıktığında seçilen aday kimliği (ör. tsb:1005)")] = None,
     start: Annotated[str | None, typer.Option(help="Başlangıç, YYYY-AA[-GG]; varsayılan son beş yıl (BTK'da üç yıl)")] = None,
     end: Annotated[str | None, typer.Option(help="Bitiş, YYYY-AA[-GG]; varsayılan bugün")] = None,
-    refresh: Annotated[bool, typer.Option(help="Yerel cache'i yok sayıp veriyi yeniden çek")] = False,
+    refresh: Annotated[bool, typer.Option(help="Yerel önbelleği yok sayıp veriyi yeniden çek")] = False,
     trend_years: Annotated[int, typer.Option(help="Trend penceresi (yıl)")] = 3,
     features: Annotated[bool, typer.Option("--features", help="Marka feature panelini de üret ve yerel veri dizinine yaz")] = False,
     out: Annotated[Path | None, typer.Option(help="--features ile: paneli ayrıca bu dosyaya yaz (.parquet/.csv)")] = None,
-    web_search: Annotated[bool, typer.Option("--web-search", help="Yayımlanmış pay bulgularını Claude Code ile web'de ara (kendi planınızı kullanır, birkaç dakika sürer)")] = False,
+    web_search: Annotated[bool, typer.Option("--web-search", help="Yayımlanmış pay bulgularını kendi yapay zekâ aracınızla web'de ara (aboneliğinizi kullanır, birkaç dakika sürer)")] = False,
+    ai: Annotated[str | None, typer.Option("--ai", help="--web-search aracı: claude ya da codex (varsayılan: MLBOOSTER_ASSISTANT, komutu çalıştıran araç ya da ilk hazır olan)")] = None,
     check_trends: Annotated[bool, typer.Option("--check-trends", help="Marka bulunmazsa terimi Google Trends listesinde ara (BigQuery sorgusu çalıştırır)")] = False,
     search_interest: Annotated[bool, typer.Option("--search-interest", help="Marka, rakip ve kategori terimlerini Google Trends listelerinde ara (BigQuery sorgusu çalıştırır; pazar payı değildir)")] = False,
     json_out: Annotated[Path | None, typer.Option("--json", help="Sonucu bu JSON dosyasına yaz")] = None,
 ):
-    """Marka ya da şirket adından pazar payı raporu: adı oyuncu düzeyinde kaynaklarda arar; sektörü, sırayı, payı, rakipleri
-    ve yoğunlaşmayı çıkarır. Birden fazla aday varsa seçim ister; ad bulunamazsa pay üretmez, kullanılabilecek veriyi bildirir.
-    --web-search yayımlanmış bulguları Claude Code ile arar; sonuçlar hesaplanmış paylardan ayrı gösterilir."""
+    """Marka ya da şirket adından pazar payı raporu hazırlar. Adı, şirket bazında veri veren kaynaklarda arar; sektörü,
+    sırayı, payı, rakipleri ve yoğunlaşmayı çıkarır. Birden fazla aday varsa seçmenizi ister. Ad bulunamazsa pay
+    üretmez, kullanabileceğiniz verileri bildirir.
+    --web-search, yayımlanmış bulguları kendi yapay zekâ aracınızla (--ai) arar; bunlar hesaplanan paylardan ayrı
+    gösterilir."""
     try:
         if out is not None:
             container().export_table.check(out)
-        typer.echo("Kaynaklar taranıyor (yerel cache kullanılır; ilk arama birkaç dakika sürebilir)", err=True)
+        typer.echo("Kaynaklar taranıyor (yerel önbellek kullanılır; ilk arama birkaç dakika sürebilir)", err=True)
         result = container().analyze_brand(name, choice, _date(start), _period_end(end), refresh, trend_years, search_interest)
-        if web_search and _search_web(result):
+        if web_search and _search_web(result, ai):
             result = container().analyze_brand(name, choice, _date(start), _period_end(end), False, trend_years, search_interest)
         if result["status"] == "not_found" and check_trends:
             result = container().resolve_brand(name, check_trends=True) | {"search_interest": result["search_interest"]}
@@ -559,7 +601,7 @@ def brand(
     if result["status"] == "resolved":
         _echo_brand(result)
         if built_info := result.get("features"):
-            typer.echo(f"Feature paneli: {built_info['months']} ay × {built_info['columns']} kolon → {built_info.get('export') or built_info['path']}")
+            typer.echo(f"Feature paneli: {built_info['months']} ay × {built_info['columns']} sütun → {built_info.get('export') or built_info['path']}")
     elif result["status"] == "ambiguous":
         _echo_candidates(result)
     elif result["status"] == "not_found":
@@ -588,7 +630,7 @@ def mirror_status(offer: Annotated[bool, typer.Option("--offer", help="Kopyanın
 
 @mirror_app.command("enable")
 def mirror_enable(yes: Annotated[bool, typer.Option("--yes", help="Onay sorma (betikler için)")] = False):
-    """Yerel kopyayı açar: Türkiye satırlarını indirir. Ne yapacağını ve ne okuyacağını söyler, onay ister."""
+    """Yerel kopyayı açar ve Türkiye satırlarını indirir. Önce ne okuyacağını söyler ve onayınızı ister."""
     try:
         if not yes:
             status = container().trends_mirror.status(offer=True)
@@ -637,7 +679,8 @@ def evidence_list(
     max_age_days: Annotated[int | None, typer.Option(help="Güncel sayılacak azami yaş (gün); varsayılan katalogdadır")] = None,
     json_out: Annotated[Path | None, typer.Option("--json", help="Sonucu bu JSON dosyasına yaz")] = None,
 ):
-    """Kayıtlı pay bulgularını kaynaklarıyla listeler. Arama yapmaz; arama Claude Code'daki share-research agent'ı ile çalışır."""
+    """Kayıtlı pay bulgularını kaynaklarıyla listeler. Arama yapmaz; aramayı yapay zekâ aracınız share-research
+    yönergesiyle yapar."""
     try:
         section = container().list_evidence(brand_name, max_age_days)
     except DomainError as exc:
@@ -653,7 +696,7 @@ def evidence_remove(
     evidence_id: Annotated[str, typer.Argument(help="Bulgu kimliği (evidence list çıktısında köşeli parantez içinde)")],
     reason: Annotated[str, typer.Option(help="Ret gerekçesi")],
 ):
-    """Yanlış bir bulguyu siler; aynı iddia yeniden kaydedilemez."""
+    """Yanlış bir bulguyu siler. Aynı iddia yeniden kaydedilemez."""
     try:
         out = container().reject_evidence(evidence_id, reason)
     except DomainError as exc:
@@ -666,8 +709,8 @@ def evidence_export(
     brand_name: Annotated[str, typer.Argument(metavar="MARKA", help="Marka ya da şirket adı")],
     out: Annotated[Path, typer.Option(help="Çıktı dosyası (.parquet/.csv)")],
 ):
-    """Markanın pay bulgularını is_proxy=True işaretli seyrek bir tablo olarak yazar. Bu tablo panellere ve feature'lara girmez;
-    farklı sayfaların rakamları aynı tanıma sahip olmadığı için seri olarak okunmamalıdır."""
+    """Markanın pay bulgularını is_proxy=True işaretli, seyrek bir tablo olarak yazar. Tablo panellere ve feature'lara
+    girmez. Farklı sayfalardaki rakamlar aynı tanımı kullanmadığı için tabloyu bir zaman serisi gibi okumayın."""
     try:
         container().export_table.check(out)
         location = container().export_table(container().evidence_table(brand_name), out)

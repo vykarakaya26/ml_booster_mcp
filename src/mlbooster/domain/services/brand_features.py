@@ -26,7 +26,7 @@ BRAND_COLUMNS = {
     "marka_sira": "Pay sıralaması (1 = lider; satışı olmayan dönemde boş)",
     "lider_farki": "Lider ile marka arasındaki pay farkı (puan; marka liderse 0)",
     "goreli_buyume": "Markanın yıllık büyümesi − pazarın yıllık büyümesi (puan)",
-    "rakip_pay": "O dönemin sıralamasında markaya en yakın oyuncuların toplam payı (%)",
+    "rakip_pay": "O dönemin sıralamasında markaya en yakın şirketlerin toplam payı (%)",
 }
 
 

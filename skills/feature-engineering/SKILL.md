@@ -1,6 +1,6 @@
 ---
 name: feature-engineering
-description: Türkiye makro/sektör paneli için otomatik ve sektöre özgü feature'lar üretir ve leakage olmadan ön seçim yapar. Lag, rolling mean/std, momentum, acceleration, z-score, EWM; sektör tarifleri (reel faiz, faiz farkı, kur sepeti, göreli fiyat); Türkiye takvimi (iş günü, Ramazan ve Kurban bayramı, Ramazan ayı, bayram öncesi); bilinen şok ve düzenleme göstergeleri (ÖTV indirimi, eşel mobil, deprem). Seçim: effective sample size düzeltmeli Spearman, Benjamini–Hochberg, alt dönem istikrarı, redundancy elemesi. Kullanıcı "feature engineering", "değişken üret", "hangi değişkenler önemli", "feature seçimi", "modelime ne eklemeliyim", "otomatik feature" dediğinde ya da bir hedef için açıklayıcı değişken aradığında kullan. Yalnızca dağılım dönüşümü ya da eksik doldurma isteniyorsa kullanma (data-prep). Forecast ve model karşılaştırması kapsam dışıdır; skill seçilen feature'ları teslim eder, bir modele katkısını ölçmez. Also: "automatic sector-specific feature engineering Turkey", "feature selection".
+description: Türkiye makro/sektör paneli için otomatik ve sektöre özgü feature'lar üretir ve leakage olmadan ön seçim yapar. Lag, hareketli ortalama/std, momentum, acceleration, z-score, EWM; sektör tarifleri (reel faiz, faiz farkı, kur sepeti, göreli fiyat); Türkiye takvimi (iş günü, Ramazan ve Kurban bayramı, Ramazan ayı, bayram öncesi); bilinen şok ve düzenleme göstergeleri (ÖTV indirimi, eşel mobil, deprem). Seçim: effective sample size düzeltmeli Spearman, Benjamini–Hochberg, alt dönem istikrarı, redundancy elemesi. Kullanıcı "feature engineering", "değişken üret", "hangi değişkenler önemli", "feature seçimi", "modelime ne eklemeliyim", "otomatik feature" dediğinde ya da bir hedef için açıklayıcı değişken aradığında kullan. Yalnızca dağılım dönüşümü ya da eksik doldurma isteniyorsa kullanma (data-prep). Forecast ve model karşılaştırması kapsam dışıdır; skill seçilen feature'ları teslim eder, bir modele katkısını ölçmez. Also: "automatic sector-specific feature engineering Turkey", "feature selection".
 allowed-tools:
   - Bash(${CLAUDE_SKILL_DIR}/../_shared/bin/mlb *)
   - Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/render_feature_report.py *)
@@ -11,7 +11,7 @@ allowed-tools:
 Bu skill bir hedef için aday feature'ları sistematik olarak üretir ve yalnızca eğitim penceresinde tarar. Küçük bir
 aylık örneklemde yüzlerce aday taramak, şans eseri "anlamlı" görünen feature'lar üretir. Bu nedenle üç güvence
 birlikte uygulanır:
-1. **Nedensellik:** her feature yalnızca t ve öncesindeki gözlemlerden hesaplanır; panel publication lag'e göre
+1. **Nedensellik:** her feature yalnızca t ve öncesindeki gözlemlerden hesaplanır; panel yayın gecikmesine göre
    hizalıdır, look-ahead yoktur.
 2. **Çoklu karşılaştırma denetimi:** otokorelasyona göre effective sample size ve Benjamini–Hochberg false discovery
    rate.
@@ -27,10 +27,11 @@ Feature aileleri ve seçim istatistikleri: `references/feature-catalog.md`. Sekt
 
 ## Dil
 Kullanıcıya görünen bütün metinleri (`feature-notes.md`, `assumptions.json` açıklamaları, sohbetteki özet) projenin
-dil standardına göre yaz (`market-share` skill'indeki `report-guide.md` dosyası): akıcı, nesnel ve kurumsal Türkçe.
-Teknik terimler İngilizce kalır ve Türkçeleştirilmez (feature, lag, rolling mean, EWM, leakage, look-ahead); ek
-gerekiyorsa kesme işaretiyle bağlanır ("feature'lar", "lag'ler"). Katalogdaki feature adları (`tufe_yoy`, `aofm`,
-`reel_faiz_ex_ante` …) kimliktir ve olduğu gibi yazılır. Sayılar Türkçe biçimde verilir ("Spearman r 0,42").
+yazım rehberine göre yaz (`${CLAUDE_SKILL_DIR}/../_shared/references/yazim-rehberi.md`): akıcı, nesnel ve kurumsal Türkçe.
+Yerleşik Türkçesi olan terimi Türkçe (gecikme, hareketli ortalama), iş dilinde yerleşmiş terimi İngilizce yaz (feature,
+EWM, leakage, look-ahead); İngilizce sözcüğe eki kesme işaretiyle bağla ("feature'lar", "lag'ler"). Katalogdaki feature
+adları (`tufe_yoy`, `aofm`, `reel_faiz_ex_ante` …) kimliktir ve olduğu gibi yazılır. Sayıları Türkçe biçimde ver
+("Spearman r 0,42").
 
 ## Akış
 
@@ -40,7 +41,7 @@ MLB="${CLAUDE_SKILL_DIR}/../_shared/bin/mlb"
 SECTOR=<sektör>; OUT="mlbooster-reports/${SECTOR}-$(date +%Y%m%d)"; mkdir -p "$OUT"
 "$MLB" map show --sector "$SECTOR" --format json > "$OUT/map.json"
 ```
-Eksikse kullanıcıya sor (en fazla üç soru): **hedef** (panel kolonu), **horizon** (ay) ve **eğitim penceresi sonu**
+Eksikse kullanıcıya sor (en fazla üç soru): **hedef** (panel sütunu), **horizon** (ay) ve **eğitim penceresi sonu**
 (son 3–4 yıl kullanıcının kendi modelini sınaması için ayrılır; ör. `2022-12`). Hedef seçimi için `sector-analysis` skill'inin hedef
 tablosuna (`targets.md`) bak. Sektörün tarifleri ve olayları `map.json` ile birlikte
 `references/sector-features.md` dosyasından okunur. Seri kodu bağlanmamış girdiler tarifin atlanmasına yol açar;

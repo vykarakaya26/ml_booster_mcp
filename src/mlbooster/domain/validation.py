@@ -74,7 +74,7 @@ def brand_query(value: str) -> str:
 def brand_choice(value: str) -> str:
     """Candidate id returned by the brand search: `<source>:<entity id>[+<entity id>...]`."""
     if not isinstance(value, str) or not _BRAND_CHOICE.fullmatch(value):
-        raise InvalidInput(f"Geçersiz aday kimliği: {value!r} (beklenen biçim: kaynak:oyuncu_kimliği)")
+        raise InvalidInput(f"Geçersiz aday kimliği: {value!r} (beklenen biçim: kaynak:şirket_kimliği)")
     return value
 
 

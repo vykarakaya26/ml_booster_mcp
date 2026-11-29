@@ -13,10 +13,10 @@ from mlbooster.infrastructure.claude_runner import (
     ALLOWED_TOOLS,
     ClaudeCodeRunner,
     _outcome,
-    child_environment,
     command,
     prompt_for,
 )
+from mlbooster.infrastructure.research_runner import child_environment
 
 INIT = {"type": "system", "subtype": "init", "tools": list(ALLOWED_TOOLS), "apiKeySource": "none"}
 RESULT = {"type": "result", "subtype": "success", "is_error": False, "result": "Rapor"}
@@ -106,7 +106,7 @@ def test_environment_keeps_what_the_login_needs():
 
 @pytest.mark.parametrize(
     ("init", "needle"),
-    [({**INIT, "tools": [*ALLOWED_TOOLS, "Bash"]}, "izin verilmeyen"), ({**INIT, "apiKeySource": "ANTHROPIC_API_KEY"}, "API key")],
+    [({**INIT, "tools": [*ALLOWED_TOOLS, "Bash"]}, "izin verilmeyen"), ({**INIT, "apiKeySource": "ANTHROPIC_API_KEY"}, "API anahtarı")],
 )
 def test_a_child_that_breaks_the_rules_is_stopped_at_its_first_event(runner, init, needle):
     outcome, seen = _run(runner([init, *CALLS], sleep=20))

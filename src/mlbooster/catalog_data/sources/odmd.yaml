@@ -14,7 +14,7 @@ sectors: [otomotiv]
 publication_lag_days: 5  # bulletins appear 1-4 days after month end (Sep 2026 → 2 Oct 2026, Jan 2025 → 4 Feb 2025)
 verification_status: verified
 verification_notes: "2026-11-02: 'Pazar - Perakende Satışlar' rapor listesi ve aylık xlsx dosyaları anahtarsız olarak canlı test edildi. 2015-01 – 2026-09 arasındaki 140 aylık dosyanın hepsinde marka toplamları TOPLAM satırına birebir eşit. Eylül 2026 toplamları (otomobil 63.736, hafif ticari 19.733, toplam 83.469) 2 Ekim 2026 tarihli basın bülteniyle aynı. robots.txt yok (404); indirme bağlantısı yalnızca liste sayfasının açtığı anonim oturum çereziyle çalışıyor."
-known_breaks: ["2015-01 öncesi: 2014 dosyaları xls, 2011-2013 dosyaları PDF; seriler 2015-01'de başlar", "2017-02: yalnızca xls olarak yayımlandı; bu ay eksiktir", "2023-05: Tesla verileri ODMD tahmini olarak işaretlenmeye başladı", "2024-02: SSANGYONG, KG MOBILITY – SSANGYONG adıyla raporlanıyor (tek oyuncu olarak birleştirildi)", "2026-03: JAECOO, OMODA & JAECOO adıyla raporlanıyor (tek oyuncu olarak birleştirildi; marka kapsamı genişlemiş olabilir)"]
+known_breaks: ["2015-01 öncesi: 2014 dosyaları xls, 2011-2013 dosyaları PDF; seriler 2015-01'de başlar", "2017-02: yalnızca xls olarak yayımlandı; bu ay eksiktir", "2023-05: Tesla verileri ODMD tahmini olarak işaretlenmeye başladı", "2024-02: SSANGYONG, KG MOBILITY – SSANGYONG adıyla raporlanıyor (tek şirket olarak birleştirildi)", "2026-03: JAECOO, OMODA & JAECOO adıyla raporlanıyor (tek şirket olarak birleştirildi; marka kapsamı genişlemiş olabilir)"]
 adapter: odmd
 priority: 9
 # remote: "perakende/<SEGMENT>.<COLUMN>"; SEGMENT = OTOMOBIL | HAFIF_TICARI | TOPLAM, COLUMN = TOPLAM | YERLI | ITHAL.

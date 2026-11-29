@@ -139,7 +139,7 @@ def test_analysis_of_a_car_brand(world):
     assert out["position"]["trend"] == "gaining" and out["position"]["d_year_pp"] > 0
     assert out["concentration"]["hhi"] > 0 and out["concentration"]["class"] in {"low", "moderate", "high"}
     assert [s["series"] for s in out["series"]] == ["ODMD.TOPLAM", "ODMD.OTOMOBIL", "ODMD.OTOMOBIL.YERLI", "ODMD.OTOMOBIL.ITHAL", "ODMD.TOPLAM.YERLI"]
-    assert out["skipped_series"] == {"ODMD.HAFIF_TICARI": "Oyuncu bu seride yer almıyor"}
+    assert out["skipped_series"] == {"ODMD.HAFIF_TICARI": "Aranan marka ya da şirket bu seride yer almıyor"}
     assert out["headline"].startswith("TOGG, Otomotiv sektöründe ODMD.TOPLAM serisinde Aralık 2025")
     assert out["period"]["last"] == "2025-12-31"
 
@@ -237,7 +237,7 @@ def test_brand_without_volume_in_a_series_is_skipped(catalog):
     world.store.frames = frames
     out = world.analyze("Togg", start=date(2022, 1, 1), end=date(2025, 12, 31))
     assert "ODMD.OTOMOBIL" not in {s["series"] for s in out["series"]}
-    assert "hacmi yok" in out["skipped_series"]["ODMD.OTOMOBIL"]
+    assert "hacim görünmüyor" in out["skipped_series"]["ODMD.OTOMOBIL"]
 
 
 def test_fetch_failure_falls_back_to_cached_series(catalog):

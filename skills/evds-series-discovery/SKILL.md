@@ -8,7 +8,7 @@ allowed-tools:
 # EVDS seri keşfi
 
 EVDS'de 680'den fazla veri grubu var ve kodlar zamanla değişiyor: arşiv grupları, `.YTL` takma adları, baz
-yılı değişiklikleri. Yanlış ya da stale bir kod hiçbir hata üretmeden panele eski veri taşır. Bu skill'in işi
+yılı değişiklikleri. Yanlış ya da güncellenmeyen bir kod hiçbir hata üretmeden panele eski veri taşır. Bu skill'in işi
 doğru kodu bulmak ve **canlı doğrulamadan** hiçbir kodu bağlamamaktır.
 
 ## Akış
@@ -44,7 +44,7 @@ Bir kodu seçmeden önce şunları kontrol et:
 - Son 2 yılda veri yoksa.
 - Son gözlem frekansa göre beklenenden eskiyse.
 
-Publication lag'i `references/search-tips.md` dosyasındaki tablodan bul ve `--lag` ile ver. Aynı ay içinde
+Yayın gecikmesini `references/search-tips.md` dosyasındaki tablodan bul ve `--lag` ile ver. Aynı ay içinde
 yayımlanan serilerde (ör. güven endeksleri) bu değer 0'dır. Lag bilinmiyorsa verme: varsayılan değer
 ihtiyatlıdır (aylık 30 gün → 2 ay kayma) ve look-ahead'i önler, ancak feature'ı gerektiğinden geç gösterir.
 Bu durumu raporda belirt.
@@ -59,8 +59,8 @@ Override'da sektörde olmayan bir feature adı geçerse hata verilir; kayıt ses
 ### 4. Teslim
 Bağlanan her feature için şunları raporla: kod, veri grubu, frekans, son gözlem, lag ve bu kodun neden
 seçildiği (1 cümle). Bulunamayanlar için denenen sorguları ve en yakın adayları yaz.
-Yanıtı akıcı, nesnel ve kurumsal Türkçeyle yaz. Teknik terimleri İngilizce bırak ve eki kesme işaretiyle
-ekle ("feature'ı", "override'a", "look-ahead'i"); terimlere Türkçe karşılık uydurma. EVDS seri ve grup
+Yanıtı yazım rehberine (`${CLAUDE_SKILL_DIR}/../_shared/references/yazim-rehberi.md`) göre akıcı, nesnel ve kurumsal Türkçeyle
+yaz. İş dilinde yerleşmiş İngilizce terime eki kesme işaretiyle bağla ("feature'ı", "override'a"). EVDS seri ve grup
 adlarını olduğu gibi aktar.
 
 ## Repo katkısı

@@ -110,7 +110,7 @@ class BigQueryMirror(BigQueryTermLookup):
     def _read_lists(self, table: str, since: date, until: date) -> pd.DataFrame:
         result = self._bq().query(_LIST_SQL.format(dataset=DATASET, table=TABLES[table]), self._params(since, until))
         if result.columns != ["refresh_date", "term", "rank"]:
-            raise UnexpectedResponse("BigQuery Google Trends listesi beklenen kolonları döndürmedi")
+            raise UnexpectedResponse("BigQuery Google Trends listesi beklenen sütunları döndürmedi")
         frame = pd.DataFrame(result.rows, columns=result.columns)
         try:
             frame["refresh_date"] = pd.to_datetime(frame["refresh_date"], format="%Y-%m-%d").dt.date
@@ -122,7 +122,7 @@ class BigQueryMirror(BigQueryTermLookup):
     def _read_backfill(self, table: str, since: date, until: date) -> pd.DataFrame:
         result = self._bq().query(_MIRROR_SQL.format(dataset=DATASET, table=TABLES[table]), self._params(since, until))
         if result.columns != ROW_COLUMNS:
-            raise UnexpectedResponse("BigQuery Google Trends terim sorgusu beklenen kolonları döndürmedi")
+            raise UnexpectedResponse("BigQuery Google Trends terim sorgusu beklenen sütunları döndürmedi")
         frame = pd.DataFrame(result.rows, columns=ROW_COLUMNS)
         try:
             frame["refresh_date"] = pd.to_datetime(frame["refresh_date"], format="%Y-%m-%d").dt.date

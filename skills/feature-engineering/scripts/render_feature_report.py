@@ -94,7 +94,7 @@ def build(fe: dict, notes: str | None, assumptions: dict | None) -> str:
 
 METHOD = """
 <ul>
-<li><strong>Üretim:</strong> lag'ler (1, 2, 3, 6, 12), rolling mean ve rolling std (3, 6, 12), 3 ve 12 dönemlik
+<li><strong>Üretim:</strong> lag'ler (1, 2, 3, 6, 12), hareketli ortalama ve hareketli standart sapma (3, 6, 12), 3 ve 12 dönemlik
 momentum, ivme, geçmiş 24 döneme göre z-score, EWM; sektör tarifleri (reel faiz, faiz farkı, kur sepeti vb.);
 takvim (iş günü, bayram, Ramazan ayı ve bayram öncesi günleri); bilinen olay ve sektör düzenlemesi göstergeleri. Bütün
 feature'lar nedenseldir (causal): t anındaki değer yalnızca t ve öncesindeki gözlemlerden hesaplanır.</li>

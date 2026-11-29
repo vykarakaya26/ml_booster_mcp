@@ -52,7 +52,7 @@
 Bulunamayanlar: işsizlik oranı ve yabancı ziyaretçi sayısı EVDS aramasında çıkmadı (TÜİK ve Kültür
 ve Turizm Bakanlığı kaynakları).
 
-## Bilinen publication lag değerleri (`--lag`, gün; dönem sonuna göre)
+## Bilinen yayın gecikmesi değerleri (`--lag`, gün; dönem sonuna göre)
 Lag, değerin **dönem sonundan kaç gün sonra** yayımlandığını gösterir. Aynı ay içinde yayımlanan
 serilerde 0 verilir. Lag verilmezse varsayılan değer ihtiyatlıdır (aylık 30 gün → 2 ay kayma) ve
 feature'ı gerektiğinden bir ay geç gösterir. Lag biliniyorsa mutlaka belirtilmelidir.
@@ -73,4 +73,4 @@ feature'ı gerektiğinden bir ay geç gösterir. Lag biliniyorsa mutlaka belirti
 - `/serieList` bazı gruplarda boş liste döner (kaldırılmış grup). Bu durumda aramaya geri dön.
 - Frekans etiketleri tutarsızdır: "İŞ GÜNÜ", "HAFTALIK(CUMA)", "AYDA İKİ KEZ". CLI bunları
   normalleştirir.
-- Formüllü çekimde kolon adı `KOD-<n>` olur ve level kolonu dönmez. `mlbooster` level değerini ayrıca ister.
+- Formüllü çekimde sütun adı `KOD-<n>` olur ve level sütunu dönmez. `mlbooster` level değerini ayrıca ister.

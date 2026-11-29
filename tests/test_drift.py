@@ -75,6 +75,23 @@ def test_web_search_runs_with_exactly_the_tools_of_the_agent():
     assert set(re.search(r"^tools: (.+)$", text, re.MULTILINE)[1].split(", ")) == set(ALLOWED_TOOLS)
 
 
+def test_every_assistant_follows_the_same_research_guide():
+    """One text: the Claude Code agent's body equals the guide that Codex, MCP clients and installed skills get."""
+    agent = (REPO / "agents" / "share-research.md").read_text(encoding="utf-8").split("\n---\n", 1)[1]
+    guide = (REPO / "src" / "mlbooster" / "assistant_data" / "research.md").read_text(encoding="utf-8")
+    assert agent.strip() == guide.strip()
+    assert "WebFetch" not in guide and "WebSearch" not in guide, "the guide must not name one vendor's tools"
+
+
+def test_every_runner_allows_the_same_evidence_tools():
+    from mlbooster.infrastructure import claude_runner, codex_runner, research_runner
+
+    names = set(research_runner.EVIDENCE_TOOL_NAMES)
+    assert names <= set(_mcp_tools())
+    assert {t.removeprefix(claude_runner.MCP) for t in claude_runner.EVIDENCE_TOOLS} == names
+    assert {t.split(".", 1)[1] for t in codex_runner.EVIDENCE_TOOLS} == names
+
+
 def test_web_search_is_not_an_mcp_tool():
     assert not {t for t in _mcp_tools() if "research" in t or "web_search" in t}
 
@@ -86,20 +103,24 @@ def test_claude_md_lists_every_skill():
     assert not missing, f"CLAUDE.md does not mention skills: {missing}"
 
 
-# CLAUDE.md "Language standard": technical terms stay in English. Turkified forms below must not reappear in
-# user-facing text. "patika" (faiz/kur patikası) and "çapalanma" (expectations) are domain words and stay allowed.
-TURKIFIED_TERMS = (
-    "çıta", "kırılma", "durağan", "eğilim", "hizala", "geleceği görmeyen", "sızıntı", "aykırı değer", "bayat",
-    "kantil", "kontrollü patika", "birim kök", "kalın kuyruk", "basıklık", "çarpıklık", "oynaklık",
-    "geriye dönük sınama", "ufuk", "uç değer", "düzenlileştir", "eşbütünleşme", "ikame korelasyon", "nokta-zamanlı",
+# Writing guide (skills/_shared/references/yazim-rehberi.md): established Turkish terms are used where they exist.
+BANNED_TERMS = (
+    "oyuncu", "stale seri", "missing value", "imputation", "structural break", "stationarity", "unit root", "skewness",
+    "kurtosis", "heavy tail", "substitution correlation", "publication lag", "healthcheck", "segment karması", "kolon",
+    "ai aracı", "api key", "coverage oranı",
+    "bayat", "geleceği görmeyen", "sızıntı", "aykırı değer", "uç değer", "kantil", "kontrollü patika",
+    "geriye dönük sınama", "düzenlileştir", "eşbütünleşme", "nokta-zamanlı",
 )
-# Files that quote the banned forms on purpose: the report guide's "do not write" table and user-phrased eval prompts.
-TERM_GUARD_EXEMPT = ("skills/market-share/references/report-guide.md",)
+# Files that quote the banned forms on purpose: the guides' "do not write" tables and user-phrased eval prompts.
+TERM_GUARD_EXEMPT = ("skills/market-share/references/report-guide.md", "skills/_shared/references/yazim-rehberi.md")
+TURKISH_LETTER = re.compile("[çğışöüÇĞİŞÖÜ]")
+JS_STRING = re.compile(r'"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`')
 
 
 def _user_facing_files():
     yield REPO / "README.md"
     yield from (REPO / "agents").glob("*.md")
+    yield from (REPO / "src" / "mlbooster" / "assistant_data").glob("*.md")
     yield from (REPO / "src" / "mlbooster").rglob("*.py")
     yield from (REPO / "src" / "mlbooster").rglob("*.js")
     yield from (REPO / "src" / "mlbooster").rglob("*.html")
@@ -107,13 +128,30 @@ def _user_facing_files():
     for pattern in ("*.md", "*.py", "*.json"):
         for p in (REPO / "skills").rglob(pattern):
             rel = p.relative_to(REPO).as_posix()
-            if rel not in TERM_GUARD_EXEMPT and not (p.name == "prompt.md" and "/evals/" in rel):
+            if rel not in TERM_GUARD_EXEMPT and "/evals/" not in rel:
                 yield p
 
 
-def test_user_facing_text_keeps_technical_terms_in_english():
+def _turkish_text(path: Path) -> str:
+    """The text a user reads: for code, only string literals with Turkish letters (identifiers stay English); for
+    documents, everything outside `code` spans and fenced blocks."""
+    text = path.read_text(encoding="utf-8")
+    if path.suffix == ".py":
+        parts = [n.value for n in ast.walk(ast.parse(text)) if isinstance(n, ast.Constant) and isinstance(n.value, str)]
+        text = "\n".join(p for p in parts if TURKISH_LETTER.search(p))
+    elif path.suffix == ".js":
+        literals = (a or b for a, b in JS_STRING.findall(text))
+        return "\n".join(re.sub(r"\$\{[^}]*\}", "", s) for s in literals if TURKISH_LETTER.search(s))
+    elif path.suffix == ".md":
+        text = re.sub(r"^```.*?^```", "", text, flags=re.MULTILINE | re.DOTALL)
+    else:
+        text = "\n".join(line for line in text.split("\n") if TURKISH_LETTER.search(line))
+    return re.sub(r"`[^`\n]*`|\]\([^)]*\)", "", text)  # code spans and link targets
+
+
+def test_user_facing_text_follows_the_writing_guide_terms():
     found = []
     for path in _user_facing_files():
-        text = path.read_text(encoding="utf-8").lower()
-        found += [f"{path.relative_to(REPO)}: {term}" for term in TURKIFIED_TERMS if term in text]
-    assert not found, "Turkified technical terms (use the English term): " + "; ".join(found)
+        text = _turkish_text(path).replace("İ", "i").lower()
+        found += [f"{path.relative_to(REPO)}: {term}" for term in BANNED_TERMS if re.search(rf"(?<![\w_.-]){re.escape(term)}(?!_)", text)]
+    assert not found, "Terms the writing guide replaces: " + "; ".join(sorted(found))
