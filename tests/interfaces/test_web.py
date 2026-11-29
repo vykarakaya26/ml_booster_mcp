@@ -546,3 +546,14 @@ def test_panel_never_starts_the_search_by_itself():
 def test_group_share_is_a_labelled_sum_with_its_members(brand_client):
     out = brand_client.post("/api/brand/analyze", json={"query": "Tofaş", **PERIOD}, headers=AUTH).json()
     assert out["status"] == "resolved" and out["brand"]["kind"] == "group" and out["group"]["label"] == "üye markaların toplamı"
+
+
+def test_dashboard_reads_the_store_and_labels_features(client):
+    response = client.get("/api/dashboard?sector=otomotiv", headers=AUTH)
+    assert response.status_code == 200
+    data = response.json()
+    assert data["sector"]["name"] == "Otomotiv" and data["last_fetch"] is None
+    assert all(f["info"]["label"] for f in data["features"])
+    assert {s["id"] for s in data["sources"]} >= {"evds3", "odmd", "bkm"}
+    assert client.get("/api/dashboard?sector=../x", headers=AUTH).status_code == 400
+    assert client.get("/api/dashboard", headers=AUTH).status_code == 400

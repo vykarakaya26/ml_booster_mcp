@@ -25,11 +25,12 @@ src/mlbooster/
                      # (single period-string parser), numfmt.py (Turkish number formatting for messages),
                      # observations.py (observation frame contract), services/ (frequency, deflation, features,
                      # chunking, sector_map, quality, distribution, preprocessing, feature_engineering,
-                     # calendar_tr, market_share, brand_resolution, brand_report, brand_features, brand_groups, evidence). Allowed: stdlib + pandas/numpy.
+                     # calendar_tr, market_share, brand_resolution, brand_report, brand_features, brand_groups, evidence, freshness). Allowed: stdlib + pandas/numpy.
                      # NO I/O.
   application/       # ports.py (Protocols), dto.py (FetchRequest: input validation gate), errors.py,
                      # use_cases/ (catalog, series, discovery, panel, health, analysis, modeling, market_share, brand, evidence, research,
-                     # files: ExportTable; sources: SourceGuide, ReadStoredSeries). Depends only on domain.
+                     # files: ExportTable; sources: SourceGuide, ReadStoredSeries; dashboard: the panel's overview, local store only).
+                     # Depends only on domain.
   infrastructure/    # port implementations: providers/ (evds3, sdmx, tuik, bddk, tbb, bkm, tsb, odmd, epdk, epdk_tariffs, btk, epias,
                      # bigquery_trends + bigquery_terms + google_auth/bigquery_rest, registry), http_client.py (SecureHttpClient),
                      # catalog_yaml.py (pydantic → domain), secret_store.py, settings.py, storage/,

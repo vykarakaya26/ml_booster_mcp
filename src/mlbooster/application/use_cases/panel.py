@@ -91,13 +91,13 @@ class BuildPanel:
         Reduces to a single frequency (e.g. previously fetched quarterly copies do not mix with monthly data)."""
         seed = catalog.source(source_id).seed(code)
         df = pd.DataFrame() if refresh else self._store.read(source_id, [code])
-        df = _single_series(df, metric, seed.freq.value if seed else None)
+        df = single_series(df, metric, seed.freq.value if seed else None)
         covered = not df.empty and (
             _covers_start(df, period.start) or _asked_from(self._store.requested_start(source_id, code, metric), period.start)
         )
         if not covered or _is_stale(df):  # fetch with a buffer; for the cache the requested start is sufficient
             request = FetchRequest.create(source_id, [code], _with_history(period.start), period.end, formula=formula)
-            df = _single_series(self._fetch(request, refresh=refresh), metric, seed.freq.value if seed else None)
+            df = single_series(self._fetch(request, refresh=refresh), metric, seed.freq.value if seed else None)
         if df.empty:
             raise ProviderError(f"{code}: veri yok")
         return df
@@ -124,7 +124,7 @@ class BuildPanel:
         return index if freq == "M" else to_frequency(index, Frequency.MONTHLY, freq)  # already lagged
 
 
-def _single_series(df: pd.DataFrame, metric: str, freq: str | None) -> pd.DataFrame:
+def single_series(df: pd.DataFrame, metric: str, freq: str | None) -> pd.DataFrame:
     """One metric at one frequency, aggregate rows only (series with entity rows, e.g. BDDK bank groups, keep their
     total under an empty entity_id)."""
     if df.empty:
