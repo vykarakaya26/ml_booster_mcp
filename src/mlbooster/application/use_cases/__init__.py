@@ -1,4 +1,4 @@
-from mlbooster.application.use_cases.analysis import AuditPanel
+from mlbooster.application.use_cases.analysis import AnalyzeRelations, AuditPanel
 from mlbooster.application.use_cases.brand import (
     AnalyzeBrand,
     BrandFeatures,
@@ -40,6 +40,7 @@ from mlbooster.application.use_cases.trends_mirror import TrendsMirrorControl
 __all__ = [
     "AnalyzeBrand",
     "AnalyzeMarketShare",
+    "AnalyzeRelations",
     "AuditPanel",
     "BrandFeatures",
     "BuildBrandFeatures",

@@ -16,14 +16,15 @@
   --accent-soft: #e6eef8;
   --series-1: #2a78d6;
   --series-2: #eb6834;
-  /* categorical palette for multi-player charts (market share) */
-  --cat-1: #2a78d6; --cat-2: #eb6834; --cat-3: #1a9a83; --cat-4: #c2408c; --cat-5: #7a5bd0;
-  --cat-6: #b07d10; --cat-7: #4b952b; --cat-8: #d14545; --cat-9: #5b6f82; --cat-10: #8a6a44;
+  /* categorical palette (market share): fixed order, validated for colour-vision deficiency; never cycled */
+  --cat-1: #2a78d6; --cat-2: #eb6834; --cat-3: #1baf7a; --cat-4: #eda100; --cat-5: #e87ba4; --cat-6: #008300; --cat-7: #6250d6; --cat-8: #e34948;
   --ok: #1d6b3f;   --ok-bg: #e8f3ec;
   --warn: #8a5a00; --warn-bg: #fbf3e2;
   --crit: #b3261e; --crit-bg: #fbeceb;
   --none: #6f6e69; --none-bg: #f0efec;
   --dot-ok: #0ca30c; --dot-warn: #fab219; --dot-crit: #d03b3b; --dot-none: #c9c7bf;
+  /* heatmaps: diverging blue and red around a neutral midpoint; sequential blue */
+  --heat-neg: #c83c3c; --heat-pos: #256abf; --heat-seq: #1c5cab; --heat-mid: #f0efec; --heat-strong: #ffffff;
   --shadow: 0 1px 2px rgba(22, 24, 29, 0.05);
   --radius: 12px;
   font-family: "Avenir Next", Avenir, "Helvetica Neue", Helvetica, system-ui, sans-serif;
@@ -36,13 +37,11 @@
     --border: rgba(255, 255, 255, 0.10);
     --accent: #3987e5; --accent-soft: #1b2b40;
     --series-1: #3987e5; --series-2: #d95926;
-  --cat-1: #3987e5; --cat-2: #d95926; --cat-3: #2bb39a; --cat-4: #df5ca8; --cat-5: #9b80ee;
-  --cat-6: #d0a32e; --cat-7: #66b544; --cat-8: #ec6b6b; --cat-9: #8ea2b5; --cat-10: #b38f66;
-    --cat-1: #3987e5; --cat-2: #d95926; --cat-3: #2bb39a; --cat-4: #df5ca8; --cat-5: #9b80ee;
-    --cat-6: #d0a32e; --cat-7: #66b544; --cat-8: #ec6b6b; --cat-9: #8ea2b5; --cat-10: #b38f66;
+  --cat-1: #3987e5; --cat-2: #d95926; --cat-3: #199e70; --cat-4: #c98500; --cat-5: #d55181; --cat-6: #0ca30c; --cat-7: #9085e9; --cat-8: #e66767;
     --ok: #5ccf7f; --ok-bg: #16271c; --warn: #f1b84a; --warn-bg: #2c2410;
     --crit: #f08a84; --crit-bg: #2e1615; --none: #a3a29b; --none-bg: #262624;
     --dot-none: #5a5a55;
+    --heat-neg: #c94646; --heat-pos: #2a78d6; --heat-seq: #3987e5; --heat-mid: #2f2f2d; --heat-strong: #ffffff;
     --shadow: none;
   }
 }
@@ -53,11 +52,11 @@
   --border: rgba(255, 255, 255, 0.10);
   --accent: #3987e5; --accent-soft: #1b2b40;
   --series-1: #3987e5; --series-2: #d95926;
-  --cat-1: #3987e5; --cat-2: #d95926; --cat-3: #2bb39a; --cat-4: #df5ca8; --cat-5: #9b80ee;
-  --cat-6: #d0a32e; --cat-7: #66b544; --cat-8: #ec6b6b; --cat-9: #8ea2b5; --cat-10: #b38f66;
+  --cat-1: #3987e5; --cat-2: #d95926; --cat-3: #199e70; --cat-4: #c98500; --cat-5: #d55181; --cat-6: #0ca30c; --cat-7: #9085e9; --cat-8: #e66767;
   --ok: #5ccf7f; --ok-bg: #16271c; --warn: #f1b84a; --warn-bg: #2c2410;
   --crit: #f08a84; --crit-bg: #2e1615; --none: #a3a29b; --none-bg: #262624;
   --dot-none: #5a5a55;
+    --heat-neg: #c94646; --heat-pos: #2a78d6; --heat-seq: #3987e5; --heat-mid: #2f2f2d; --heat-strong: #ffffff;
   --shadow: none;
 }
 
@@ -335,3 +334,76 @@ textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-siz
 .spark rect { fill: transparent; }
 .bar.wide { width: 100%; min-width: 120px; height: 8px; }
 .bar.wide i { display: block; height: 100%; background: var(--series-1); border-radius: 0 4px 4px 0; }
+
+/* --- segmented switch --- */
+.segmented { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; align-self: flex-start; }
+.segmented button { background: none; color: var(--ink-2); border: 1px solid transparent; font-weight: 500; min-height: 30px; padding: 3px 12px; border-radius: 7px; font-size: 13px; }
+.segmented button:hover { color: var(--ink); filter: none; }
+.segmented button[aria-pressed="true"] { background: var(--surface); color: var(--ink); border-color: var(--axis); font-weight: 600; box-shadow: var(--shadow); }
+
+/* --- heatmaps --- */
+/* positioned, so the screen-reader text inside cells cannot widen the page */
+.heat-wrap { position: relative; overflow: auto; max-height: 560px; border: 1px solid var(--border); border-radius: 10px; }
+table.heat { border-collapse: separate; border-spacing: 2px; width: 100%; font-size: 12px; font-variant-numeric: tabular-nums; }
+table.heat th, table.heat td { border: none; padding: 6px 8px; text-align: center; vertical-align: middle; }
+table.heat thead th { position: sticky; top: 0; background: var(--surface); color: var(--ink-2); font-weight: 600; max-width: 170px; min-width: 44px; z-index: 2; }
+table.heat tbody th { position: sticky; left: 0; background: var(--surface); color: var(--ink-2); font-weight: 500; text-align: left; z-index: 1; }
+table.heat tbody th span { display: block; max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+table.heat td.corner { position: sticky; top: 0; left: 0; background: var(--surface); z-index: 3; }
+table.heat td { border-radius: 4px; white-space: nowrap; color: var(--ink); min-width: 44px; }
+table.heat td.strong { color: var(--heat-strong); }
+table.heat td.empty { color: var(--muted); background: var(--surface-2); }
+table.heat td.clickable { cursor: pointer; }
+table.heat td.clickable:hover, table.heat td.selected { outline: 2px solid var(--ink); outline-offset: -2px; }
+table.heat td:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+table.heat.compact { table-layout: auto; }
+.grid-2 table.heat tbody th span { max-width: 170px; }
+.card ul li { margin: 3px 0; }
+table.heat.compact td { min-width: 34px; height: 26px; padding: 0 3px; font-size: 11px; }
+table.heat.compact thead th { min-width: 34px; padding: 4px 2px; font-size: 11px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.heat-legend { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 12px; color: var(--ink-2); }
+.heat-legend .ramp { width: 160px; height: 10px; border-radius: 999px; background: linear-gradient(90deg, var(--heat-mid), var(--heat-seq)); }
+.heat-legend .ramp.diverging { background: linear-gradient(90deg, var(--heat-neg), var(--heat-mid), var(--heat-pos)); }
+
+/* --- relations --- */
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 18px; align-items: start; }
+.tiles.compact { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tiles.compact .value { font-size: 20px; }
+.chart.scatter { width: 100%; height: auto; max-width: 560px; }
+.chart.scatter .point { fill: var(--series-1); fill-opacity: 0.6; stroke: var(--surface); stroke-width: 1; }
+.chart.scatter .point:hover { fill-opacity: 1; }
+@media (max-width: 1180px) { .pair { grid-template-columns: 1fr; } }
+
+/* --- CRISP-DM strip --- */
+.crisp { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.crisp li > a, .crisp li > div { display: flex; gap: 10px; align-items: flex-start; height: 100%; padding: 10px 12px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); color: var(--ink); text-decoration: none; }
+.crisp li > a:hover { border-color: var(--accent); }
+.crisp b { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; flex: none; font-size: 11.5px; border: 1px solid var(--axis); color: var(--ink-2); }
+.crisp span { display: flex; flex-direction: column; min-width: 0; }
+.crisp strong { font-size: 13px; font-weight: 600; }
+.crisp small { font-size: 11.5px; color: var(--muted); }
+.crisp .done b { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.crisp .active b { border: 2px solid var(--accent); color: var(--accent); }
+.crisp .outside > div { background: transparent; border-style: dashed; }
+.crisp .outside strong { color: var(--ink-2); font-weight: 500; }
+@media (max-width: 1180px) { .crisp { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .crisp { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { table.heat tbody th span { max-width: 118px; } }
+
+/* --- analyst readings --- */
+.reading { background: var(--surface-2); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 10px; padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; }
+.reading > strong { font-size: 12.5px; color: var(--ink); }
+.reading ul { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 13.5px; }
+.reading li { margin: 2px 0; max-width: 100ch; }
+.readings { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
+@media (max-width: 600px) { .readings { grid-template-columns: 1fr; } }
+.kpi-note { color: var(--ink-2); font-size: 12.5px; border-top: 1px solid var(--grid); padding-top: 6px; margin-top: auto; }
+
+/* --- calendar heatmap on the overview: both years share the same column widths --- */
+.heat-year { display: flex; flex-direction: column; gap: 6px; }
+.heat-year table.heat { table-layout: fixed; min-width: 860px; }
+.heat-year table.heat td.corner { width: 230px; }
+.heat-year table.heat tbody th span { max-width: 210px; }
+.heat-year table.heat td { padding: 6px 2px; min-width: 0; }
+

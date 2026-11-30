@@ -1,6 +1,8 @@
 // ML Booster local panel. No external libraries; the DOM is filled via textContent only (never innerHTML).
 // Layout rule: summary first (finding sentence + KPI cards), then details; every view ends with a source/period stamp.
 import { lineChart, barChart } from "./charts.js";
+import { heatmap, heatLegend } from "./heatmap.js";
+import { relationsView } from "./relations.js";
 import { GLOSSARY } from "./glossary.js";
 
 const TOKEN = document.querySelector('meta[name="mlb-token"]').content;
@@ -51,7 +53,10 @@ const cap = (text) => (text ? text[0].toLocaleUpperCase("tr") + text.slice(1) : 
 function valueText(info, v) {
   if (v === null || v === undefined) return "—";
   if (!info) return num(v, 3);
-  if (info.transform === "log_diff") return `${v >= 0 ? "+" : "−"}%${nf(1).format(Math.abs(v) * 100)}`;
+  if (info.transform === "log_diff") {
+    const size = nf(Math.abs(v) < 0.01 ? 2 : 1).format(Math.abs(v) * 100); // daily changes are small
+    return `${size === "0" ? "" : v > 0 ? "+" : "−"}%${size}`;
+  }
   if (info.transform === "yoy_pct" || info.unit.startsWith("yüzde")) return pctText(v, 2);
   return num(v, 2);
 }
@@ -151,6 +156,12 @@ function viewHead(eyebrow, title, text) {
   return h("div", { class: "view-head" }, eyebrow ? h("span", { class: "eyebrow" }, eyebrow) : null, h("h1", {}, title), text ? h("p", {}, text) : null);
 }
 
+// What an analyst would note next to a chart or table; the sentences come from the server, computed from the data.
+function reading(sentences, title = "Analist yorumu") {
+  if (!sentences?.length) return null;
+  return h("div", { class: "reading" }, h("strong", {}, title), h("ul", {}, sentences.map((text) => h("li", {}, text))));
+}
+
 function summary(...sentences) {
   return h("section", { class: "summary", "aria-label": "Özet" }, h("h2", {}, "Özet"), sentences.filter(Boolean).map((s) => h("p", {}, ...[].concat(s))));
 }
@@ -203,16 +214,42 @@ function openGlossary(key) {
 
 // --- durum ------------------------------------------------------------------------------------------------
 
-const state = { meta: null, sectors: [], maps: new Map(), panels: new Map(), audits: new Map(), share: null, shareSeries: null };
+const state = { meta: null, sectors: [], maps: new Map(), panels: new Map(), audits: new Map(), relations: new Map(), share: null, shareSeries: null };
 
 const PREFS_KEY = "mlbooster-panel";
 function loadPrefs() { try { return JSON.parse(localStorage.getItem(PREFS_KEY)) || {}; } catch { return {}; } }
 function savePrefs(patch) { try { localStorage.setItem(PREFS_KEY, JSON.stringify({ ...loadPrefs(), ...patch })); } catch { /* özel pencere */ } }
 
+// --- period filter: months are chosen; it opens on the last five years and never goes past today ----------------
+const YEARS_SHOWN = 5;
+const FIRST_MONTH = "1950-01";
+const monthValue = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+const defaultPeriod = (now = new Date()) => ({ start: monthValue(new Date(now.getFullYear() - YEARS_SHOWN, now.getMonth(), 1)), end: monthValue(now) });
+// The last day of a "yyyy-mm" month.
+const lastDayOf = (month) => `${month}-${new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate()}`;
+
 function scope() {
-  const start = $("#start").value;
-  const end = $("#end").value;
-  return { sector: $("#sector").value, start: start ? `${start}-01` : state.meta.default_start, end: end ? `${end}-28` : undefined };
+  const { start, end } = { start: $("#start").value, end: $("#end").value };
+  const current = defaultPeriod().end;
+  // The current month (or nothing) means "through today", so the newest day is always included.
+  return { sector: $("#sector").value, start: `${start || defaultPeriod().start}-01`, end: end && end < current ? lastDayOf(end) : undefined };
+}
+
+function initPeriod() {
+  const inputs = { start: $("#start"), end: $("#end") };
+  const fallback = defaultPeriod();
+  for (const [id, input] of Object.entries(inputs)) {
+    input.min = FIRST_MONTH;
+    input.max = fallback.end;
+    input.value = fallback[id];
+    input.addEventListener("change", () => {
+      // A typed month can bypass min and max.
+      if (!/^\d{4}-\d{2}$/.test(input.value) || input.value < FIRST_MONTH) input.value = fallback[id];
+      if (input.value > fallback.end) input.value = fallback.end;
+      if (inputs.start.value > inputs.end.value) (id === "start" ? inputs.end : inputs.start).value = input.value;
+      route();
+    });
+  }
 }
 const scopeKey = (extra = {}) => JSON.stringify({ ...scope(), ...extra });
 const sectorName = () => state.sectors.find((s) => s.id === $("#sector").value)?.name || $("#sector").value;
@@ -318,11 +355,20 @@ function sectorDashboard(d) {
     ...(c.pending ? [["warn", `Seri kodu bekleyen feature: ${c.pending}`, "Nasıl tamamlayacağınız veri kaynağı haritasında yazıyor.", "#harita"]] : []),
   ];
   return [
+    crispStrip(d),
     h("div", { class: "metrics", role: "group", "aria-label": "Sektör durumu" },
       metric("Güncel feature", `${c.current} / ${c.features}`, "Depoda güncel verisi olanlar", "#panel", c.current ? "ok" : ""),
       metric("Güncellenmeyen", nf(0).format(c.stale), "Yeni dönemi gelmiş olması gerekenler", "#kalite", c.stale ? "warn" : ""),
       metric("Henüz veri yok", nf(0).format(c.no_data + c.not_stored), "Çekilmemiş ya da saklanmayan", "#panel", ""),
       metric("Eksik erişim bilgisi", nf(0).format(d.missing_credentials.length), "Bu sektörün kaynaklarında", "#saglik", d.missing_credentials.length ? "crit" : "")),
+    reading([
+      `${c.features} feature'ın ${[`${c.current} tanesi güncel`,
+        c.stale ? `${c.stale} tanesi güncellenmiyor` : null,
+        c.no_data + c.not_stored ? `${c.no_data + c.not_stored} tanesinin depoda verisi yok` : null,
+        c.pending ? `${c.pending} tanesi seri kodu bekliyor` : null].filter(Boolean).join(", ")}.`,
+      ...d.comments.heat.now,
+      ...d.comments.share.slice(0, 1),
+    ], "Analist özeti"),
     h("section", { class: "card" },
       h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Dikkat isteyenler"), h("p", {}, problems.length ? "Önce bunları giderin." : "Bekleyen bir sorun yok."))),
       problems.length ? h("ul", { class: "attention" }, problems.slice(0, 6).map(([tone, title, text, href]) =>
@@ -334,15 +380,63 @@ function sectorDashboard(d) {
       h("div", { class: "kpi-value" }, valueText(f.info, f.value)),
       h("div", { class: "sub" }, f.previous === null ? "Önceki dönem yok" : `Önceki döneme göre ${deltaText(f.info, f.value, f.previous)}`),
       sparkline(f.history, (v) => valueText(f.info, v)),
-      h("div", { class: "sub" }, `${periodLabel(f.date, "M")} · ${f.info?.source_owner || f.source}${f.info?.real ? " · reel" : ""}`))))
+      h("div", { class: "sub" }, `${periodLabel(f.date, "M")} · ${f.info?.source_owner || f.source}${f.info?.real ? " · reel" : ""}`),
+      f.comment ? h("p", { class: "kpi-note" }, f.comment) : null)))
       : emptyState("Bu sektörün feature'ları için depoda veri yok", blocked && !unfetched
         ? "Önce eksik erişim bilgisini ekleyin. Ardından \"Feature paneli\" ekranında paneli oluşturun."
         : "\"Feature paneli\" ekranında paneli oluşturun. Veriler çekildikçe bu ekran dolar."),
-    d.market_share ? shareSummary(d.market_share) : null,
+    shown.length > 1 ? heatStrip(shown, d.comments.heat.pattern) : null,
+    d.market_share ? shareSummary(d.market_share, d.comments.share) : null,
   ];
 }
 
-function shareSummary(m) {
+// Where the work stands, in CRISP-DM order. The last three phases belong to the user's own ML tool.
+function crispStrip(d) {
+  const c = d.counts;
+  const ready = c.features - c.pending;
+  const stored = c.current + c.stale;
+  const steps = [
+    ["İşi anlama", `${ready} / ${c.features} feature'ın serisi belli`, "#harita", ready === c.features ? "done" : "active"],
+    ["Veriyi anlama", `${stored} / ${ready} feature'ın verisi var`, stored ? "#iliski" : "#kalite", ready && c.current === ready ? "done" : stored ? "active" : ""],
+    ["Veri hazırlama", stored ? "Panel ve dışa aktarma" : "Önce veri gerekir", "#panel", stored ? "active" : ""],
+    ["Modelleme", "Kendi ML aracınızda"], ["Değerlendirme", "Kendi ML aracınızda"], ["Yayına alma", "Kendi ML aracınızda"],
+  ];
+  return h("ol", { class: "crisp", "aria-label": "CRISP-DM aşamaları" }, steps.map(([title, note, href, state], i) => {
+    const content = [h("b", {}, String(i + 1)), h("span", {}, h("strong", {}, title), h("small", {}, note))];
+    return h("li", { class: href ? state || "open" : "outside" }, href ? h("a", { href }, content) : h("div", {}, content));
+  }));
+}
+
+function heatStrip(features, notes) {
+  // Calendar years, January to December: the year of the newest observation and the one before it.
+  const newest = Math.max(...features.flatMap((f) => f.history.map((p) => Number(p.date.slice(0, 4)))));
+  const rows = features.map((f) => {
+    const shown = f.history.filter((p) => Number(p.date.slice(0, 4)) >= newest - 1);
+    const byMonth = new Map(shown.map((p) => [p.date.slice(0, 7), p.value]));
+    const values = shown.map((p) => p.value);
+    const mean = values.reduce((a, b) => a + b, 0) / values.length;
+    const std = Math.sqrt(values.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, values.length - 1));
+    return { f, byMonth, mean, std, label: f.info?.label || f.feature };
+  });
+  const block = (year) => {
+    const at = (r, c) => rows[r].byMonth.get(`${year}-${String(c + 1).padStart(2, "0")}`) ?? null;
+    return h("div", { class: "heat-year" }, h("h3", {}, String(year)), heatmap({
+      caption: `${year} yılında feature'lar`,
+      rows: rows.map((r) => ({ label: r.label })), cols: MONTHS.map((name) => ({ label: name.slice(0, 3), hint: `${name} ${year}` })),
+      value: at, colour: (r, c) => (rows[r].std ? (at(r, c) - rows[r].mean) / rows[r].std : 0), high: 2.5,
+      text: (v, r) => cellText(rows[r].f.info, v), tip: (r, c) => `${rows[r].label}, ${MONTHS[c]} ${year}: ${valueText(rows[r].f.info, at(r, c))}`,
+    }));
+  };
+  return h("section", { class: "card" },
+    h("div", { class: "card-head" },
+      h("div", {}, h("h2", {}, "Aylara göre ısı haritası"), h("p", {}, "Ocak'tan Aralık'a, son iki takvim yılı. Renk, değerin satırın kendi ortalamasına uzaklığıdır.")),
+      h("a", { href: "#iliski" }, "İlişki analizi")),
+    block(newest - 1), block(newest),
+    heatLegend({ low: "ortalamanın altında", high: "ortalamanın üstünde" }),
+    reading(notes));
+}
+
+function shareSummary(m, notes) {
   const who = entityForms(m.noun);
   return h("section", { class: "card" },
     h("div", { class: "card-head" },
@@ -354,12 +448,21 @@ function shareSummary(m) {
       { label: "Pay", num: true, render: (r) => sharePct(r.share, 1) },
       { label: "", render: (r) => { const fillBar = h("i"); fillBar.style.width = `${Math.min(100, (r.share / m.rows[0].share) * 100)}%`; return h("div", { class: "bar wide", "aria-hidden": "true" }, fillBar); } },
       { label: "Bir yıllık değişim", num: true, render: (r) => (r.change_pp === null ? "—" : ppText(r.change_pp, 1)) },
-    ], m.rows));
+    ], m.rows),
+    reading(notes));
 }
 
 function sourceDashboard(d) {
   const withData = d.sources.filter((s) => s.series_stored);
+  const late = d.sources.filter((s) => s.series_stale);
+  const locked = d.sources.filter((s) => s.credentials_missing.length);
+  const listed = (items) => items.map((s) => s.name).join("; ");
   return [
+    reading([
+      `${d.sources.length} kaynağın ${withData.length} tanesinden depoda veri var.`,
+      late.length ? `Güncellenmeyen serisi olan kaynaklar: ${listed(late)}.` : withData.length ? "Depodaki serilerin tamamı güncel görünüyor." : null,
+      locked.length ? `Erişim bilgisi eklenince kullanılabilecek kaynaklar: ${listed(locked)}.` : "Erişim bilgisi bekleyen kaynak yok.",
+    ].filter(Boolean), "Analist özeti"),
     h("div", { class: "metrics", role: "group", "aria-label": "Kaynak durumu" },
       metric("Verisi olan kaynak", `${withData.length} / ${d.sources.length}`, "Yerel depoda", "#saglik", ""),
       metric("Depodaki seri", nf(0).format(d.stored_series), "Bütün kaynaklar", "#harita", ""),
@@ -428,7 +531,7 @@ views.harita = async (root) => {
   };
 
   fill(root,
-    viewHead("Adım 1", `${m.sector.name}: veri kaynakları ve feature'lar`, "Sektörünüzün kaynakları ve modelde kullanacağınız feature'lar. Hazır olanlar bir sonraki adımda panele dönüşür."),
+    viewHead("CRISP-DM · 1. İşi anlama", `${m.sector.name}: veri kaynakları ve feature'lar`, "Sektörünüzün kaynakları ve modelde kullanacağınız feature'lar. Hazır olanlar bir sonraki adımda panele dönüşür."),
     summary(
       [h("strong", {}, `${m.sector.name} için ${m.macro_features.length} feature tanımlı; ${ready} tanesi kullanıma hazır.`),
         sourceNames.length ? ` Hazır feature'ların kaynakları: ${sourceNames.join(", ")}.` : ""],
@@ -460,6 +563,95 @@ views.harita = async (root) => {
     stampBar({ sources: m.sources.map((s) => s.owner).join(", "), note: "Katalog bilgisi; veri çekilmedi" }),
   );
 };
+
+// --- series as tables -------------------------------------------------------------------------------------------
+// How far a value is from the series' own mean, in standard deviations; the heat colours use it.
+const zScore = (v, stats) => (v === null || !stats?.std ? null : (v - stats.mean) / stats.std);
+const Z_FULL = 2.5; // the colour is strongest from this many standard deviations
+const periodText = (iso, freq) => (freq === "M" ? monthName(iso) : dateTR(iso));
+
+function seriesTables(m, p) {
+  const info = m.feature_info;
+  let shown = 36;
+  let tint = loadPrefs().tint !== false;
+  const box = h("div", { class: "stack" });
+  const draw = () => {
+    const from = Math.max(0, p.dates.length - shown);
+    const index = Array.from({ length: p.dates.length - from }, (_, k) => p.dates.length - 1 - k); // newest first
+    fill(box,
+      heatmap({
+        caption: "Panel serileri, en yeni dönem üstte",
+        rows: index.map((i) => ({ label: periodText(p.dates[i], p.freq) })),
+        cols: p.features.map((f) => ({ label: labelOf(m, f), hint: f })),
+        value: (r, c) => p.columns[p.features[c]][index[r]],
+        colour: (r, c) => (tint ? zScore(p.columns[p.features[c]][index[r]], p.stats[p.features[c]]) ?? NaN : NaN),
+        text: (v, r, c) => valueText(info[p.features[c]], v), high: Z_FULL,
+        tip: (r, c) => `${labelOf(m, p.features[c])}, ${periodText(p.dates[index[r]], p.freq)}: ${valueText(info[p.features[c]], p.columns[p.features[c]][index[r]])}`,
+      }),
+      from > 0 ? h("div", { class: "button-row" },
+        h("button", { type: "button", class: "ghost small", onclick: () => { shown += 60; draw(); } }, "Daha eski dönemleri göster"),
+        h("button", { type: "button", class: "ghost small", onclick: () => { shown = p.dates.length; draw(); } }, `Tamamını göster (${p.dates.length} dönem)`)) : null);
+  };
+  draw();
+  const stat = (label, get) => ({ label, num: true, render: (r) => (r.s.n ? get(r.s, info[r.f]) : "—") });
+  return [
+    h("section", { class: "card" },
+      h("div", { class: "card-head" },
+        h("div", {}, h("h2", {}, "Seriler"), h("p", {}, "Modelinizin kullanacağı değerler. Tamamını CSV ya da Parquet olarak indirebilirsiniz.")),
+        h("label", { class: "inline-check" }, h("input", { type: "checkbox", checked: tint, onchange: (e) => { tint = e.target.checked; savePrefs({ tint }); draw(); } }), "Hücreleri renklendir")),
+      box,
+      heatLegend({ low: "ortalamanın altında", high: "ortalamanın üstünde", mid: "renk, serinin kendi ortalamasından uzaklığıdır" }),
+      reading(p.comments.table)),
+    h("section", { class: "card" },
+      h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Betimsel istatistikler"), h("p", {}, "Her serinin gözlem aldığı dönem için."))),
+      table([
+        { label: "Feature", render: (r) => featureTitle(m, r.f) },
+        stat("Gözlem", (s) => nf(0).format(s.n)),
+        stat("Eksik", (s) => ratioPct(s.missing_ratio)),
+        stat("Ortalama", (s, i) => valueText(i, s.mean)),
+        stat("Standart sapma", (s) => num(s.std, 4)),
+        stat("En düşük", (s, i) => valueText(i, s.min)),
+        stat("Medyan", (s, i) => valueText(i, s.median)),
+        stat("En yüksek", (s, i) => valueText(i, s.max)),
+        stat("Son değer", (s, i) => valueText(i, s.latest)),
+      ], p.features.map((f) => ({ f, s: p.stats[f] })), { scroll: true })),
+    h("section", { class: "card" },
+      h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Seri bazında yorum"), h("p", {}, "Her serinin son durumu, panelin kapsadığı döneme göre."))),
+      h("div", { class: "readings" }, p.features.map((f) => reading(p.comments.series[f],
+        info[f] && info[f].transform !== "level" ? `${labelOf(m, f)} · ${info[f].transform_label}` : labelOf(m, f))))),
+  ];
+}
+
+function calendarHeat(m, p) {
+  const info = m.feature_info;
+  const pick = h("select", { "aria-label": "Feature" }, p.features.map((f) => h("option", { value: f }, labelOf(m, f))));
+  const box = h("div", { class: "stack" });
+  const draw = () => {
+    const f = pick.value;
+    const cells = new Map(); // "yyyy-mm" → last value in that month
+    p.dates.forEach((d, i) => { if (p.columns[f][i] !== null) cells.set(d.slice(0, 7), p.columns[f][i]); });
+    const years = [...new Set([...cells.keys()].map((k) => k.slice(0, 4)))].sort().reverse();
+    const values = [...cells.values()];
+    const [low, high] = [Math.min(...values), Math.max(...values)];
+    const diverging = low < 0 && high > 0;
+    const at = (r, c) => cells.get(`${years[r]}-${String(c + 1).padStart(2, "0")}`) ?? null;
+    fill(box,
+      heatmap({
+        caption: `${labelOf(m, f)}: yıl ve ay`, rows: years.map((y) => ({ label: y })),
+        cols: MONTHS.map((name) => ({ label: name.slice(0, 3), hint: name })), value: at,
+        text: (v) => cellText(info[f], v), diverging, low, high: diverging ? Math.max(-low, high) : high,
+        tip: (r, c) => `${MONTHS[c]} ${years[r]}: ${valueText(info[f], at(r, c))}`,
+      }),
+      heatLegend({ low: valueText(info[f], diverging ? -Math.max(-low, high) : low), high: valueText(info[f], diverging ? Math.max(-low, high) : high), diverging, mid: diverging ? "orta: sıfır" : null }),
+      reading([...(p.comments.calendar[f] || []), ...(p.comments.series[f] || []).slice(0, 1)]));
+  };
+  pick.addEventListener("change", draw);
+  draw();
+  return h("section", { class: "card" },
+    h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Yıl ve ay ısı haritası"), h("p", {}, p.freq === "M" ? "Mevsimsel desen ve rejim değişimleri yan yana görünür." : "Her hücre ayın son değeridir.")),
+      h("label", { class: "field" }, h("span", {}, "Feature"), pick)),
+    box);
+}
 
 views.panel = async (root) => {
   const sector = $("#sector").value;
@@ -496,6 +688,7 @@ views.panel = async (root) => {
         h("div", { class: "meta" }, h("h3", {}, i?.label || f), i ? h("span", { class: "chip accent" }, i.transform_label) : null),
         h("p", { class: "headline" }, h("strong", {}, valueText(i, v)), idx !== null ? `${monthName(p.dates[idx])}` : "", d ? ` · önceki döneme göre ${d}` : ""),
         lineChart({ dates: p.dates, series: [{ name: i?.label || f, values: p.columns[f], color: "var(--series-1)" }], height: 140, compact: true, format: (x) => valueText(i, x) }),
+        reading(p.comments.series[f], "Yorum"),
         h("details", { class: "about" }, h("summary", {}, "Bu veri hakkında"),
           h("div", {}, h("p", {}, i?.description || ""),
             h("p", {}, h("strong", {}, "Kaynak: "), `${i?.source_name || ""}${i?.series ? ` · seri kodu ${i.series}` : ""}`),
@@ -515,7 +708,22 @@ views.panel = async (root) => {
         h("span", {}, labelOf(m, f), h("small", {}, info[f]?.transform_label || f)))));
     draw();
     const skipped = Object.entries(p.skipped);
-    const rows = p.dates.slice(-12).map((d, k, arr) => ({ date: d, idx: p.dates.length - arr.length + k }));
+    const chartsView = [
+      h("section", { class: "card" },
+        h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Gösterilecek feature'lar"), h("p", {}, "Her feature kendi ölçeğinde, ayrı bir grafikte gösterilir. Seçiminizi bu tarayıcı hatırlar."))),
+        picks),
+      grid,
+    ];
+    const body = h("div", { class: "stack" });
+    const VIEWS = { charts: "Grafikler", table: "Seri tablosu", heat: "Isı haritası" };
+    let mode = VIEWS[loadPrefs().panelView] ? loadPrefs().panelView : "table";
+    const tabs = h("div", { class: "segmented", role: "group", "aria-label": "Panel görünümü" });
+    const drawView = () => {
+      fill(tabs, Object.entries(VIEWS).map(([k, label]) => h("button", { type: "button", "aria-pressed": String(k === mode),
+        onclick: () => { mode = k; savePrefs({ panelView: k }); drawView(); } }, label)));
+      fill(body, mode === "charts" ? chartsView : mode === "table" ? seriesTables(m, p) : calendarHeat(m, p));
+    };
+    drawView();
     const period = p.dates.length ? `${monthName(p.dates[0])} – ${monthName(p.dates.at(-1))}` : "—";
     fill(out,
       summary(
@@ -527,14 +735,8 @@ views.panel = async (root) => {
         tile("Panele eklenemeyen", skipped.length, skipped.length ? "nedenleri aşağıda" : "yok"),
         tile("Frekans", { M: "Aylık", W: "Haftalık", B: "İş günü" }[p.freq], "dönem sonu takvimi")),
       todo("Yapılması gerekenler", skipped.map(([f, r]) => skippedAdvice(m, f, r))),
-      h("section", { class: "card" },
-        h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Gösterilecek feature'lar"), h("p", {}, "Her feature kendi ölçeğinde, ayrı bir grafikte gösterilir. Seçiminizi bu tarayıcı hatırlar."))),
-        picks),
-      grid,
-      h("section", { class: "card" },
-        h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Panelin son 12 dönemi"), h("p", {}, "Modelinizin kullanacağı tablo. Tamamını CSV ya da Parquet olarak indirebilirsiniz."))),
-        table([{ label: "Dönem", render: (r) => monthName(r.date) },
-          ...p.features.map((f) => ({ label: h("span", {}, labelOf(m, f), h("span", { class: "code" }, f)), num: true, render: (r) => valueText(info[f], p.columns[f][r.idx]) }))], rows)),
+      tabs,
+      body,
       stampBar({ sources: sourcesOf(m), generated: stampTime(p.generated_at), period, missing: skipped.length ? `${skipped.length} feature panele eklenemedi` : "yok" }),
     );
   };
@@ -547,7 +749,7 @@ views.panel = async (root) => {
   }, out));
 
   fill(root,
-    viewHead("Adım 2", `${m.sector.name}: feature paneli`, "Hazır feature'lar tek bir takvimde birleştirilir. Günlük ve haftalık veriler aylığa çevrilir; çeyreklik veriler yeni değer açıklanana kadar sonraki aylara taşınır."),
+    viewHead("CRISP-DM · 3. Veri hazırlama", `${m.sector.name}: feature paneli`, "Hazır feature'lar tek bir takvimde birleştirilir. Günlük ve haftalık veriler aylığa çevrilir; çeyreklik veriler yeni değer açıklanana kadar sonraki aylara taşınır."),
     h("section", { class: "card" },
       h("div", { class: "controls" },
         h("label", { class: "field" }, h("span", {}, "Frekans"), freq),
@@ -697,7 +899,7 @@ views.kalite = async (root) => {
   }, out));
 
   fill(root,
-    viewHead("Adım 3", `${m.sector.name}: veri kalitesi`, "Modellemeden önce feature'ları denetleyin: güncellenmeyen seriler, eksik değerler, outlier'lar, yapısal kırılmalar ve yüksek korelasyonlu feature çiftleri."),
+    viewHead("CRISP-DM · 2. Veriyi anlama", `${m.sector.name}: veri kalitesi`, "Modellemeden önce feature'ları denetleyin: güncellenmeyen seriler, eksik değerler, outlier'lar, yapısal kırılmalar ve yüksek korelasyonlu feature çiftleri."),
     h("section", { class: "card" }, h("div", { class: "button-row" }, run,
       h("span", { class: "caption" }, "Bulgular üç düzeye ayrılır: kritik (modellemeden önce giderin), uyarı (inceleyin) ve bilgi (model tercihlerinizi etkiler)."))),
     out,
@@ -706,6 +908,11 @@ views.kalite = async (root) => {
   if (cached) render(cached);
   else out.append(emptyState("Denetim henüz çalıştırılmadı", "\"Denetimi başlat\" düğmesine basın. Panel henüz yoksa otomatik oluşturulur."));
 };
+
+views.iliski = (root) => relationsView({
+  h, fill, num, nf, monthName, postJSON, busy, scope, scopeKey, sectorMap, labelOf, table, tile, status, viewHead, summary,
+  stampBar, stampTime, sourcesOf, emptyState, todo, skippedAdvice, term, valueText, savePrefs, loadPrefs, reading, cache: state.relations,
+})(root);
 
 views.saglik = async (root) => {
   const run = h("button", { type: "button" }, "Kaynakları denetle");
@@ -733,7 +940,7 @@ views.saglik = async (root) => {
 
 // --- market share and competitors -----------------------------------------------------------------
 
-const SHARE_COLORS = Array.from({ length: 10 }, (_, i) => `var(--cat-${i + 1})`);
+const SHARE_COLORS = Array.from({ length: 8 }, (_, i) => `var(--cat-${i + 1})`);
 const SHARE_REST = { "Diğer markalar": "var(--muted)", "Diğer bankalar": "var(--muted)", "Diğer gruplar": "var(--muted)", "Diğer şirketler": "var(--muted)", "Listelenmeyen": "var(--axis)" };
 const MAX_TABLE_BYTES = 8 * 1024 * 1024 - 16 * 1024; // the API caps the request at 8 MB; room for the JSON envelope
 const SAMPLE = { url: "/static/sample_market_share.csv", name: "sample_market_share.csv" };
@@ -746,6 +953,15 @@ const ppText = (v, d = 1) => (v === null || v === undefined ? "—" : `${signed(
 const signedPct = (v, d = 1) => (v === null || v === undefined ? "—" : `${signOf(v, d)}%${fx(d).format(Math.abs(v))}`);
 const sharePct = (v, d = 1) => (v === null || v === undefined ? "—" : `%${fx(d).format(v)}`);
 const plainSigned = (v, d) => (v === null || v === undefined ? "—" : `${v < 0 && signOf(v, d) ? "−" : ""}${fx(d).format(Math.abs(v))}`);
+// A heatmap cell has little room: one decimal, and large levels in compact notation.
+const compactNumber = new Intl.NumberFormat("tr-TR", { notation: "compact", maximumFractionDigits: 1 });
+function cellText(info, v) {
+  if (v === null || v === undefined) return "–";
+  if (info?.transform === "log_diff") return signedPct(v * 100, Math.abs(v) < 0.01 ? 2 : 1);
+  if (info?.transform === "yoy_pct" || info?.unit.startsWith("yüzde")) return pctText(Math.abs(v) < 0.05 ? 0 : v, 1); // no "−%0"
+  if (Math.abs(v) >= 10000) return compactNumber.format(v);
+  return nf(Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 1 ? 1 : 3).format(v);
+}
 const lastValue = (arr) => [...(arr || [])].reverse().find((v) => v !== null && v !== undefined) ?? null;
 const tableFormat = (text, name) => (/\.json$/i.test(name || "") || /^\s*[[{]/.test(text) ? "json" : "csv");
 const byteSize = (text) => new Blob([text]).size;
@@ -1212,7 +1428,7 @@ views.pazar = async (root) => {
     let k = 0;
     const history = Object.entries(r.share_history.series).map(([name, values]) => {
       const isFocus = name === p.focus;
-      const color = SHARE_REST[name] || SHARE_COLORS[k++ % SHARE_COLORS.length];
+      const color = SHARE_REST[name] || SHARE_COLORS[k++] || "var(--ink-2)";
       return { name, values, color, width: isFocus ? 3.5 : null, dash: SHARE_REST[name] ? "4 4" : null };
     });
     const who = entityForms(r.entity_noun);
@@ -1324,7 +1540,7 @@ views.pazar = async (root) => {
     let k = 0;
     const shareSeries = Object.entries(r.shares.series).map(([name, values]) => {
       const isFocus = name === meta.focus;
-      const color = SHARE_REST[name] || SHARE_COLORS[k++ % SHARE_COLORS.length];
+      const color = SHARE_REST[name] || SHARE_COLORS[k++] || "var(--ink-2)";
       return { name: isFocus ? `${name} (odak)` : name, values, color, width: isFocus ? 3.5 : null, dash: SHARE_REST[name] ? "4 4" : null };
     });
 
@@ -1559,10 +1775,8 @@ async function init() {
   }
   const sel = $("#sector");
   sel.replaceChildren(...state.sectors.map((s) => h("option", { value: s.id, selected: s.id === (prefs.sector || "bankacilik") }, s.name)));
-  $("#start").value = prefs.start || state.meta.default_start.slice(0, 7);
-  $("#end").value = prefs.end || "";
+  initPeriod();
   sel.addEventListener("change", () => { savePrefs({ sector: sel.value }); route(); });
-  for (const id of ["start", "end"]) $(`#${id}`).addEventListener("change", (e) => { savePrefs({ [id]: e.target.value }); route(); });
   addEventListener("hashchange", route);
   route();
 }

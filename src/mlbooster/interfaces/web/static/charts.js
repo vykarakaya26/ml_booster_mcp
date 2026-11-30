@@ -231,3 +231,35 @@ export function barChart(items, { format = fmtNum } = {}) {
   }
   return wrap;
 }
+
+// One point per period; both axes are labelled with the series names. Hover shows the period and both values.
+export function scatterChart({ points, xName, yName, xFormat = fmtNum, yFormat = fmtNum }) {
+  if (!points.length) return div("muted small", "Veri yok.");
+  const W = 460, H = 300, m = { t: 12, r: 16, b: 38, l: 76 };
+  const range = (values) => {
+    let lo = Math.min(...values), hi = Math.max(...values);
+    const pad = (hi - lo || Math.abs(hi) || 1) * 0.06;
+    return [lo - pad, hi + pad];
+  };
+  const [x0, x1] = range(points.map((p) => p.x));
+  const [y0, y1] = range(points.map((p) => p.y));
+  const x = (v) => m.l + ((v - x0) / (x1 - x0)) * (W - m.l - m.r);
+  const y = (v) => H - m.b - ((v - y0) / (y1 - y0)) * (H - m.t - m.b);
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart scatter", role: "img", "aria-label": `Saçılım grafiği: ${xName} ve ${yName}` });
+  const text = (attrs, value) => { const el = s("text", attrs); el.textContent = value; return el; };
+  for (const t of niceTicks(y0, y1, 4).filter((v) => v >= y0 && v <= y1)) {
+    svg.append(s("line", { x1: m.l, x2: W - m.r, y1: y(t), y2: y(t), class: "gridline" }), text({ x: m.l - 8, y: y(t) + 4, "text-anchor": "end" }, yFormat(t)));
+  }
+  for (const t of niceTicks(x0, x1, 4).filter((v) => v >= x0 && v <= x1)) svg.append(text({ x: x(t), y: H - m.b + 16, "text-anchor": "middle" }, xFormat(t)));
+  const short = (name, max) => (name.length > max ? `${name.slice(0, max - 1)}…` : name);
+  svg.append(text({ x: (m.l + W - m.r) / 2, y: H - 6, "text-anchor": "middle" }, short(xName, 60)),
+    text({ x: 12, y: (m.t + H - m.b) / 2, "text-anchor": "middle", transform: `rotate(-90 12 ${(m.t + H - m.b) / 2})` }, short(yName, 40)));
+  for (const p of points) {
+    const dot = s("circle", { cx: x(p.x), cy: y(p.y), r: 3.5, class: "point" });
+    dot.addEventListener("mousemove", (evt) => showTip(evt, monthLabel(p.date), [["var(--series-1)", xName, xFormat(p.x)], ["var(--series-2)", yName, yFormat(p.y)]]));
+    dot.addEventListener("mouseleave", hideTip);
+    svg.append(dot);
+  }
+  return svg;
+}
+

@@ -39,7 +39,9 @@ from mlbooster import __version__
 from mlbooster.application.use_cases.panel import DEFAULT_START
 from mlbooster.bootstrap import Container, build_container
 from mlbooster.domain.errors import DomainError, InvalidInput
+from mlbooster.domain.services.commentary import headline, read_heat, read_market_share, read_panel, read_relations
 from mlbooster.domain.services.market_share import ShareConfig
+from mlbooster.domain.services.relations import describe
 from mlbooster.domain.validation import slug
 from mlbooster.interfaces.presenters import (
     ACCESS_LABELS,
@@ -52,9 +54,10 @@ from mlbooster.interfaces.presenters import (
     brand_features_dict,
     health_dict,
     quality_dict,
+    relations_dict,
     sector_map_dict,
 )
-from mlbooster.interfaces.web.labels import FREQUENCIES, UNITS, sector_feature_info
+from mlbooster.interfaces.web.labels import FREQUENCIES, UNITS, sector_feature_info, value_kind
 
 log = logging.getLogger(__name__)
 
@@ -216,6 +219,27 @@ def _now() -> str:
     return datetime.now().astimezone().isoformat(timespec="minutes")
 
 
+def _names_and_kinds(info: dict, columns) -> tuple[dict, dict]:
+    names = {c: (info.get(c) or {}).get("label") or c for c in columns}
+    return names, {c: value_kind(info.get(c)) for c in columns}
+
+
+def _read_dashboard(data: dict, info: dict) -> dict:
+    """Adds the readings: one line per feature card, the overview and the heatmap note, and the market share note."""
+    series = {}
+    for item in data["features"]:
+        if not item["history"]:
+            continue
+        values = pd.Series([p["value"] for p in item["history"]], index=pd.to_datetime([p["date"] for p in item["history"]]))
+        item["comment"] = headline(values, value_kind(item["info"]))
+        series[(item["info"] or {}).get("label") or item["feature"]] = values
+    if series:  # the heatmap shows the newest calendar year and the one before it
+        first = pd.Timestamp(year=max(s.index.max() for s in series.values()).year - 1, month=1, day=1)
+        series = {name: values[values.index >= first] for name, values in series.items()}
+    share = data["market_share"]
+    return {"heat": read_heat(series), "share": read_market_share(share) if share else []}
+
+
 def panel_payload(panel: pd.DataFrame) -> dict:
     """Column-oriented JSON for charts (NaN → null)."""
     if panel.empty:
@@ -314,6 +338,7 @@ def create_app(container_factory: Callable[[], Container] = build_container, tok
             info = sector_feature_info(c.sector_map(sector))
             for item in data["features"]:
                 item["info"] = info.get(item["feature"])
+            data["comments"] = _read_dashboard(data, info)
             for item in [data, *data["sources"]]:
                 stamp = item.get("last_fetch")
                 item["last_fetch"] = stamp.isoformat() if stamp is not None else None
@@ -325,7 +350,9 @@ def create_app(container_factory: Callable[[], Container] = build_container, tok
         sector, start, end, freq = _panel_args(await _body(request))
 
         def run():
-            result = container().build_panel(sector, start, end, freq=freq)
+            c = container()
+            result = c.build_panel(sector, start, end, freq=freq)
+            names, kinds = _names_and_kinds(sector_feature_info(c.sector_map(sector)), result.panel.columns)
             return {
                 "sector": sector,
                 "freq": freq,
@@ -335,6 +362,8 @@ def create_app(container_factory: Callable[[], Container] = build_container, tok
                 "saved": result.location is not None,
                 "generated_at": _now(),
                 **panel_payload(result.panel),
+                "stats": describe(result.panel),
+                "comments": read_panel(result.panel, names, kinds),
             }
 
         return await call(run)
@@ -371,6 +400,25 @@ def create_app(container_factory: Callable[[], Container] = build_container, tok
                 "sector": sector,
                 "generated_at": _now(),
                 **panel_payload(result.panel),
+            }
+
+        return await call(run)
+
+    async def relations(request: Request) -> dict:
+        body = await _body(request)
+        sector, start, end, _ = _panel_args(body)
+        make_stationary = body.get("stationary", True) is not False
+
+        def run():
+            c = container()
+            result, panel = c.analyze_relations(sector, start, end, make_stationary)
+            names, _ = _names_and_kinds(sector_feature_info(c.sector_map(sector)), result.features)
+            return relations_dict(result, panel.skipped) | {
+                "comments": read_relations(result, names),
+                "sector": sector,
+                "stationary": make_stationary,
+                "generated_at": _now(),
+                **panel_payload(result.data),
             }
 
         return await call(run)
@@ -516,6 +564,7 @@ def create_app(container_factory: Callable[[], Container] = build_container, tok
         Route("/api/panel", endpoint(panel), methods=["POST"]),
         Route("/api/panel/export", endpoint(panel_export), methods=["POST"]),
         Route("/api/audit", endpoint(audit), methods=["POST"]),
+        Route("/api/relations", endpoint(relations), methods=["POST"]),
         Route("/api/market-share", endpoint(market_share), methods=["POST"]),
         Route("/api/market-share/source", endpoint(market_share_source), methods=["POST"]),
         Route("/api/share-series", endpoint(share_series)),

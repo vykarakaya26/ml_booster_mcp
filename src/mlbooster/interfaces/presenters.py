@@ -10,6 +10,7 @@ from dataclasses import asdict
 from mlbooster.domain.model import HealthResult, Source
 from mlbooster.domain.numfmt import tr_num
 from mlbooster.domain.services.quality import QualityReport
+from mlbooster.domain.services.relations import Relations
 from mlbooster.domain.services.sector_map import SectorMap
 
 # Turkish labels for the sector map status codes (domain.services.sector_map).
@@ -109,6 +110,41 @@ def _clean(value):
     if hasattr(value, "isoformat"):
         return value.isoformat()[:10]
     return value
+
+
+def relations_dict(r: Relations, skipped: dict[str, str] | None = None) -> dict:
+    def grid(matrix, digits: int = 4) -> list[list[float | None]]:
+        return [[None if not math.isfinite(v) else round(float(v), digits) for v in row] for row in matrix]
+
+    return {
+        "features": list(r.features),
+        "rows": r.rows,
+        "first": r.first.isoformat(),
+        "last": r.last.isoformat(),
+        "differenced": list(r.differenced),
+        "dropped": r.dropped,
+        "skipped_features": skipped or {},
+        "matrices": {
+            "pearson": grid(r.pearson),
+            "recent": grid(r.recent),
+            "spearman": grid(r.spearman),
+            "distance": grid(r.distance),
+            "partial": grid(r.partial),
+            "covariance": [[float(f"{v:.6g}") for v in row] for row in r.covariance],
+            "covariance_shrunk": [[float(f"{v:.6g}") for v in row] for row in r.covariance_shrunk],
+        },
+        "shrinkage": round(r.shrinkage, 4),
+        "condition_number": r.condition_number,
+        "partial_from_shrunk": r.partial_from_shrunk,
+        "vif": [None if v is None else round(v, 2) for v in r.vif],
+        "explained": [round(v, 4) for v in r.explained],
+        "components_90": r.components_for_target,
+        "loadings": grid(r.loadings),
+        "lags": {
+            t: {d: [None if v is None else round(v, 4) for v in values] for d, values in drivers.items()}
+            for t, drivers in r.lags.items()
+        },
+    }
 
 
 def quality_dict(report: QualityReport, skipped: dict[str, str] | None = None) -> dict:
