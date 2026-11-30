@@ -268,6 +268,14 @@ def test_missing_file_on_the_server_skips_the_month(tsb):
 
 
 @respx.mock
+def test_the_known_wrong_upload_is_skipped_and_only_that_one(tsb):
+    # TSB lists a 2017-10 workbook as 2021-10; the months around it stay usable
+    site_for({(2021, 9): workbook(2021, 9), (2021, 10): workbook(2017, 10), (2021, 11): workbook(2021, 11)}).install(respx)
+    df = _fetch(tsb, ["TSB.PRIM.TOPLAM.YTD"], date(2021, 9, 1), date(2021, 11, 30))
+    assert sorted({d.month for d in df["date"]}) == [9, 11]
+
+
+@respx.mock
 def test_unpublished_month_returns_empty(tsb):
     Site({(2026, 10): _fixture("list_2026_10.json")}).install(respx)
     assert _fetch(tsb, ["TSB.PRIM.TOPLAM"], date(2026, 10, 1), date(2026, 10, 31)).empty

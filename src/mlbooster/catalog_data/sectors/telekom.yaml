@@ -6,6 +6,10 @@ macro_features:
   - {name: haberlesme_tufe, source: tuik, discover_hint: "TÜFE haberleşme alt endeksi (2025=100, ECOICOP v2 köprüsü gerekir)"}
   - {name: kart_telekom_reel_yoy, source: evds3, series: TP.KKHARTUT.KT22, transform: yoy_pct, agg: avg, real: true}
   - {name: kart_elektronik_reel_yoy, source: evds3, series: TP.KKHARTUT.KT8, transform: yoy_pct, agg: avg, real: true}
+  - {name: usdtry_yoy, source: evds3, series: TP.DK.USD.A, transform: yoy_pct, agg: avg}
+  - {name: kart_internet_reel_yoy, source: evds3, series: TP.KKHARTUT.KT50, transform: yoy_pct, agg: avg, real: true}
+  - {name: tuketici_guveni, source: evds3, series: TP.TG2.Y01, transform: level}
+  - {name: ufe_yoy, source: evds3, series: TP.TUFE1YI.T1, transform: yoy_pct}
 sector_sources: [btk]
 market_share_sources:
   - source: btk
@@ -19,3 +23,8 @@ feature_recipes:
   - {name: goreli_haberlesme_fiyati, op: spread, inputs: [haberlesme_tufe, tufe_yoy], note: "Haberleşme fiyat artışı − genel enflasyon (fiyatlama gücü; seri bağlandığında)"}
   - {name: elektronik_telekom_farki, op: spread, inputs: [kart_elektronik_reel_yoy, kart_telekom_reel_yoy], note: "Cihaz ve hizmet harcaması arasındaki büyüme farkı"}
   - {name: kart_telekom_z_24, op: zscore, inputs: [kart_telekom_reel_yoy], window: 24, note: "Telekom harcamasının son 24 aya göre z-score'u"}
+  - {name: reel_kur_baskisi, op: spread, inputs: [usdtry_yoy, tufe_yoy], note: "Yıllık kur artışı − yıllık TÜFE; cihaz ve şebeke yatırımı maliyeti baskısı"}
+  - {name: online_telekom_farki, op: spread, inputs: [kart_internet_reel_yoy, kart_telekom_reel_yoy], note: "Çevrim içi harcama büyümesi − telekom harcaması büyümesi"}
+  - {name: maliyet_makasi, op: spread, inputs: [ufe_yoy, tufe_yoy], note: "Yıllık Yİ-ÜFE − yıllık TÜFE; maliyet baskısı"}
+  - {name: guven_sapma_12, op: gap, inputs: [tuketici_guveni], window: 12, note: "Tüketici güveninin son 12 ay ortalamasından sapması; cihaz talebi"}
+  - {name: elektronik_z_12, op: zscore, inputs: [kart_elektronik_reel_yoy], window: 12, note: "Elektronik harcaması büyümesinin son 12 aya göre z-score'u"}

@@ -9,6 +9,11 @@ macro_features:
   - {name: kart_mobilya_reel_yoy, source: evds3, series: TP.KKHARTUT.KT17, transform: yoy_pct, agg: avg, real: true}
   - {name: ufe_yoy, source: evds3, series: TP.TUFE1YI.T1, transform: yoy_pct}
   - {name: bis_konut_fiyat_yoy, source: bis, series: BIS.SPP.TR, transform: yoy_pct}
+  - {name: pka_enflasyon_beklentisi, source: evds3, series: TP.ENFBEK.PKA12ENF, transform: level}
+  - {name: aofm, source: evds3, series: TP.APIFON4, transform: level, agg: avg}
+  - {name: m2_yoy, source: evds3, series: TP.HPBITABLO1.11, transform: yoy_pct, agg: last}
+  - {name: usdtry_yoy, source: evds3, series: TP.DK.USD.A, transform: yoy_pct, agg: avg}
+  - {name: konut_satis_adet, source: evds3, series: TP.AKONUTSAT1.KTRTOPLAM, transform: level}
 sector_sources: [tuik]
 market_share_sources:
   - {source: tuik, metric: "il bazında konut satış payı", is_proxy: false}
@@ -18,5 +23,10 @@ feature_recipes:
   - {name: reel_konut_kredisi_faizi, op: spread, inputs: [konut_kredisi_faizi, tufe_yoy], note: "Konut kredisi faizi − yıllık TÜFE"}
   - {name: maliyet_fiyat_farki, op: spread, inputs: [ufe_yoy, kfe_yoy], note: "İnşaat maliyet baskısı göstergesi (ÜFE − konut fiyatı)"}
   - {name: satis_z_24, op: zscore, inputs: [konut_satis_yoy], window: 24, note: "Konut satışlarının son 24 aya göre z-score'u"}
+  - {name: kredi_faizi_beklenti_reel, op: spread, inputs: [konut_kredisi_faizi, pka_enflasyon_beklentisi], note: "Konut kredisi faizi − 12 ay sonrasının enflasyon beklentisi; ileriye dönük reel kredi maliyeti"}
+  - {name: kredi_fonlama_farki, op: spread, inputs: [konut_kredisi_faizi, aofm], note: "Konut kredisi faizi − fonlama maliyeti; bankaların fiyatlama marjı"}
+  - {name: reel_m2_buyumesi, op: spread, inputs: [m2_yoy, tufe_yoy], note: "Yıllık M2 büyümesi − yıllık TÜFE; likidite koşulu"}
+  - {name: reel_kur_baskisi, op: spread, inputs: [usdtry_yoy, tufe_yoy], note: "Yıllık kur artışı − yıllık TÜFE; ithal inşaat girdisi maliyeti baskısı"}
+  - {name: satis_sapma_12, op: gap, inputs: [konut_satis_yoy], window: 12, note: "Konut satış büyümesinin son 12 ay ortalamasından sapması"}
 events:
   - {name: deprem_2023_02, start: "2023-02", kind: pulse, note: "6 Şubat 2023 Kahramanmaraş depremleri ve sonrasındaki yeniden yapılanma talebi"}

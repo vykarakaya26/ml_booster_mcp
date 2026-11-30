@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import io
 import json
+import logging
 import re
 import time
 import unicodedata
@@ -68,6 +69,11 @@ SHARE_TOLERANCE = 0.005  # companies must add up to the sector total within 0.5%
 MAX_YTD_DROP = 0.05  # the cumulative sector total may shrink by at most 5% from one month to the next (revisions)
 MAX_UNZIPPED_BYTES = 200 * 1024 * 1024
 _MAX_ROWS = 1000
+# Listed files that hold another period, checked on 2026-11-30: the 2021-10 ranking file holds 2017-10. Such a month
+# is skipped like a missing file, so that one bad upload does not refuse every range that contains it. Any other
+# mismatch is still an error, and the file is read normally once the publisher corrects it.
+KNOWN_WRONG_PERIOD = frozenset({("PRIM_URETIMLERI_SIRALAMA", 2021, 10)})
+log = logging.getLogger(__name__)
 _HEALTH_LOOKBACK_DAYS = 120
 _STALENESS_MARGIN_DAYS = 15
 _SAFE_PATH = re.compile(r"^/content/Statistics/[^/\\?#%]{1,200}$")
@@ -109,6 +115,10 @@ def _previous(year: int, month: int) -> tuple[int, int] | None:
 
 def _month_end(year: int, month: int) -> date:
     return date(year + month // 12, month % 12 + 1, 1) - timedelta(days=1)
+
+
+class PeriodMismatch(UnexpectedResponse):
+    """The workbook holds a period other than the one it is listed under."""
 
 
 class _Sheet:
@@ -251,8 +261,14 @@ class TsbProvider:
             for year, month in sorted(wanted):
                 path = self._file_path(file_key, year, month)
                 content = self._download(path) if path is not None else None
-                if content is not None:
+                if content is None:
+                    continue
+                try:
                     ytd[(year, month)] = _read_workbook(content, sheets, year, month)
+                except PeriodMismatch:
+                    if (file_key, year, month) not in KNOWN_WRONG_PERIOD:
+                        raise
+                    log.warning("TSB %s-%02d file holds another period; month skipped", year, month)
             _check_consistency(ytd)
             for seed, (f, sheet, cumulative) in seeds:
                 if f == file_key:
@@ -338,7 +354,7 @@ def _parse_sheet(ws, key: str, year: int, month: int) -> _Sheet:
     # the period a year earlier, so the value column is taken from the label's position.
     periods = [(j, m) for r in rows[:header] for j, c in enumerate(r) if isinstance(c, str) and (m := _PERIOD.fullmatch(c.strip()))]
     if not periods or (int(periods[0][1][1]), int(periods[0][1][2])) != (year, month):
-        raise UnexpectedResponse(f"TSB '{key}' sayfasının dönemi istenen ayla uyuşmuyor ({year}/{month})")
+        raise PeriodMismatch(f"TSB '{key}' sayfasının dönemi istenen ayla uyuşmuyor ({year}/{month})")
     value_col = periods[0][0]
     if labels[value_col] != "TOPLAM_URETIM_TL":
         raise UnexpectedResponse(f"TSB '{key}' sayfasının sütun yapısı değişmiş ({year}/{month})")

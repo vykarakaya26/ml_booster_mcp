@@ -15,6 +15,11 @@ macro_features:
   - {name: tuketici_guveni, source: evds3, series: TP.TG2.Y01, transform: level}
   - {name: usdtry_logdiff, source: evds3, series: TP.DK.USD.A, transform: log_diff, agg: avg}
   - {name: oecd_tuketici_guveni, source: oecd, series: OECD.CCI.TR, transform: level}
+  - {name: perakende_hacim_yoy, source: tuik, series: TUIK.PERAKENDE.HACIM.MA, transform: yoy_pct}
+  - {name: issizlik_orani, source: tuik, series: TUIK.ISSIZLIK.MA, transform: level}
+  - {name: pka_enflasyon_beklentisi, source: evds3, series: TP.ENFBEK.PKA12ENF, transform: level}
+  - {name: ufe_yoy, source: evds3, series: TP.TUFE1YI.T1, transform: yoy_pct}
+  - {name: usdtry_yoy, source: evds3, series: TP.DK.USD.A, transform: yoy_pct, agg: avg}
 sector_sources: [bkm, tuik]
 market_share_sources:
   - {source: bkm, metric: "sektörel kart harcaması (talep proxy'si; firma payı değildir; BKM.SEKTOR.*)", is_proxy: true}
@@ -26,6 +31,11 @@ feature_recipes:
   - {name: online_toplam_farki, op: spread, inputs: [kart_internet_reel_yoy, kart_toplam_reel_yoy], note: "Çevrim içi kanalın göreli büyümesi"}
   - {name: guven_sapma_12, op: gap, inputs: [tuketici_guveni], window: 12, note: "Tüketici güveninin son 12 ay ortalamasından sapması"}
   - {name: guven_ortalama, op: mean, inputs: [tuketici_guveni, oecd_tuketici_guveni], note: "TÜİK ve OECD güven göstergelerinin ortalaması (ölçek farkına dikkat)"}
+  - {name: maliyet_makasi, op: spread, inputs: [ufe_yoy, tufe_yoy], note: "Yıllık Yİ-ÜFE − yıllık TÜFE; raf fiyatına yansımamış maliyet baskısı"}
+  - {name: harcama_hacim_farki, op: spread, inputs: [kart_toplam_reel_yoy, perakende_hacim_yoy], note: "Reel kartlı harcama büyümesi − satış hacmi büyümesi; ödemenin karta kayışı"}
+  - {name: beklenti_gerceklesme_farki, op: spread, inputs: [pka_enflasyon_beklentisi, tufe_yoy], note: "Beklenen − gerçekleşen enflasyon; öne çekilen talep için gösterge"}
+  - {name: reel_kur_baskisi, op: spread, inputs: [usdtry_yoy, tufe_yoy], note: "Yıllık kur artışı − yıllık TÜFE; ithal ürün maliyeti baskısı"}
+  - {name: hacim_z_12, op: zscore, inputs: [perakende_hacim_yoy], window: 12, note: "Satış hacmi büyümesinin son 12 aya göre z-score'u"}
 events:
   - {name: asgari_ucret_ara_artis_2022, start: "2022-07", kind: pulse, note: "Yıl ortası asgari ücret artışı (Temmuz 2022)"}
   - {name: asgari_ucret_ara_artis_2023, start: "2023-07", kind: pulse, note: "Yıl ortası asgari ücret artışı (Temmuz 2023); Temmuz 2024'te ara artış yapılmadı"}
