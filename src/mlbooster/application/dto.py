@@ -79,6 +79,7 @@ class PanelResult:
     panel: pd.DataFrame = field(default_factory=pd.DataFrame)
     skipped: dict[str, str] = field(default_factory=dict)
     location: str | None = None
+    raw: dict[str, tuple[str, str]] = field(default_factory=dict)  # raw column → (source id, series code)
 
 
 @dataclass(frozen=True)

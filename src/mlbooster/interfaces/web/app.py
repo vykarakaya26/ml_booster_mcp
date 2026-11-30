@@ -39,7 +39,15 @@ from mlbooster import __version__
 from mlbooster.application.use_cases.panel import DEFAULT_START
 from mlbooster.bootstrap import Container, build_container
 from mlbooster.domain.errors import DomainError, InvalidInput
-from mlbooster.domain.services.commentary import headline, read_heat, read_market_share, read_panel, read_relations
+from mlbooster.domain.services.commentary import (
+    headline,
+    read_features,
+    read_heat,
+    read_market_share,
+    read_panel,
+    read_relations,
+)
+from mlbooster.domain.services.feature_engineering import FeatureConfig, lineage
 from mlbooster.domain.services.market_share import ShareConfig
 from mlbooster.domain.services.relations import describe
 from mlbooster.domain.validation import slug
@@ -52,12 +60,20 @@ from mlbooster.interfaces.presenters import (
     TREND_LABELS,
     VERIFICATION_LABELS,
     brand_features_dict,
+    features_dict,
     health_dict,
     quality_dict,
     relations_dict,
     sector_map_dict,
 )
-from mlbooster.interfaces.web.labels import FREQUENCIES, UNITS, sector_feature_info, value_kind
+from mlbooster.interfaces.web.labels import (
+    FREQUENCIES,
+    UNITS,
+    raw_info,
+    recipe_name,
+    sector_feature_info,
+    value_kind,
+)
 
 log = logging.getLogger(__name__)
 
@@ -347,13 +363,21 @@ def create_app(container_factory: Callable[[], Container] = build_container, tok
         return await call(run)
 
     async def panel(request: Request) -> dict:
-        sector, start, end, freq = _panel_args(await _body(request))
+        body = await _body(request)
+        sector, start, end, freq = _panel_args(body)
+        raw = _str(body, "raw", "none")
 
         def run():
             c = container()
-            result = c.build_panel(sector, start, end, freq=freq)
-            names, kinds = _names_and_kinds(sector_feature_info(c.sector_map(sector)), result.panel.columns)
+            result = c.build_panel(sector, start, end, freq=freq, raw=raw)
+            sector_map = c.sector_map(sector)
+            extra = raw_info(result.raw, {e.source.id: e.source for e in sector_map.sources}) if raw != "none" else {}
+            info = sector_feature_info(sector_map) | extra
+            names, kinds = _names_and_kinds(info, result.panel.columns)
             return {
+                "raw": raw,
+                "raw_columns": list(result.raw),
+                "raw_info": extra,
                 "sector": sector,
                 "freq": freq,
                 "rows": int(result.panel.shape[0]),
@@ -374,9 +398,10 @@ def create_app(container_factory: Callable[[], Container] = build_container, tok
         fmt = _str(data, "format", "csv")
         if fmt not in {"csv", "parquet"}:
             raise InvalidInput("Biçim csv ya da parquet olmalı.")
+        raw = _str(data, "raw", "none")
 
         def run():
-            result = container().build_panel(sector, start, end, freq=freq, save=False)
+            result = container().build_panel(sector, start, end, freq=freq, save=False, raw=raw)
             if result.panel.empty:
                 raise InvalidInput(f"{sector} paneli boş; atlanan feature'lar: {result.skipped}")
             buf = io.BytesIO()
@@ -390,6 +415,72 @@ def create_app(container_factory: Callable[[], Container] = build_container, tok
         name = f"{sector}_{freq.lower()}_panel.{fmt}"  # built only from the validated slug and constants
         media = "text/csv; charset=utf-8" if fmt == "csv" else "application/vnd.apache.parquet"
         return Response(content, media_type=media, headers={"content-disposition": f'attachment; filename="{name}"'})
+
+    def engineered(data: dict) -> Callable[[], tuple]:
+        sector, start, end, _ = _panel_args(data)
+        config = FeatureConfig(target=_str(data, "target"), horizon=_int(data, "horizon", 1, 1, 24))
+
+        def run():
+            c = container()
+            # Values stay in their own units here: distribution-based preprocessing is left to the CLI and MCP.
+            result, _, panel = c.engineer_features(sector, config, None, start, end)
+            return c, sector, config, result, panel
+
+        return run
+
+    async def features(request: Request) -> dict:
+        job = engineered(await _body(request))
+
+        def run():
+            c, sector, config, result, panel = job()
+            info = sector_feature_info(c.sector_map(sector))
+            names = {name: item["label"] for name, item in info.items()}
+            specs = {s.name: s for s in result.specs}
+            out = features_dict(result, sector, max_screening=60, skipped_panel=panel.skipped)
+            readable = names | {s.name: recipe_name(s.description) for s in result.specs if s.family == "sector_recipe"}
+            for row in [*out["screening"], *out["selected"]]:
+                spec = specs.get(row["name"])
+                if spec and spec.family in {"base", "sector_recipe"}:
+                    row["description"] = readable.get(row["name"], row["name"])
+                for source in spec.inputs if spec and spec.family not in {"base", "sector_recipe"} else ():
+                    if row.get("description") and source in readable:
+                        row["description"] = row["description"].replace(source, readable[source])
+                row["from_target"] = bool(config.target) and config.target in lineage(row["name"], specs)
+            for row in out["recipes"]:
+                values = result.features[row["name"]].dropna()
+                row["latest"] = _num(float(values.iloc[-1])) if len(values) else None
+                row["date"] = values.index[-1].date().isoformat() if len(values) else None
+                row["input_labels"] = [names.get(i, i) for i in row["inputs"]]
+            return out | {
+                "target": config.target,
+                "horizon": config.horizon,
+                "names": names,
+                "comments": read_features(result, config.target),
+                "generated_at": _now(),
+            }
+
+        return await call(run)
+
+    async def features_export(request: Request) -> Response:
+        data = await _body(request)
+        which = _str(data, "which", "all")
+        if which not in {"all", "selected"}:
+            raise InvalidInput("'which' all ya da selected olmalı.")
+        job = engineered(data)
+
+        def run():
+            _, sector, config, result, _ = job()
+            table = result.features
+            if which == "selected":
+                if not result.selected:
+                    raise InvalidInput("Seçilen feature yok. Bir hedef seçin ya da daha uzun bir dönem deneyin.")
+                table = table[list(dict.fromkeys([config.target, *result.selected]))]
+            return sector, table.to_csv(date_format="%Y-%m-%d").encode("utf-8")
+
+        sector, content = await call(run)
+        name = f"{sector}_features_{which}.csv"  # built only from the validated slug and constants
+        headers = {"content-disposition": f'attachment; filename="{name}"'}
+        return Response(content, media_type="text/csv; charset=utf-8", headers=headers)
 
     async def audit(request: Request) -> dict:
         sector, start, end, _ = _panel_args(await _body(request))
@@ -563,6 +654,8 @@ def create_app(container_factory: Callable[[], Container] = build_container, tok
         Route("/api/dashboard", endpoint(dashboard)),
         Route("/api/panel", endpoint(panel), methods=["POST"]),
         Route("/api/panel/export", endpoint(panel_export), methods=["POST"]),
+        Route("/api/features", endpoint(features), methods=["POST"]),
+        Route("/api/features/export", endpoint(features_export), methods=["POST"]),
         Route("/api/audit", endpoint(audit), methods=["POST"]),
         Route("/api/relations", endpoint(relations), methods=["POST"]),
         Route("/api/market-share", endpoint(market_share), methods=["POST"]),

@@ -121,10 +121,42 @@ def test_to_frequency_weekly_and_daily_point_in_time():
         to_frequency(monthly, Frequency.MONTHLY, "X")
 
 
-def test_yoy_uses_periods_per_year():
+@pytest.mark.parametrize("target", ["W", "B"])
+@pytest.mark.parametrize(("source", "rule", "lag", "periods"), [
+    (Frequency.MONTHLY, "ME", 3, 12),
+    (Frequency.QUARTERLY, "QE", 45, 4),
+    (Frequency.WEEKLY, "W-FRI", 6, 52),
+])  # fmt: skip
+def test_yoy_on_a_finer_calendar_compares_periods_one_year_apart(target, source, rule, lag, periods):
+    # Old bug: 252 business-day rows were treated as a year, so a row could compare periods 11 months apart.
+    from mlbooster.domain.services.frequency import to_frequency
+
+    idx = pd.date_range("2023-01-01", "2026-09-30", freq=rule)
+    s = pd.Series(100 * 1.01 ** np.arange(len(idx)), index=idx)
+    now = to_frequency(s, source, target, publication_lag_days=lag)
+    year_ago = to_frequency(s, source, target, publication_lag_days=lag, years_back=1)
+    yoy = apply_transform(now, Transform.YOY_PCT, target, year_ago).loc["2025-01-01":"2026-09-30"].dropna()
+    assert len(yoy) > 80
+    np.testing.assert_allclose(yoy, (1.01**periods - 1) * 100)
+
+
+def test_yoy_of_a_daily_series_uses_the_value_of_the_same_date_a_year_earlier():
+    from mlbooster.domain.services.frequency import to_frequency
+
+    days = pd.bdate_range("2024-01-01", "2026-10-30")
+    s = pd.Series(np.arange(1, len(days) + 1, dtype=float), index=days)
+    now = to_frequency(s, Frequency.BUSINESS, "B")
+    year_ago = to_frequency(s, Frequency.BUSINESS, "B", years_back=1)
+    yoy = apply_transform(now, Transform.YOY_PCT, "B", year_ago)
+    assert yoy.loc["2026-10-30"] == pytest.approx((s.loc["2026-10-30"] / s.loc["2025-10-30"] - 1) * 100)
+    # 5 October 2025 is a Sunday: the base is the last value known by then
+    assert yoy.loc["2026-10-05"] == pytest.approx((s.loc["2026-10-05"] / s.loc["2025-10-03"] - 1) * 100)
+
+
+def test_yoy_on_a_finer_calendar_requires_the_year_ago_series():
     idx = pd.date_range("2024-01-05", periods=60, freq="W-FRI")
-    s = pd.Series(np.arange(1, 61, dtype=float), index=idx)
-    assert apply_transform(s, Transform.YOY_PCT, "W").iloc[-1] == pytest.approx((60 / 8 - 1) * 100)
+    with pytest.raises(ValueError):
+        apply_transform(pd.Series(1.0, index=idx), Transform.YOY_PCT, "W")
 
 
 def test_turkish_number_formatting():

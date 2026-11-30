@@ -11,6 +11,14 @@ macro_features:
   - {name: osd_binek_uretim_yoy, source: evds3, series: TP.UR.S08, transform: yoy_pct}
   - {name: kart_arac_reel_yoy, source: evds3, series: TP.KKHARTUT.KT3, transform: yoy_pct, agg: avg, real: true}
   - {name: kapasite_kullanim, source: evds3, series: TP.KKO.MA, transform: level}
+  - {name: usdtry_yoy, source: evds3, series: TP.DK.USD.A, transform: yoy_pct, agg: avg}
+  - {name: ufe_yoy, source: evds3, series: TP.TUFE1YI.T1, transform: yoy_pct}
+  - {name: enflasyon_beklentisi, source: evds3, series: TP.ENFBEK.PKA12ENF, transform: level}
+  - {name: kart_yakit_reel_yoy, source: evds3, series: TP.KKHARTUT.KT4, transform: yoy_pct, agg: avg, real: true}
+  - {name: odmd_satis_yoy, source: odmd, series: ODMD.TOPLAM, transform: yoy_pct}
+  - {name: odmd_otomobil_adet, source: odmd, series: ODMD.OTOMOBIL, transform: level}
+  - {name: odmd_ithal_otomobil_adet, source: odmd, series: ODMD.OTOMOBIL.ITHAL, transform: level}
+  - {name: odmd_ticari_adet, source: odmd, series: ODMD.HAFIF_TICARI, transform: level}
 sector_sources: [odmd]
 market_share_sources:
   - source: odmd
@@ -24,5 +32,12 @@ feature_recipes:
   - {name: reel_fonlama_faizi, op: spread, inputs: [aofm, tufe_yoy], note: "Genel finansman koşulu"}
   - {name: guven_sapma_12, op: gap, inputs: [tuketici_guveni], window: 12, note: "Tüketici güveninin son 12 ay ortalamasından sapması"}
   - {name: kart_arac_z_24, op: zscore, inputs: [kart_arac_reel_yoy], window: 24, note: "Araç harcamasının son 24 aya göre z-score'u (talep momentum'u)"}
+  - {name: reel_faiz_beklenti, op: spread, inputs: [aofm, enflasyon_beklentisi], note: "İleriye dönük reel faiz: fonlama maliyeti − 12 ay sonrasının enflasyon beklentisi"}
+  - {name: maliyet_makasi, op: spread, inputs: [ufe_yoy, tufe_yoy], note: "Yıllık Yİ-ÜFE − yıllık TÜFE; araç ve parça maliyet baskısı"}
+  - {name: reel_kur_baskisi, op: spread, inputs: [usdtry_yoy, tufe_yoy], note: "Yıllık kur artışı − yıllık TÜFE; ithal araç fiyat baskısı"}
+  - {name: ithal_otomobil_payi, op: ratio, inputs: [odmd_ithal_otomobil_adet, odmd_otomobil_adet], note: "İthal otomobilin otomobil satışlarındaki payı (0–1)"}
+  - {name: ticari_otomobil_orani, op: ratio, inputs: [odmd_ticari_adet, odmd_otomobil_adet], note: "Hafif ticari satışının otomobil satışına oranı; ticari talep göstergesi"}
+  - {name: satis_uretim_farki, op: spread, inputs: [odmd_satis_yoy, osd_binek_uretim_yoy], note: "Yıllık satış büyümesi (otomobil + hafif ticari) − yıllık binek üretim büyümesi"}
+  - {name: satis_z_12, op: zscore, inputs: [odmd_satis_yoy], window: 12, note: "Satış büyümesinin son 12 aya göre z-score'u (talep momentum'u)"}
 events:
   - {name: otv_indirimi_2018, start: "2018-11", end: "2019-06", kind: step, note: "Binek araçlarda geçici ÖTV indirimi (iki kez uzatıldı, 30 Haziran 2019'da sona erdi)", source: "Resmî Gazete; basın (birgun.net, takvim.com.tr, 2019-03-21)"}

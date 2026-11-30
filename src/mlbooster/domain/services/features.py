@@ -8,7 +8,6 @@ import pandas as pd
 from mlbooster.domain.model import Transform
 
 _RULES = {"M": "ME", "W": "W-FRI", "B": "B"}
-_PER_YEAR = {"M": 12, "W": 52, "B": 252}
 
 
 def contiguous_monthly(s: pd.Series, freq: str = "M") -> pd.Series:
@@ -18,8 +17,10 @@ def contiguous_monthly(s: pd.Series, freq: str = "M") -> pd.Series:
     return s.reindex(pd.date_range(s.index.min(), s.index.max(), freq=_RULES[freq]))
 
 
-def apply_transform(s: pd.Series, transform: Transform, freq: str = "M") -> pd.Series:
-    """`freq` is the panel frequency; the year-on-year change is computed over 12 / 52 / 252 periods."""
+def apply_transform(s: pd.Series, transform: Transform, freq: str = "M", year_ago: pd.Series | None = None) -> pd.Series:
+    """`freq` is the panel frequency. On the monthly calendar the year-on-year change looks 12 rows back. A weekly
+    or business-day calendar needs `year_ago`, what each row showed one year earlier (`to_frequency(...,
+    years_back=1)`): there a fixed number of rows does not make a year."""
     s = contiguous_monthly(s, freq)
     match transform:
         case Transform.LEVEL:
@@ -29,4 +30,10 @@ def apply_transform(s: pd.Series, transform: Transform, freq: str = "M") -> pd.S
         case Transform.LOG_DIFF:
             return np.log(s.where(s > 0)).diff()
         case Transform.YOY_PCT:
-            return (s / s.shift(_PER_YEAR[freq]) - 1) * 100
+            if freq == "M":
+                base = s.shift(12)
+            elif year_ago is None:
+                raise ValueError(f"{freq} takviminde yıllık değişim için bir yıl önceki seri gerekir")
+            else:
+                base = year_ago.reindex(s.index)
+            return (s / base - 1) * 100

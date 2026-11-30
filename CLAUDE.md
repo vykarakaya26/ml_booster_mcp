@@ -243,6 +243,10 @@ currency, is_proxy, vintage_ts, publication_lag_days. Key: source_id, series_id,
   `period end + publication_lag_days` (no look-ahead).
 - Daily→monthly: level=avg (or last), flow=sum; an incomplete last month is dropped. Quarterly/annual→monthly: ffill.
 - Real = nominal / deflator (chain-linked from monthly CPI (TÜFE) % changes, reference month is a parameter).
+- Year on year: 12 rows on the monthly calendar. On weekly/business-day calendars compare with the series aligned one
+  year later (`to_frequency(..., years_back=1)`), never a fixed number of rows (252 business days are not a year).
+- Raw columns (`BuildPanel(raw="features"|"all")`, prefix `ham_`): untransformed, point-in-time, averaged when more
+  frequent than the panel; sources with `storage.observations: false` are left out. Saved as `<panel>_ham`.
 - Market share: entity_value / sector_total; if proxy, is_proxy=True and a coverage ratio is added.
   The analysis is in `domain/services/market_share.py` (HHI range, trend |t|≥2 and ≥0.2 pp/year, substitution
   correlation, shift-share). Input schema: entity, date, value[, segment]; the market total is given in rows whose
