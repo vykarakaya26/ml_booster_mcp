@@ -299,6 +299,7 @@ mlbooster catalog set-feature --sector otomotiv --feature tasit_kredisi_faizi --
 mlbooster fetch --series TP.TUKFIY2025.GENEL --start 2015-01 --formula 3
 mlbooster build-panel --sector otomotiv --out otomotiv.csv  # .parquet veya .csv
 mlbooster build-panel --sector makro_genel --freq W --out makro_haftalik.csv  # haftalık (Cuma) panel
+mlbooster build-panel --sector otomotiv --raw all --out otomotiv_ham.csv  # feature'lar + kaynakların bütün serileri
 mlbooster audit --sector otomotiv --json audit.json
 mlbooster prep --sector makro_genel --target tufe_yoy --train-end 2022-12 --out hazir.csv --json prep.json
 mlbooster features --sector makro_genel --target tufe_yoy --train-end 2022-12 --selected-out secilen.csv --json features.json
@@ -323,7 +324,7 @@ mlbooster web                                             # yerel web paneli: ht
 | 1. İşi anlama | Sektör ve kaynaklar | Okunur feature adları, dönüşüm, birim, kaynak ve yayın gecikmesi; eksik seri kodları için "Yapılması gerekenler" |
 | 2. Veriyi anlama | Veri kalitesi | Feature bazında durum, outlier ve yapısal kırılma işaretli grafik, her bulgu için "Öneri" |
 | 2. Veriyi anlama | İlişki analizi | Pearson, Spearman, mesafe ve kısmi korelasyon, son 36 ayın korelasyonu, kovaryans (Ledoit-Wolf shrinkage ile), VIF, temel bileşenler (PCA), gecikmeli korelasyon ve saçılım grafiği; matrisler ısı haritası olarak |
-| 3. Veri hazırlama | Feature paneli | Frekans seçimi (aylık, haftalık, iş günü); serileri tablo, yıl ve ay ısı haritası ya da grafik olarak görme, betimsel istatistikler, CSV/Parquet indirme |
+| 3. Veri hazırlama | Feature paneli | Frekans seçimi (aylık, haftalık, iş günü); serileri tablo, yıl ve ay ısı haritası ya da grafik olarak görme, betimsel istatistikler, ham serileri ekleme (feature'ların serileri ya da sektör kaynaklarının tamamı), türetilmiş feature'ları üretme ve hedefe göre ön eleme, CSV/Parquet indirme |
 | Pazar | Pazar payı ve rakipler | CSV/JSON tablo yükleme ya da yapıştırma (örnek veri hazır) veya "Kaynaktan çek" ile şirket kırılımlı katalog serileri (BDDK, TBB, TSB, BTK, ODMD, EPDK; dönem üst çubuktan), incelenen şirket seçimi; paylar, HHI ve CR3/CR5, pay kazanan ve kaybeden şirketler, ikame korelasyonu ile rakip seti, segment bazında shift-share |
 | Sistem | Kaynak durumu | Provider canary testleri |
 

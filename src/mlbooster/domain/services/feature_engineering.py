@@ -100,6 +100,20 @@ class FeatureResult:
 # ---------------------------------------------------------------------------------------- generation
 
 
+def lineage(name: str, specs: dict[str, FeatureSpec]) -> set[str]:
+    """Every column a feature is computed from, through recipes and transforms, including itself."""
+    seen: set[str] = set()
+    todo = [name]
+    while todo:
+        current = todo.pop()
+        if current in seen:
+            continue
+        seen.add(current)
+        spec = specs.get(current)
+        todo.extend(spec.inputs if spec else ())
+    return seen
+
+
 def _require_monthly(panel: pd.DataFrame) -> None:
     if not isinstance(panel.index, pd.DatetimeIndex) or len(panel) < 3:
         raise InvalidInput("Panelin tarih indeksi olmalı ve panel en az üç dönem içermelidir")

@@ -130,6 +130,45 @@ def test_panel_audit_and_export(client):
     assert not pd.read_parquet(io.BytesIO(pq.content)).empty
 
 
+def test_panel_with_raw_series_describes_them_and_exports_them(client):
+    scope = {"sector": "telekom", "start": "2024-01", "end": "2026-09-30", "raw": "all"}
+    panel = client.post("/api/panel", json=scope, headers=AUTH).json()
+    assert "ham_tp_dk_usd_a" in panel["raw_columns"] and "ham_tp_dk_usd_a" in panel["features"]
+    assert panel["raw_info"]["ham_tp_dk_usd_a"]["transform_label"] == "Ham değer"
+    assert panel["comments"]["series"]["ham_tp_dk_usd_a"] and "tuik" in panel["skipped"]
+    csv = client.post("/api/panel/export", json={**scope, "format": "csv"}, headers=AUTH)
+    assert "ham_tp_dk_usd_a" in csv.text.splitlines()[0]
+    assert client.post("/api/panel", json={**scope, "raw": "x"}, headers=AUTH).status_code == 400
+
+
+def test_derived_features_are_generated_screened_and_exported(client):
+    scope = {"sector": "telekom", "start": "2024-01", "end": "2026-09-30"}
+    made = client.post("/api/features", json=scope, headers=AUTH).json()
+    assert made["families"]["lag"] > 0 and made["target"] is None and not made["screening"] and made["comments"]
+    screened = client.post("/api/features", json={**scope, "target": "usdtry_logdiff"}, headers=AUTH).json()
+    assert screened["screening"] and all("from_target" in row for row in screened["screening"])
+    assert not any("usdtry_logdiff" in row["description"] for row in screened["screening"])  # readable names
+    export = client.post("/api/features/export", json=scope, headers=AUTH)
+    assert export.headers["content-disposition"] == 'attachment; filename="telekom_features_all.csv"'
+    assert "usdtry_logdiff__l1" in export.text.splitlines()[0]
+    empty = client.post("/api/features/export", json={**scope, "which": "selected"}, headers=AUTH)
+    assert empty.status_code == 400  # nothing is selected without a target
+    for bad in ({**scope, "horizon": 0}, {**scope, "target": "yok"}):
+        assert client.post("/api/features", json=bad, headers=AUTH).status_code == 400
+    assert client.post("/api/features", json=scope).status_code == 403
+
+
+def test_sector_labels_are_unique(catalog_repo):
+    from mlbooster.interfaces.web.labels import recipe_name, sector_feature_info
+
+    c = Container(catalog=catalog_repo, providers=FakeProviderFactory(SERIES), observations=InMemoryObservationStore(),
+                  panels=InMemoryPanelStore(), overrides=catalog_repo)  # fmt: skip
+    for sector in c.list_sectors():
+        labels = [item["label"] for item in sector_feature_info(c.sector_map(sector.id)).values()]
+        assert len(labels) == len(set(labels)), sector.id
+    assert recipe_name("İleriye dönük reel faiz: fonlama − beklenti") == "İleriye dönük reel faiz"
+
+
 def test_health_skips_without_key(client):
     rows = client.get("/api/health", headers=AUTH).json()
     assert rows and all("status" in r for r in rows)
@@ -199,7 +238,7 @@ BANNED_PANEL_TERMS = ("çıta", "çapa", "eğilim", "hizala", "geleceği görmey
 
 
 def test_panel_text_follows_the_writing_guide():
-    for name in ("app.js", "glossary.js", "charts.js", "heatmap.js", "relations.js", "index.html"):
+    for name in ("app.js", "glossary.js", "charts.js", "heatmap.js", "relations.js", "derived.js", "index.html"):
         text = (WEB_STATIC / name).read_text(encoding="utf-8").lower().replace("İ", "i")
         found = [t for t in BANNED_PANEL_TERMS if t in text]
         assert not found, f"{name}: {found}"
@@ -221,7 +260,7 @@ def test_glossary_has_one_entry_per_term():
     terms = re.findall(r'term: "([^"]+)"', js)
     assert len(terms) == len(set(terms)) and len(terms) > 20
     keys = set(re.findall(r"^  (\w+): \{$", js, re.M))
-    scripts = "".join((WEB_STATIC / name).read_text(encoding="utf-8") for name in ("app.js", "relations.js"))
+    scripts = "".join((WEB_STATIC / name).read_text(encoding="utf-8") for name in ("app.js", "relations.js", "derived.js"))
     used = set(re.findall(r'term\("(\w+)"', scripts))
     assert used and used <= keys
 

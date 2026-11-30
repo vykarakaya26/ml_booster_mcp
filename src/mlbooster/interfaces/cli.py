@@ -174,12 +174,13 @@ def build_panel(
     end: Annotated[str | None, typer.Option(help="YYYY-AA[-GG]")] = None,
     refresh: Annotated[bool, typer.Option(help="Yerel önbelleği yok sayıp veriyi yeniden çek")] = False,
     freq: Annotated[str, typer.Option(help="Panel frekansı: M (aylık), W (haftalık, Cuma), B (iş günü)")] = "M",
+    raw: Annotated[str, typer.Option(help="Ham seriler: none, features (feature'ların serileri), all (sektör kaynaklarının bütün serileri)")] = "none",
 ):
     """Sektörün feature'larından point-in-time bir panel üretir (aylık, haftalık ya da iş günü)."""
     try:
         if out is not None:
             container().export_table.check(out)
-        result = container().build_panel(sector, _date(start), _date(end), refresh, freq=freq)
+        result = container().build_panel(sector, _date(start), _date(end), refresh, freq=freq, raw=raw)
         for name, reason in result.skipped.items():
             typer.secho(f"atlandı  {name}: {reason}", fg=typer.colors.YELLOW)
         if result.panel.empty:
@@ -190,7 +191,8 @@ def build_panel(
     except (DomainError, ValueError) as exc:
         _fail(exc)
     unit = {"M": "ay", "W": "hafta", "B": "iş günü"}.get(freq, "dönem")
-    typer.echo(f"{result.panel.shape[0]} {unit} × {result.panel.shape[1]} feature → {location}")
+    series = f" + {len(result.raw)} ham seri" if result.raw else ""
+    typer.echo(f"{result.panel.shape[0]} {unit} × {result.panel.shape[1] - len(result.raw)} feature{series} → {location}")
 
 
 @app.command()

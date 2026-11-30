@@ -3,6 +3,7 @@
 import { lineChart, barChart } from "./charts.js";
 import { heatmap, heatLegend } from "./heatmap.js";
 import { relationsView } from "./relations.js";
+import { derivedView } from "./derived.js";
 import { GLOSSARY } from "./glossary.js";
 
 const TOKEN = document.querySelector('meta[name="mlb-token"]').content;
@@ -214,7 +215,7 @@ function openGlossary(key) {
 
 // --- durum ------------------------------------------------------------------------------------------------
 
-const state = { meta: null, sectors: [], maps: new Map(), panels: new Map(), audits: new Map(), relations: new Map(), share: null, shareSeries: null };
+const state = { meta: null, sectors: [], maps: new Map(), panels: new Map(), audits: new Map(), relations: new Map(), share: null, shareSeries: null, derived: new Map() };
 
 const PREFS_KEY = "mlbooster-panel";
 function loadPrefs() { try { return JSON.parse(localStorage.getItem(PREFS_KEY)) || {}; } catch { return {}; } }
@@ -283,7 +284,7 @@ function skippedAdvice(m, name, reason) {
   const label = labelOf(m, name);
   if (/keşif bekliyor|seri kodu bekleniyor/.test(reason)) return [h("strong", {}, label), ": EVDS seri kodu henüz bağlanmadı. Yapay zekâ aracınıza ", h("em", {}, `"${label.toLocaleLowerCase("tr")} serisini bul"`), " yazın ya da seriyi ", h("code", { class: "pill" }, "mlbooster catalog search"), " komutuyla arayıp ", h("code", { class: "pill" }, "catalog set-feature"), " komutuyla bağlayın."];
   if (/sağlayıcısı henüz yok|henüz provider yok/.test(reason)) return [h("strong", {}, label), ": bu kaynak henüz otomatik çekilemiyor; yol haritasında."];
-  if (/Credentials|anahtar/i.test(reason)) return [h("strong", {}, label), ": erişim bilgisi tanımlı değil. EVDS API anahtarınızı .env dosyasına EVDS_API_KEY adıyla ekleyin."];
+  if (/Credentials|anahtar/i.test(reason) && /EVDS/i.test(reason)) return [h("strong", {}, label), ": erişim bilgisi tanımlı değil. EVDS API anahtarınızı .env dosyasına EVDS_API_KEY adıyla ekleyin."];
   return [h("strong", {}, label), `: ${reason}`];
 }
 
@@ -570,7 +571,8 @@ const zScore = (v, stats) => (v === null || !stats?.std ? null : (v - stats.mean
 const Z_FULL = 2.5; // the colour is strongest from this many standard deviations
 const periodText = (iso, freq) => (freq === "M" ? monthName(iso) : dateTR(iso));
 
-function seriesTables(m, p) {
+// `names` are the panel columns shown; the panel itself may hold more (raw series).
+function seriesTables(m, p, names = p.features) {
   const info = m.feature_info;
   let shown = 36;
   let tint = loadPrefs().tint !== false;
@@ -582,11 +584,11 @@ function seriesTables(m, p) {
       heatmap({
         caption: "Panel serileri, en yeni dönem üstte",
         rows: index.map((i) => ({ label: periodText(p.dates[i], p.freq) })),
-        cols: p.features.map((f) => ({ label: labelOf(m, f), hint: f })),
-        value: (r, c) => p.columns[p.features[c]][index[r]],
-        colour: (r, c) => (tint ? zScore(p.columns[p.features[c]][index[r]], p.stats[p.features[c]]) ?? NaN : NaN),
-        text: (v, r, c) => valueText(info[p.features[c]], v), high: Z_FULL,
-        tip: (r, c) => `${labelOf(m, p.features[c])}, ${periodText(p.dates[index[r]], p.freq)}: ${valueText(info[p.features[c]], p.columns[p.features[c]][index[r]])}`,
+        cols: names.map((f) => ({ label: labelOf(m, f), hint: f })),
+        value: (r, c) => p.columns[names[c]][index[r]],
+        colour: (r, c) => (tint ? zScore(p.columns[names[c]][index[r]], p.stats[names[c]]) ?? NaN : NaN),
+        text: (v, r, c) => valueText(info[names[c]], v), high: Z_FULL,
+        tip: (r, c) => `${labelOf(m, names[c])}, ${periodText(p.dates[index[r]], p.freq)}: ${valueText(info[names[c]], p.columns[names[c]][index[r]])}`,
       }),
       from > 0 ? h("div", { class: "button-row" },
         h("button", { type: "button", class: "ghost small", onclick: () => { shown += 60; draw(); } }, "Daha eski dönemleri göster"),
@@ -614,10 +616,10 @@ function seriesTables(m, p) {
         stat("Medyan", (s, i) => valueText(i, s.median)),
         stat("En yüksek", (s, i) => valueText(i, s.max)),
         stat("Son değer", (s, i) => valueText(i, s.latest)),
-      ], p.features.map((f) => ({ f, s: p.stats[f] })), { scroll: true })),
+      ], names.map((f) => ({ f, s: p.stats[f] })), { scroll: true })),
     h("section", { class: "card" },
       h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Seri bazında yorum"), h("p", {}, "Her serinin son durumu, panelin kapsadığı döneme göre."))),
-      h("div", { class: "readings" }, p.features.map((f) => reading(p.comments.series[f],
+      h("div", { class: "readings" }, names.map((f) => reading(p.comments.series[f],
         info[f] && info[f].transform !== "level" ? `${labelOf(m, f)} · ${info[f].transform_label}` : labelOf(m, f))))),
   ];
 }
@@ -656,28 +658,36 @@ function calendarHeat(m, p) {
 views.panel = async (root) => {
   const sector = $("#sector").value;
   const m = await sectorMap(sector);
-  const info = m.feature_info;
   const prefs = loadPrefs();
   const freq = h("select", { "aria-label": "Panel frekansı" },
     [["M", "Aylık"], ["W", "Haftalık (Cuma)"], ["B", "İş günü"]].map(([v, l]) => h("option", { value: v, selected: (prefs.freq || "M") === v }, l)));
+  const raw = h("select", { "aria-label": "Ham seriler" },
+    [["all", "Kaynaklardaki bütün seriler"], ["features", "Feature'ların ham serileri"], ["none", "Ekleme"]].map(([v, l]) => h("option", { value: v, selected: (prefs.raw || "all") === v }, l)));
+  const request = () => ({ ...scope(), freq: freq.value, raw: raw.value });
+  const panelKey = () => scopeKey({ freq: freq.value, raw: raw.value });
   const out = h("div", { class: "stack" });
   const run = h("button", { type: "button" }, "Paneli oluştur");
   const csv = h("button", { type: "button", class: "ghost" }, "CSV indir");
   const parquet = h("button", { type: "button", class: "ghost" }, "Parquet indir");
   const exportAs = (format, btn) => busy(btn, "Hazırlanıyor", async () => {
-    const res = await api("/api/panel/export", { ...scope(), freq: freq.value, format });
+    const res = await api("/api/panel/export", { ...request(), format });
     downloadBlob(await res.blob(), `${sector}_${freq.value.toLowerCase()}_panel.${format}`);
   });
   csv.addEventListener("click", () => exportAs("csv", csv));
   parquet.addEventListener("click", () => exportAs("parquet", parquet));
 
   const render = (p) => {
+    // Raw series columns carry their own descriptions; the rest come from the sector map.
+    const all = { ...m, feature_info: { ...m.feature_info, ...p.raw_info } };
+    const info = all.feature_info;
+    const rawColumns = new Set(p.raw_columns);
+    const own = p.features.filter((f) => !rawColumns.has(f));
     const last = (f) => {
       const vals = p.columns[f];
       for (let i = vals.length - 1; i >= 0; i--) if (vals[i] !== null) return [i, vals[i]];
       return [null, null];
     };
-    const selected = new Set(loadPrefs()[`features:${sector}`] || p.features);
+    const selected = new Set(loadPrefs()[`features:${sector}`] || own);
     const grid = h("div", { class: "series-grid" });
     const card = (f) => {
       const i = info[f];
@@ -705,7 +715,7 @@ views.panel = async (root) => {
           savePrefs({ [`features:${sector}`]: [...selected] });
           draw();
         } }),
-        h("span", {}, labelOf(m, f), h("small", {}, info[f]?.transform_label || f)))));
+        h("span", {}, labelOf(all, f), h("small", {}, info[f]?.transform_label || f)))));
     draw();
     const skipped = Object.entries(p.skipped);
     const chartsView = [
@@ -715,36 +725,52 @@ views.panel = async (root) => {
       grid,
     ];
     const body = h("div", { class: "stack" });
-    const VIEWS = { charts: "Grafikler", table: "Seri tablosu", heat: "Isı haritası" };
+    const VIEWS = { table: "Seri tablosu", charts: "Grafikler", heat: "Isı haritası", derived: "Türetilmiş feature'lar" };
+    // Which columns the series table shows; with every series of the sources it is wider than a screen.
+    const GROUPS = { own: ["Feature'lar", own], raw: ["Ham seriler", p.raw_columns], both: ["Hepsi", p.features] };
+    let group = GROUPS[loadPrefs().panelColumns] ? loadPrefs().panelColumns : "own";
+    const tableView = () => {
+      if (!p.raw_columns.length) return seriesTables(all, p);
+      return [
+        h("div", { class: "segmented", role: "group", "aria-label": "Tablodaki sütunlar" }, Object.entries(GROUPS).map(([k, [label, names]]) =>
+          h("button", { type: "button", "aria-pressed": String(k === group), onclick: () => { group = k; savePrefs({ panelColumns: k }); drawView(); } }, `${label} (${names.length})`))),
+        seriesTables(all, p, GROUPS[group][1]),
+      ].flat();
+    };
+    const derived = () => derivedView({
+      h, fill, num, nf, monthName, postJSON, api, busy, scope, scopeKey, table, tile, status, emptyState, reading,
+      downloadBlob, savePrefs, loadPrefs, cache: state.derived,
+    })({ sector, names: Object.fromEntries(own.map((f) => [f, labelOf(all, f)])), targets: own });
     let mode = VIEWS[loadPrefs().panelView] ? loadPrefs().panelView : "table";
     const tabs = h("div", { class: "segmented", role: "group", "aria-label": "Panel görünümü" });
     const drawView = () => {
       fill(tabs, Object.entries(VIEWS).map(([k, label]) => h("button", { type: "button", "aria-pressed": String(k === mode),
         onclick: () => { mode = k; savePrefs({ panelView: k }); drawView(); } }, label)));
-      fill(body, mode === "charts" ? chartsView : mode === "table" ? seriesTables(m, p) : calendarHeat(m, p));
+      fill(body, mode === "charts" ? chartsView : mode === "table" ? tableView() : mode === "heat" ? calendarHeat(all, p) : derived());
     };
     drawView();
     const period = p.dates.length ? `${monthName(p.dates[0])} – ${monthName(p.dates.at(-1))}` : "—";
     fill(out,
       summary(
-        [h("strong", {}, `Panel ${period} dönemini kapsıyor: ${p.rows} dönem, ${p.features.length} feature.`), " Her değer yayımlandığı döneme yazıldı (point-in-time). Paneli doğrudan model eğitiminde kullanabilirsiniz."],
-        skipped.length ? `${skipped.length} feature panele eklenemedi. Nedenlerini ve yapmanız gerekenleri aşağıda bulabilirsiniz.` : "Hazır feature'ların tamamı panele eklendi."),
+        [h("strong", {}, `Panel ${period} dönemini kapsıyor: ${p.rows} dönem, ${own.length} feature${rawColumns.size ? `, ${rawColumns.size} ham seri` : ""}.`), " Her değer yayımlandığı döneme yazıldı (point-in-time)."],
+        skipped.length ? `Panele eklenemeyen: ${skipped.length}. Nedenlerini ve yapmanız gerekenleri aşağıda bulabilirsiniz.` : "Hazır feature'ların tamamı panele eklendi."),
       h("div", { class: "tiles" },
         tile("Dönem sayısı", p.rows, period, "Hesap"),
-        tile("Feature sayısı", p.features.length, `${m.macro_features.length} tanımlı feature'dan`, "Ölçüm"),
+        tile("Feature sayısı", own.length, `${m.macro_features.length} tanımlı feature'dan`, "Hesap"),
+        tile("Ham seri", rawColumns.size, rawColumns.size ? "dönüştürülmemiş" : "eklenmedi", rawColumns.size ? "Ölçüm" : null),
         tile("Panele eklenemeyen", skipped.length, skipped.length ? "nedenleri aşağıda" : "yok"),
         tile("Frekans", { M: "Aylık", W: "Haftalık", B: "İş günü" }[p.freq], "dönem sonu takvimi")),
-      todo("Yapılması gerekenler", skipped.map(([f, r]) => skippedAdvice(m, f, r))),
+      todo("Yapılması gerekenler", skipped.map(([f, r]) => skippedAdvice(all, f, r))),
       tabs,
       body,
-      stampBar({ sources: sourcesOf(m), generated: stampTime(p.generated_at), period, missing: skipped.length ? `${skipped.length} feature panele eklenemedi` : "yok" }),
+      stampBar({ sources: sourcesOf({ feature_info: Object.fromEntries(p.features.map((f) => [f, info[f]]).filter(([, i]) => i)) }), generated: stampTime(p.generated_at), period, missing: skipped.length ? `Panele eklenemeyen: ${skipped.length}` : "yok" }),
     );
   };
 
   run.addEventListener("click", () => busy(run, "Oluşturuluyor", async () => {
-    savePrefs({ freq: freq.value });
-    const p = await postJSON("/api/panel", { ...scope(), freq: freq.value });
-    state.panels.set(scopeKey({ freq: freq.value }), p);
+    savePrefs({ freq: freq.value, raw: raw.value });
+    const p = await postJSON("/api/panel", request());
+    state.panels.set(panelKey(), p);
     render(p);
   }, out));
 
@@ -753,11 +779,12 @@ views.panel = async (root) => {
     h("section", { class: "card" },
       h("div", { class: "controls" },
         h("label", { class: "field" }, h("span", {}, "Frekans"), freq),
+        h("label", { class: "field" }, h("span", {}, "Ham seriler"), raw),
         h("div", { class: "button-row" }, run, csv, parquet)),
       h("p", { class: "caption" }, term("point_in_time"), ": Mart enflasyonu nisan başında açıklandığı için panelde nisan satırında yer alır. Böylece model o tarihte bilinmeyen bir veriyi kullanamaz ve look-ahead bias oluşmaz.")),
     out,
   );
-  const cached = state.panels.get(scopeKey({ freq: freq.value }));
+  const cached = state.panels.get(panelKey());
   if (cached) render(cached);
   else out.append(emptyState("Panel henüz oluşturulmadı", "\"Paneli oluştur\" düğmesine basın. İlk seferde veriler kaynaktan çekilir, sonrakilerde yerel önbellekten okunur."));
 };

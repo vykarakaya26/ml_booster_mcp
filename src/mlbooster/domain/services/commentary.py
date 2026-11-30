@@ -7,12 +7,14 @@ is Turkish (user facing); a suffix is never attached to a series or company name
 from __future__ import annotations
 
 import math
+from collections import Counter
 from collections.abc import Mapping
 
 import numpy as np
 import pandas as pd
 
 from mlbooster.domain.numfmt import tr_num
+from mlbooster.domain.services.feature_engineering import lineage
 from mlbooster.domain.services.relations import RECENT_ROWS, Relations
 
 MONTHS = ("Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık")
@@ -392,3 +394,30 @@ def read_relations(r: Relations, names: Mapping[str, str]) -> dict:
         lags[target] = text
 
     return {"measures": measures, "pairs": readings, "vif": vif_text, "pca": pca, "loadings": loadings, "lags": lags}
+
+
+def read_features(result, target: str | None) -> list[str]:
+    """Reading of generated features: how many there are, and what the screening against the target found."""
+    families = Counter(s.family for s in result.specs)
+    made = len(result.specs) - families["base"]
+    out = [
+        f"Panel değişkenlerinden {made} yeni feature üretildi; bunların {families['sector_recipe']} tanesi sektöre özel "
+        "hesap, kalanı gecikme, hareketli pencere, momentum, takvim ve olay göstergesi."
+    ]
+    if not target:
+        out.append("Modele hangilerinin katkı verebileceğini görmek için bir hedef seçin.")
+        return out
+    if not result.selected:
+        out.append(
+            "Hiçbir aday seçim eşiklerini geçmedi. Bu, ilişki olmadığını kanıtlamaz; daha uzun bir dönem seçerek yeniden deneyin."
+        )
+        return out
+    specs = {s.name: s for s in result.specs}
+    own = [n for n in result.selected if target in lineage(n, specs)]
+    out.append(f"Eşikleri geçen feature sayısı: {len(result.selected)}. Hedefin kendi geçmişinden türeyen: {len(own)}.")
+    if len(own) == len(result.selected):
+        out.append("Seçilenlerin tamamı hedefin geçmişinden geliyor: diğer değişkenler bu dönemde ayrıca bir ilişki göstermedi.")
+    else:
+        out.append("Hedef dışındaki değişkenlerden gelenler, hedefin geçmişine eklenebilecek aday bilgilerdir.")
+    out.append("Tarama bir ön elemedir: modelde katkıyı kendi doğrulama döneminizde ölçün.")
+    return out

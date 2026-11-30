@@ -75,7 +75,6 @@ def to_monthly(
 # --- Weekly / business-day panel --------------------------------------------------------------
 
 PANEL_FREQS = {"M": "ME", "W": "W-FRI", "B": "B"}
-PERIODS_PER_YEAR = {"M": 12, "W": 52, "B": 252}
 
 
 def to_frequency(
@@ -85,13 +84,20 @@ def to_frequency(
     agg: Aggregation | None = None,
     kind: SeriesKind = SeriesKind.LEVEL,
     publication_lag_days: int = 0,
+    years_back: int = 0,
 ) -> pd.Series:
     """Moves the series point-in-time to the target panel frequency (M monthly, W weekly-Friday, B business day).
 
     Each observation is first shifted to its publication date (observation/period end + lag). Series with a
     higher frequency than the target are aggregated into target periods by that date; lower-frequency series
-    are only forward-filled from their publication date. A row therefore contains only data published by its date."""
+    are only forward-filled from their publication date. A row therefore contains only data published by its date.
+
+    `years_back` (W and B only) gives what each row showed that many years earlier, the base of a year-on-year
+    change. Weekly and aggregated series move by 52 weeks a year so that weeks line up; the others move by
+    calendar years from their publication date."""
     if target == "M":
+        if years_back:
+            raise ValueError("years_back yalnızca haftalık ve iş günü takviminde kullanılır")
         return to_monthly(s, freq, agg, kind, publication_lag_days)
     if target not in PANEL_FREQS:
         raise ValueError(f"Panel frekansı şunlardan biri olmalıdır: {list(PANEL_FREQS)} (verilen: {target})")
@@ -103,6 +109,9 @@ def to_frequency(
     finer = (target == "W" and freq in {Frequency.DAILY, Frequency.BUSINESS, Frequency.HOURLY}) or (
         target == "B" and freq is Frequency.HOURLY
     )
+    if years_back:
+        by_weeks = finer or freq is Frequency.WEEKLY
+        s.index = s.index + (pd.Timedelta(weeks=52 * years_back) if by_weeks else pd.DateOffset(years=years_back))
     if finer:
         default = Aggregation.SUM if kind is SeriesKind.FLOW else Aggregation.AVG
         out = s.resample(rule).agg(_PANDAS_AGG[agg or default])

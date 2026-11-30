@@ -208,11 +208,15 @@ def fetch_series(
 
 @server.tool(annotations=WRITES_LOCAL)
 @safe_tool
-def build_panel(sector: str, start: str = DEFAULT_START.isoformat(), end: str | None = None, freq: str = "M") -> dict:
+def build_panel(
+    sector: str, start: str = DEFAULT_START.isoformat(), end: str | None = None, freq: str = "M", raw: str = "none"
+) -> dict:
     """Sektörün feature'larından point-in-time panel üretir (freq: M aylık, W haftalık/Cuma, B iş günü) ve
-    yerel veri dizinine Parquet olarak yazar. Kalite denetimi aylık panel üzerinde çalışır."""
-    result = container().build_panel(sector, _iso(start, "start"), _iso(end, "end") if end else None, freq=freq)
-    tail = result.panel.tail(6).round(4).reset_index()
+    yerel veri dizinine Parquet olarak yazar. raw: none (yalnızca feature'lar), features (feature'ların dönüştürülmemiş
+    serileri de eklenir), all (sektör kaynaklarındaki bütün katalog serileri eklenir); ham sütunlar ham_ ile başlar ve
+    tail alanında gösterilmez. Kalite denetimi aylık panel üzerinde çalışır."""
+    result = container().build_panel(sector, _iso(start, "start"), _iso(end, "end") if end else None, freq=freq, raw=raw)
+    tail = result.panel.drop(columns=list(result.raw)).tail(6).round(4).reset_index()
     return {
         "path": result.location,
         "months": int(result.panel.shape[0]),

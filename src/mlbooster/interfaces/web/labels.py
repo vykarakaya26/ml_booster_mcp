@@ -7,6 +7,9 @@ technical terms (CLAUDE.md language standard).
 
 from __future__ import annotations
 
+import re
+from collections import Counter
+
 from mlbooster.domain.model import Frequency, MacroFeature, SeedSeries, SeriesKind, Source, Transform
 from mlbooster.domain.services.commentary import LEVEL, LOG, PCT
 from mlbooster.domain.services.sector_map import SectorMap
@@ -130,7 +133,45 @@ def feature_info(feature: MacroFeature, source: Source | None) -> dict:
 
 def sector_feature_info(sector_map: SectorMap) -> dict[str, dict]:
     sources = {entry.source.id: entry.source for entry in sector_map.sources}
-    return {e.feature.name: feature_info(e.feature, sources.get(e.feature.source)) for e in sector_map.features}
+    info = {e.feature.name: feature_info(e.feature, sources.get(e.feature.source)) for e in sector_map.features}
+    # One series used twice (a level and its yearly change, nominal and real) must not appear under one name.
+    seen = Counter(item["label"] for item in info.values())
+    for item in info.values():
+        if seen[item["label"]] > 1:
+            real = ", reel" if item["real"] else ""
+            item["label"] = f"{item['label']} · {item['transform_label']}{real}"
+    return info
+
+
+def recipe_name(note: str) -> str:
+    """The short name of a sector recipe: its note up to the first explanation."""
+    return re.split(r"[;:(]", note, maxsplit=1)[0].strip()
+
+
+def raw_info(raw: dict[str, tuple[str, str]], sources: dict[str, Source]) -> dict[str, dict]:
+    """The same description for raw series columns, plus one entry per source id for skipped-source messages."""
+    out: dict[str, dict] = {}
+    for source_id, source in sources.items():
+        out[source_id] = {
+            "label": f"{source.name} (ham seriler)", "source": source_id, "source_name": source.name, "source_owner": source.owner,
+        }  # fmt: skip
+    for column, (source_id, code) in raw.items():
+        source = sources[source_id]
+        seed = source.seed(code)
+        feature = MacroFeature(column, source_id, code)
+        info = feature_info(feature, source)
+        averaged = seed is not None and seed.freq in HIGH_FREQ
+        notes = ["Kaynaktaki değer; dönüşüm ve enflasyondan arındırma uygulanmaz."]
+        if averaged:
+            notes.append("Daha sık yayımlanan veri, panel dönemine ortalama alınarak indirgenir.")
+        if info["publication_lag_days"]:
+            notes.append(f"Yayın gecikmesi yaklaşık {info['publication_lag_days']} gün; panel bu gecikmeyi uygular (point-in-time).")
+        out[column] = info | {
+            "label": f"{info['label']} · ham{' (dönem ortalaması)' if averaged else ''}",
+            "transform_label": "Ham değer",
+            "description": " ".join(notes),
+        }
+    return out
 
 
 def value_kind(info: dict | None) -> str:

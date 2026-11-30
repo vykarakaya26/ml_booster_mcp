@@ -46,6 +46,59 @@ def test_build_panel_point_in_time_and_caching(deps):
     assert _known_calls(providers) == calls  # second run comes from the store
 
 
+@pytest.mark.parametrize("freq", ["W", "B"])
+def test_year_on_year_on_a_finer_calendar_matches_the_monthly_panel(deps, freq):
+    build = BuildPanel(*deps)
+    start, end = date(2025, 3, 1), date(2026, 9, 30)
+    monthly = build("telekom", start, end).panel["tufe_yoy"].dropna()
+    fine = build("telekom", start, end, freq=freq).panel["tufe_yoy"]
+    assert len(monthly) > 12
+    for month_end, value in monthly.items():
+        assert fine.loc[:month_end].iloc[-1] == pytest.approx(value), month_end
+
+
+def test_raw_series_sit_beside_the_features_without_any_transform(deps):
+    catalog, providers, store, panels = deps
+    build = BuildPanel(catalog, providers, store, panels)
+    start, end = date(2025, 3, 1), date(2026, 9, 30)
+    plain = build("telekom", start, end)
+    result = build("telekom", start, end, raw="features")
+    assert not plain.raw and result.location == "memory://telekom_ham"
+    assert result.raw["ham_tp_dk_usd_a"] == ("evds3", "TP.DK.USD.A")
+    assert list(result.panel.columns[: plain.panel.shape[1]]) == list(plain.panel.columns)
+    pd.testing.assert_frame_equal(result.panel[plain.panel.columns], plain.panel)
+    cpi = result.panel["ham_tp_tukfiy2025_genel"].dropna()
+    expected = (cpi.iloc[-1] / cpi.iloc[-13] - 1) * 100
+    assert result.panel["tufe_yoy"].iloc[-1] == pytest.approx(expected)  # the raw column is the feature's input
+
+
+def test_all_raw_series_report_a_source_that_cannot_be_read_once(deps):
+    result = BuildPanel(*deps)("telekom", date(2025, 3, 1), date(2026, 9, 30), raw="all")
+    assert {"ham_tp_dk_usd_a", "ham_tp_tukfiy2025_genel"} <= set(result.raw)
+    assert "tuik" in result.skipped and not any(c.startswith("ham_tuik") for c in result.skipped)
+    with pytest.raises(InvalidInput):
+        BuildPanel(*deps)("telekom", raw="everything")
+
+
+def test_series_of_a_file_source_are_fetched_in_one_request(catalog_repo):
+    codes = ["ODMD.TOPLAM", "ODMD.OTOMOBIL", "ODMD.HAFIF_TICARI", "ODMD.OTOMOBIL.ITHAL"]
+    months = pd.date_range("2023-01-31", "2026-09-30", freq="ME")
+    series = SERIES | {c: pd.Series([1000.0 + i for i in range(len(months))], index=months) for c in codes}
+
+    class WithOdmd(FakeProviderFactory):
+        def available(self):
+            return {"evds3", "odmd"}
+
+    providers = WithOdmd(series)
+    build = BuildPanel(catalog_repo, providers, InMemoryObservationStore(), InMemoryPanelStore())
+    for refresh in (False, True):
+        providers.created.clear()
+        result = build("otomotiv", date(2025, 1, 1), date(2026, 9, 30), refresh=refresh)
+        asked = [r.series_ids for p in providers.created for r in p.calls if r.source_id == "odmd"]
+        assert len(asked) == 1 and set(asked[0]) == set(codes), (refresh, asked)
+        assert "odmd_satis_yoy" in result.panel
+
+
 def test_build_panel_validates_sector(deps):
     build = BuildPanel(*deps)
     with pytest.raises(InvalidInput):
