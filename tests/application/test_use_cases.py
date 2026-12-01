@@ -33,7 +33,7 @@ def test_build_panel_point_in_time_and_caching(deps):
     build = BuildPanel(catalog, providers, store, panels)
     result = build("telekom", date(2024, 1, 1), date(2026, 9, 30))
 
-    assert set(result.panel.columns) == {"tufe_yoy", "usdtry_logdiff"}
+    assert set(result.panel.columns) == {"tufe_yoy", "usdtry_logdiff", "usdtry_yoy"}
     assert "haberlesme_tufe" in result.skipped  # no TÜİK provider
     # CPI (TÜFE) has a 3-day lag: the January 2024 value is in the February row; the first YoY is in February 2025
     # (the fake data starts in 2024; in reality buffer history is fetched, so the start of the panel is populated too).

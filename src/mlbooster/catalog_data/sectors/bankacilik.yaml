@@ -17,6 +17,12 @@ macro_features:
   - {name: bist100_logdiff, source: evds3, series: TP.MK.F.BILESIK, transform: log_diff, agg: last}
   - {name: politika_faizi, source: bis, series: BIS.CBPOL.TR.D, transform: level, agg: last}
   - {name: kredi_gsyh, source: bis, series: BIS.KREDI.GSYH.TR, transform: level}
+  - {name: kredi_yoy, source: bddk, series: BDDK.KREDI, transform: yoy_pct}
+  - {name: mevduat_yoy, source: bddk, series: BDDK.MEVDUAT, transform: yoy_pct}
+  - {name: kredi_stok, source: bddk, series: BDDK.KREDI, transform: level}
+  - {name: mevduat_stok, source: bddk, series: BDDK.MEVDUAT, transform: level}
+  - {name: kredi_tl_stok, source: bddk, series: BDDK.KREDI.TP, transform: level}
+  - {name: mevduat_tl_stok, source: bddk, series: BDDK.MEVDUAT.TP, transform: level}
 sector_sources: [bddk, tbb]
 market_share_sources:
   - source: tbb
@@ -34,3 +40,8 @@ feature_recipes:
   - {name: tlref_aofm_farki, op: spread, inputs: [tlref, aofm], note: "Gecelik piyasa faizi ile fonlama maliyeti arasındaki fark"}
   - {name: kredi_mevduat_farki, op: spread, inputs: [kredi_faizi, mevduat_faizi], note: "Net faiz marjı göstergesi (seri kodları bağlandığında hesaplanır)"}
   - {name: tufe_sapma_12, op: gap, inputs: [tufe_yoy], window: 12, note: "Yıllık enflasyonun son 12 ay ortalamasından sapması"}
+  - {name: kredi_mevduat_orani, op: ratio, inputs: [kredi_stok, mevduat_stok], note: "Kredi / mevduat oranı; fonlama sıkılığı"}
+  - {name: tl_kredi_payi, op: ratio, inputs: [kredi_tl_stok, kredi_stok], note: "Kredilerde TL payı (0–1)"}
+  - {name: tl_mevduat_payi, op: ratio, inputs: [mevduat_tl_stok, mevduat_stok], note: "Mevduatta TL payı (0–1); dolarizasyonun tersi"}
+  - {name: reel_kredi_buyumesi, op: spread, inputs: [kredi_yoy, tufe_yoy], note: "Yıllık kredi büyümesi − yıllık TÜFE (yaklaşık reel büyüme)"}
+  - {name: kredi_mevduat_buyume_farki, op: spread, inputs: [kredi_yoy, mevduat_yoy], note: "Kredi büyümesi − mevduat büyümesi; fonlama açığının yönü"}

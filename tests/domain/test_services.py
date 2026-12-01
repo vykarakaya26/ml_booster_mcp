@@ -159,6 +159,16 @@ def test_yoy_on_a_finer_calendar_requires_the_year_ago_series():
         apply_transform(pd.Series(1.0, index=idx), Transform.YOY_PCT, "W")
 
 
+def test_sector_recipes_use_defined_features_and_unique_names(catalog_repo):
+    for sector in catalog_repo.load().sectors.values():
+        features = [f.name for f in sector.macro_features]
+        recipes = [r.name for r in sector.feature_recipes]
+        assert len(features) == len(set(features)) and len(recipes) == len(set(recipes)), sector.id
+        assert not set(features) & set(recipes), sector.id
+        for recipe in sector.feature_recipes:
+            assert set(recipe.inputs) <= set(features), (sector.id, recipe.name)
+
+
 def test_turkish_number_formatting():
     from mlbooster.domain.numfmt import tr_num, tr_pct
 

@@ -12,6 +12,10 @@ macro_features:
   - {name: tufe_yoy, source: evds3, series: TP.TUKFIY2025.GENEL, transform: yoy_pct}
   - {name: yabanci_ziyaretci, source: evds3, discover_hint: "Kültür ve Turizm Bakanlığı sınır istatistikleri EVDS'de bulunamadı; turizm gelirleri ödemeler dengesinde cari işlemlerin alt kalemi olarak yer alır"}
   - {name: reel_efektif_kur, source: bis, series: BIS.REER.TR, transform: level}
+  - {name: eurtry_yoy, source: evds3, series: TP.DK.EUR.A, transform: yoy_pct, agg: avg}
+  - {name: kart_yemek_reel_yoy, source: evds3, series: TP.KKHARTUT.KT24, transform: yoy_pct, agg: avg, real: true}
+  - {name: kart_akaryakit_reel_yoy, source: evds3, series: TP.KKHARTUT.KT4, transform: yoy_pct, agg: avg, real: true}
+  - {name: tuketici_guveni, source: evds3, series: TP.TG2.Y01, transform: level}
 sector_sources: [bkm]
 market_share_sources:
   - {source: bkm, metric: "konaklama, havayolu ve seyahat kart harcaması (talep proxy'si; BKM.SEKTOR.KONAKLAMA.TUTAR, BKM.SEKTOR.HAVAYOLU.TUTAR, BKM.SEKTOR.SEYAHAT.TUTAR)", is_proxy: true}
@@ -20,3 +24,8 @@ feature_recipes:
   - {name: reel_kur_sapma_12, op: gap, inputs: [reel_efektif_kur], window: 12, note: "Reel efektif kurun son 12 ay ortalamasından sapması (fiyat rekabetçiliği)"}
   - {name: seyahat_konaklama_farki, op: spread, inputs: [kart_seyahat_reel_yoy, kart_konaklama_reel_yoy], note: "Seyahat acentesi ve konaklama harcaması arasındaki büyüme farkı"}
   - {name: havayolu_z_24, op: zscore, inputs: [kart_havayolu_reel_yoy], window: 24, note: "Havayolu harcamasının son 24 aya göre z-score'u"}
+  - {name: kur_enflasyon_farki, op: spread, inputs: [eurtry_yoy, tufe_yoy], note: "Yıllık EUR/TRY artışı − yıllık TÜFE; yabancı ziyaretçi için fiyat avantajı"}
+  - {name: yemek_konaklama_farki, op: spread, inputs: [kart_yemek_reel_yoy, kart_konaklama_reel_yoy], note: "Yeme içme harcaması büyümesi − konaklama harcaması büyümesi"}
+  - {name: havayolu_konaklama_farki, op: spread, inputs: [kart_havayolu_reel_yoy, kart_konaklama_reel_yoy], note: "Havayolu harcaması büyümesi − konaklama harcaması büyümesi"}
+  - {name: konaklama_z_12, op: zscore, inputs: [kart_konaklama_reel_yoy], window: 12, note: "Konaklama harcaması büyümesinin son 12 aya göre z-score'u"}
+  - {name: guven_sapma_12, op: gap, inputs: [tuketici_guveni], window: 12, note: "Tüketici güveninin son 12 ay ortalamasından sapması; iç turizm talebi"}

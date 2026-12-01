@@ -28,6 +28,11 @@ macro_features:
   - {name: sanayi_elektrik_tarifesi_yoy, source: epdk_tarife, series: EPDK.TARIFE.SANAYI.OG.ENERJI, transform: yoy_pct}  # value in force at month end
   - {name: mesken_elektrik_tarifesi_yoy, source: epdk_tarife, series: EPDK.TARIFE.MESKEN.AG.ENERJI, transform: yoy_pct}
   - {name: google_ekonomi_gundemi, source: bq_trends, series: BQT.TOP.EKONOMI.SAYI, transform: level, agg: avg}  # search-interest proxy; history accumulates locally (30-day upstream window)
+  - {name: issizlik_orani, source: tuik, series: TUIK.ISSIZLIK.MA, transform: level}
+  - {name: perakende_hacim_yoy, source: tuik, series: TUIK.PERAKENDE.HACIM.MA, transform: yoy_pct}
+  - {name: nominal_efektif_kur_logdiff, source: bis, series: BIS.NEER.TR, transform: log_diff}
+  - {name: konut_fiyat_yoy, source: evds3, series: TP.KFE.TR, transform: yoy_pct}
+  - {name: dis_borc_yoy, source: evds3, series: TP.BRUTDBORCLU.G1, transform: yoy_pct}
 sector_sources: [epias, epdk_tarife]
 market_share_sources: []
 ml_use_cases: ["Makro nowcasting", "Rejim tespiti", "Feature havuzu"]
@@ -41,3 +46,8 @@ feature_recipes:
   - {name: reel_kur_sapma_12, op: gap, inputs: [reel_efektif_kur], window: 12, note: "Reel kur sapması"}
   - {name: ptf_puant_gece_orani, op: ratio, inputs: [ptf_puant, ptf_gece], note: "Aylık ortalama PTF'de puant (17-22) / gece (22-06) oranı; gün içi fiyat profilinin dikliği"}
   - {name: elektrik_tarife_tufe_farki, op: spread, inputs: [sanayi_elektrik_tarifesi_yoy, tufe_yoy], note: "Sanayi elektrik tarifesinin (enerji bedeli) yıllık değişimi − yıllık TÜFE; düzenlenen enerji fiyatının enflasyondan ayrışması"}
+  - {name: reel_m2_buyumesi, op: spread, inputs: [m2_yoy, tufe_yoy], note: "Yıllık M2 büyümesi − yıllık TÜFE; likidite koşulu"}
+  - {name: bist_kur_farki, op: spread, inputs: [bist100_logdiff, usdtry_logdiff], note: "BIST 100 aylık değişimi − kur değişimi; dolar bazında getiriye yaklaşım"}
+  - {name: tlref_politika_farki, op: spread, inputs: [tlref, politika_faizi], note: "Gecelik piyasa faizi − politika faizi"}
+  - {name: reel_konut_fiyat_artisi, op: spread, inputs: [konut_fiyat_yoy, tufe_yoy], note: "Konut fiyat artışı − yıllık TÜFE"}
+  - {name: sanayi_perakende_farki, op: spread, inputs: [sanayi_uretim_yoy, perakende_hacim_yoy], note: "Sanayi üretimi büyümesi − perakende satış hacmi büyümesi; arz ve iç talep ayrışması"}

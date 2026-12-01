@@ -28,6 +28,12 @@ macro_features:
   - {name: sanayi_tarife_dagitim_og, source: epdk_tarife, series: EPDK.TARIFE.SANAYI.OG.DAGITIM, transform: level}  # TL/kWh
   - {name: sanayi_tarife_guc_og, source: epdk_tarife, series: EPDK.TARIFE.SANAYI.OG.GUC, transform: level}  # TL/kW/ay
   - {name: sanayi_tarife_enerji_ag_yoy, source: epdk_tarife, series: EPDK.TARIFE.SANAYI.AG.ENERJI, transform: yoy_pct}
+  - {name: oecd_is_guveni, source: oecd, series: OECD.BCI.TR, transform: level}
+  - {name: oecd_oncu_gosterge, source: oecd, series: OECD.CLI.TR, transform: level}
+  - {name: reel_efektif_kur, source: bis, series: BIS.REER.TR, transform: level}
+  - {name: pka_enflasyon_beklentisi, source: evds3, series: TP.ENFBEK.PKA12ENF, transform: level}
+  - {name: aofm, source: evds3, series: TP.APIFON4, transform: level, agg: avg}
+  - {name: usdtry_yoy, source: evds3, series: TP.DK.USD.A, transform: yoy_pct, agg: avg}
 sector_sources: [epdk_tarife, epias]
 market_share_sources: []
 ml_use_cases: ["Enerji fiyatı feature'ları", "Sanayi üretimi nowcasting", "Maliyet baskısı göstergeleri"]
@@ -39,3 +45,8 @@ feature_recipes:
   - {name: tarife_ufe_farki, op: spread, inputs: [sanayi_tarife_enerji_og_yoy, ufe_yoy], note: "Sanayi elektrik tarifesinin yıllık değişimi − yıllık ÜFE"}
   - {name: grf_ptf_orani, op: ratio, inputs: [dogalgaz_grf, ptf_ortalama], note: "Doğal gaz referans fiyatı (TL/1000 Sm3) / ortalama PTF (TL/MWh); gaz ve elektrik toptan fiyatlarının göreli seyri"}
   - {name: ptf_z_24, op: zscore, inputs: [ptf_yoy], window: 24, note: "PTF yıllık değişiminin son 24 aya göre z-score'u"}
+  - {name: maliyet_makasi, op: spread, inputs: [ufe_yoy, tufe_yoy], note: "Yıllık Yİ-ÜFE − yıllık TÜFE; üretici maliyet baskısı"}
+  - {name: reel_kur_baskisi, op: spread, inputs: [usdtry_yoy, tufe_yoy], note: "Yıllık kur artışı − yıllık TÜFE; ithal girdi maliyeti baskısı"}
+  - {name: reel_faiz_ex_ante, op: spread, inputs: [aofm, pka_enflasyon_beklentisi], note: "İleriye dönük reel faiz; yatırım finansmanı koşulu"}
+  - {name: kapasite_sapma_12, op: gap, inputs: [kapasite_kullanim], window: 12, note: "Kapasite kullanımının son 12 ay ortalamasından sapması"}
+  - {name: reel_kur_sapma_12, op: gap, inputs: [reel_efektif_kur], window: 12, note: "Reel efektif kurun son 12 ay ortalamasından sapması; ihracat fiyat rekabeti"}

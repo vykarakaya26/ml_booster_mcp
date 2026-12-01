@@ -177,6 +177,8 @@ Rules:
    entity_id, SEKTÖR TOPLAMI = total. `/Statistic/GetStatisticReportStatus` switches downloads to an e-mail/OTP form;
    if it is on, the provider stops (never bypassed). Catalog `remote`: `PRIM_URETIMLERI_SIRALAMA/<SHEET>[.YTD]`;
    without .YTD the monthly premium is the YTD difference. Shares: use the .YTD series.
+   A workbook holding another period is an error, except the uploads listed in `KNOWN_WRONG_PERIOD` (2021-10 holds
+   2017-10, checked 2026-11-30): that month is skipped, so the monthly premium of 2021-10 and 2021-11 is missing.
    EPDK (done — infrastructure/providers/epdk.py + epdk_reports.py), live observation 2026-11-02: no robots.txt (302 to
    home), no terms-of-use page. Monthly report lists (/Detay/Icerik/3-0-104 petrol, /3-0-105 LPG) are static HTML;
    files at /Detay/DownloadDocument?id=<id> (pinned host). 2016–2025 Word .docx (petrol table 3.2, LPG table 3.5),

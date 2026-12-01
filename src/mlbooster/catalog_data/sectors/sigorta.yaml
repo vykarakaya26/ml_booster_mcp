@@ -8,6 +8,13 @@ macro_features:
   - {name: kart_sigorta_reel_yoy, source: evds3, series: TP.KKHARTUT.KT21, transform: yoy_pct, agg: avg, real: true}
   - {name: osd_binek_uretim_yoy, source: evds3, series: TP.UR.S08, transform: yoy_pct}
   - {name: prim_uretimi_reel_yoy, source: tsb, series: TSB.PRIM.TOPLAM, transform: yoy_pct, real: true}  # sector total (aggregate rows only)
+  - {name: arac_satis_yoy, source: odmd, series: ODMD.TOPLAM, transform: yoy_pct}
+  - {name: trafik_prim_reel_yoy, source: tsb, series: TSB.PRIM.TRAFIK, transform: yoy_pct, real: true}
+  - {name: kasko_prim_reel_yoy, source: tsb, series: TSB.PRIM.KASKO, transform: yoy_pct, real: true}
+  - {name: saglik_prim_reel_yoy, source: tsb, series: TSB.PRIM.SAGLIK, transform: yoy_pct, real: true}
+  - {name: yangin_prim_reel_yoy, source: tsb, series: TSB.PRIM.YANGIN, transform: yoy_pct, real: true}
+  - {name: konut_satis_yoy, source: evds3, series: TP.AKONUTSAT1.KTRTOPLAM, transform: yoy_pct}
+  - {name: usdtry_yoy, source: evds3, series: TP.DK.USD.A, transform: yoy_pct, agg: avg}
 sector_sources: [tsb, odmd]
 market_share_sources:
   - {source: tsb, metric: "prim üretimi payı, şirket bazında, yıl başından birikimli (TSB.PRIM.TOPLAM.YTD, *.HAYATDISI.YTD, *.HAYAT.YTD, *.TRAFIK.YTD, *.KASKO.YTD, *.SAGLIK.YTD, *.YANGIN.YTD ...); aylık seriler (TSB.PRIM.*) panel ve tahmin içindir", series: [TSB.PRIM.TOPLAM.YTD, TSB.PRIM.HAYATDISI.YTD, TSB.PRIM.HAYAT.YTD, TSB.PRIM.TRAFIK.YTD, TSB.PRIM.KASKO.YTD, TSB.PRIM.SAGLIK.YTD, TSB.PRIM.YANGIN.YTD, TSB.PRIM.GENEL_ZARARLAR.YTD, TSB.PRIM.KAZA.YTD, TSB.PRIM.TARIM.YTD], segments: [TSB.PRIM.TRAFIK.YTD, TSB.PRIM.KASKO.YTD, TSB.PRIM.SAGLIK.YTD, TSB.PRIM.YANGIN.YTD, TSB.PRIM.GENEL_ZARARLAR.YTD, TSB.PRIM.KAZA.YTD, TSB.PRIM.TARIM.YTD, TSB.PRIM.HAYAT.YTD]}
@@ -16,5 +23,10 @@ feature_recipes:
   - {name: kur_sepeti_logdiff, op: mean, inputs: [usdtry_logdiff, eurtry_logdiff], note: "Hasar maliyetinde ithal parça payı için kur sepeti"}
   - {name: tufe_sapma_12, op: gap, inputs: [tufe_yoy], window: 12, note: "Enflasyon momentum'u; prim tavanı ile hasar enflasyonu arasındaki açığın göstergesi"}
   - {name: binek_uretim_z_24, op: zscore, inputs: [osd_binek_uretim_yoy], window: 24, note: "Yeni araç arzı (kasko portföyü büyümesi)"}
+  - {name: reel_kur_baskisi, op: spread, inputs: [usdtry_yoy, tufe_yoy], note: "Yıllık kur artışı − yıllık TÜFE; hasarda ithal parça maliyeti baskısı"}
+  - {name: kasko_arac_satis_farki, op: spread, inputs: [kasko_prim_reel_yoy, arac_satis_yoy], note: "Reel kasko primi büyümesi − araç satışı büyümesi; fiyat ve portföy etkisi"}
+  - {name: saglik_toplam_farki, op: spread, inputs: [saglik_prim_reel_yoy, prim_uretimi_reel_yoy], note: "Sağlık branşının toplam prime göre büyüme farkı"}
+  - {name: yangin_konut_farki, op: spread, inputs: [yangin_prim_reel_yoy, konut_satis_yoy], note: "Reel yangın primi büyümesi − konut satışı büyümesi"}
+  - {name: arac_satis_z_12, op: zscore, inputs: [arac_satis_yoy], window: 12, note: "Araç satışı büyümesinin son 12 aya göre z-score'u; kasko ve trafik talebi momentumu"}
 events:
   - {name: deprem_2023_02, start: "2023-02", kind: pulse, note: "6 Şubat 2023 Kahramanmaraş depremleri: DASK ve yangın branşlarında talep ve hasar şoku"}

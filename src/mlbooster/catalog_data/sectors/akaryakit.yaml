@@ -8,6 +8,11 @@ macro_features:
   - {name: sanayi_uretim_yoy, source: evds3, series: TP.TSANAYMT2021.BCD, transform: yoy_pct}
   - {name: ufe_yoy, source: evds3, series: TP.TUFE1YI.T1, transform: yoy_pct}
   - {name: google_akaryakit_gundemi, source: bq_trends, series: BQT.TOP.AKARYAKIT.SAYI, transform: level, agg: avg}  # search-interest proxy
+  - {name: usdtry_yoy, source: evds3, series: TP.DK.USD.A, transform: yoy_pct, agg: avg}
+  - {name: petrol_satis_yoy, source: epdk, series: EPDK.PETROL.TOPLAM, transform: yoy_pct}
+  - {name: benzin_satis_ton, source: epdk, series: EPDK.PETROL.BENZIN, transform: level}
+  - {name: motorin_satis_ton, source: epdk, series: EPDK.PETROL.MOTORIN, transform: level}
+  - {name: otogaz_satis_ton, source: epdk, series: EPDK.LPG.OTOGAZ, transform: level}
 sector_sources: [epdk, epias]
 market_share_sources:
   - source: epdk
@@ -20,6 +25,11 @@ feature_recipes:
   - {name: ufe_tufe_farki, op: spread, inputs: [ufe_yoy, tufe_yoy], note: "Üretici ve tüketici enflasyonu arasındaki fark; maliyet baskısının fiyatlara yansıması"}
   - {name: kart_akaryakit_z_24, op: zscore, inputs: [kart_akaryakit_reel_yoy], window: 24, note: "Akaryakıt talebinin son 24 aya göre z-score'u"}
   - {name: sanayi_sapma_12, op: gap, inputs: [sanayi_uretim_yoy], window: 12, note: "Ticari talepteki (sanayi üretimi) momentum"}
+  - {name: reel_kur_baskisi, op: spread, inputs: [usdtry_yoy, tufe_yoy], note: "Yıllık kur artışı − yıllık TÜFE; ithal ham petrol ve ürün maliyeti baskısı"}
+  - {name: benzin_motorin_orani, op: ratio, inputs: [benzin_satis_ton, motorin_satis_ton], note: "Benzin / motorin satış tonajı; araç parkının benzine kayışı"}
+  - {name: otogaz_benzin_orani, op: ratio, inputs: [otogaz_satis_ton, benzin_satis_ton], note: "Otogaz / benzin satış tonajı; yakıtlar arası ikame"}
+  - {name: harcama_tonaj_farki, op: spread, inputs: [kart_akaryakit_reel_yoy, petrol_satis_yoy], note: "Reel kartlı akaryakıt harcaması büyümesi − satış tonajı büyümesi; reel fiyat ve ödeme kanalı etkisi"}
+  - {name: tonaj_z_12, op: zscore, inputs: [petrol_satis_yoy], window: 12, note: "Satış tonajı büyümesinin son 12 aya göre z-score'u"}
 events:
   - {name: esel_mobil_2018, start: "2018-05", end: "2021-12", kind: step, note: "Eşel mobil sistemi: ÖTV, ürün fiyatındaki değişimleri dengeler (2018/11818 sayılı karar; ara dönemlerdeki kısmi uygulamalar doğrulanmadı)", source: "Resmî Gazete 17.05.2018"}
   - {name: esel_mobil_2026, start: "2026-03", end: "2026-09", kind: step, note: "Eşel mobilin yeniden uygulanması (4 Mart 2026) ve kademeli sona erişi (1 Ekim 2026)", source: "Resmî Gazete; dunya.com"}
