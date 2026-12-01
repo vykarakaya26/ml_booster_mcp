@@ -161,6 +161,8 @@ class ClientIntegrator(Protocol):
 
     def install_skills(self, client: str | None, project: str | None) -> dict: ...
 
+    def package_skills(self, skills: list[Skill], folder: str) -> dict: ...
+
 
 class DocumentReader(Protocol):
     def read(self, url: str) -> list[str]:

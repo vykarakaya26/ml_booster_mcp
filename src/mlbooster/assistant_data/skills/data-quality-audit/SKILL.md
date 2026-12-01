@@ -1,6 +1,6 @@
 ---
 name: data-quality-audit
-description: "Bir sektör panelinin veri kalitesini mlbooster MCP araçlarıyla denetler: güncellenmeyen seri, eksik veri, outlier, yapısal kırılma ve yüksek korelasyon. Kullanıcı verinin güvenilir olup olmadığını sorduğunda kullanın."
+description: "Sektör panelinde güncellenmeyen seri, eksik veri, outlier ve yapısal kırılma denetimi yapar. Kullanıcı verinin güvenilir olup olmadığını sorduğunda kullanın."
 ---
 
 # Veri kalitesi denetimi

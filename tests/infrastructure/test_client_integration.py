@@ -1,12 +1,15 @@
 import json
 import tomllib
+import zipfile
 
 import pytest
 
 from mlbooster.application.use_cases.clients import InstallSkills, SetupClient
+from mlbooster.application.use_cases.skills import SkillLibrary
 from mlbooster.domain.errors import InvalidInput
 from mlbooster.infrastructure import client_integration as module
-from mlbooster.infrastructure.client_integration import LocalClientIntegrator, install_skills
+from mlbooster.infrastructure.client_integration import LocalClientIntegrator, install_skills, package_skills
+from mlbooster.infrastructure.skill_library import PackagedSkills
 
 
 @pytest.fixture
@@ -69,7 +72,39 @@ def test_a_linked_folder_is_never_replaced(tmp_path):
 
 def test_install_needs_exactly_one_destination(tmp_path):
     install = InstallSkills(LocalClientIntegrator())
-    for args in ({}, {"client": "codex", "project": str(tmp_path)}, {"client": "cursor"}, {"project": str(tmp_path / "missing")}):
+    for args in ({}, {"client": "codex", "project": str(tmp_path)}, {"client": "chatgpt"}, {"project": str(tmp_path / "missing")}):
         with pytest.raises(InvalidInput):
             install(**args)
     assert install(project=str(tmp_path))["folder"] == str(tmp_path.resolve() / ".agents" / "skills")
+
+
+def test_every_client_has_a_way_to_get_the_skills(command):
+    folders = {"claude-code", "codex", "gemini", "antigravity", "cursor", "vscode"}
+    assert set(LocalClientIntegrator().skill_targets()) == folders
+    setup = SetupClient(LocalClientIntegrator())
+    for client in setup.clients():
+        text = setup(client)
+        way = f"skills install --client {client}" if client in folders else "skills package"
+        assert way in text, client
+
+
+def test_skill_packages_have_the_folder_on_top_and_short_descriptions(tmp_path):
+    library = SkillLibrary(PackagedSkills())
+    result = package_skills(library.all(), tmp_path / "out")
+    assert len(result["files"]) == len(library.all()) >= 7
+    for skill in library.all():
+        assert len(skill.description) <= 200 and len(skill.name) <= 64, skill.name  # upload limits of chat apps
+        with zipfile.ZipFile(tmp_path / "out" / f"{skill.name}.zip") as archive:
+            assert archive.namelist()[0] == f"{skill.name}/SKILL.md"
+            assert all(n.startswith(f"{skill.name}/") and ".." not in n for n in archive.namelist())
+            assert archive.read(f"{skill.name}/SKILL.md").decode("utf-8") == skill.files["SKILL.md"]
+    first = (tmp_path / "out" / "market-share.zip").read_bytes()
+    package_skills(library.all(), tmp_path / "out")  # its own archives are replaced, with the same bytes
+    assert (tmp_path / "out" / "market-share.zip").read_bytes() == first
+
+
+def test_packaging_never_overwrites_a_users_file(tmp_path):
+    (tmp_path / "data-prep.zip").write_bytes(b"mine")
+    with pytest.raises(InvalidInput, match="data-prep.zip"):
+        package_skills(SkillLibrary(PackagedSkills()).all(), tmp_path)
+    assert (tmp_path / "data-prep.zip").read_bytes() == b"mine" and not (tmp_path / "market-share.zip").exists()

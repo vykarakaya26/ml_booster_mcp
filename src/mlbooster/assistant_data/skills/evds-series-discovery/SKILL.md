@@ -1,6 +1,6 @@
 ---
 name: evds-series-discovery
-description: "TCMB EVDS'de güncel seri kodunu mlbooster MCP araçlarıyla bulur, doğrular ve istenirse bir sektör feature'ına bağlar. Kullanıcı bir verinin kodunu, kaynağını ya da güncel karşılığını aradığında kullanın."
+description: "TCMB EVDS'de güncel seri kodunu bulur, doğrular ve istenirse feature'a bağlar. Kullanıcı bir verinin kodunu, kaynağını ya da güncel karşılığını aradığında kullanın."
 ---
 
 # Seri bulma ve bağlama

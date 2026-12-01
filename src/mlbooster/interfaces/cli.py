@@ -540,15 +540,29 @@ def setup(client: Annotated[str, typer.Argument(help="claude-code, claude-deskto
 
 @skills_app.command("install")
 def skills_install(
-    client: Annotated[str | None, typer.Option(help="codex, gemini ya da antigravity: o istemcinin kullanıcı klasörüne kurar")] = None,
+    client: Annotated[str | None, typer.Option(help="claude-code, codex, gemini, antigravity, cursor ya da vscode: o istemcinin kullanıcı klasörüne kurar")] = None,
     project: Annotated[str | None, typer.Option(help="Proje klasörü: <proje>/.agents/skills altına kurar")] = None,
 ):
-    """Skill'leri Agent Skills biçimini okuyan araçlara kurar. Claude Code'da bu adım gerekmez; skill'ler plugin ile gelir."""
+    """Rapor skill'lerini Agent Skills biçimini okuyan araçlara kurar. Claude Code'da plugin kullanıyorsanız bu adım
+    gerekmez. Skill'leri dosya olarak yükleyen uygulamalar için `skills package` komutunu kullanın."""
     try:
         out = container().install_skills(client, project)
     except DomainError as exc:
         _fail(exc)
     typer.echo(f"{len(out['skills'])} skill kuruldu → {out['folder']}: {', '.join(out['skills'])}")
+
+
+@skills_app.command("package")
+def skills_package(
+    out: Annotated[str, typer.Option(help="ZIP dosyalarının yazılacağı klasör")] = "mlbooster-skills",
+):
+    """Analiz yönergelerini ZIP dosyaları olarak hazırlar (ChatGPT ve Claude gibi skill yüklenen uygulamalar için). Bu
+    yönergeler yalnızca mlbooster MCP araçlarını kullanır; uygulamada sunucunun da bağlı olması gerekir."""
+    try:
+        result = container().package_skills(out)
+    except DomainError as exc:
+        _fail(exc)
+    typer.echo(f"{len(result['files'])} skill paketi hazır → {result['folder']}: {', '.join(result['files'])}")
 
 
 @app.command()

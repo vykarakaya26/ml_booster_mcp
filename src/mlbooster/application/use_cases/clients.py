@@ -4,6 +4,7 @@ looks for them. The same server, tools and skills serve every client."""
 from __future__ import annotations
 
 from mlbooster.application.ports import ClientIntegrator
+from mlbooster.application.use_cases.skills import SkillLibrary
 from mlbooster.domain.errors import InvalidInput
 
 
@@ -40,3 +41,15 @@ class InstallSkills:
         if client is not None:
             client = SetupClient._known(client, self._integrator.skill_targets())
         return self._integrator.install_skills(client, project)
+
+
+class PackageSkills:
+    def __init__(self, library: SkillLibrary, integrator: ClientIntegrator):
+        self._library = library
+        self._integrator = integrator
+
+    def __call__(self, folder: str) -> dict:
+        """Writes the MCP guides as ZIP files into `folder`, for apps where skills are uploaded by hand."""
+        if not folder.strip():
+            raise InvalidInput("ZIP dosyalarının yazılacağı klasörü verin")
+        return self._integrator.package_skills(self._library.all(), folder)

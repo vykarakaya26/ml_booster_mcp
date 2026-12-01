@@ -1,7 +1,7 @@
 # Kaynakça: veri hazırlama ve feature engineering
 
 Skill'lerdeki kurallar aşağıdaki kaynaklara dayanır. Metinler özetlenmiştir; doğrudan alıntı yapılmamıştır.
-Kitap bölümleri yayınevi içindekiler tablosundan, yazarın resmî deposundan ya da yazarın kendi özetinden
+Kitap bölümleri yayınevi içindekiler tablosundan, yazarın resmî reposundan ya da yazarın kendi özetinden
 doğrulanmıştır. Alt bölüm düzeyinde doğrulanamayan atıflar `[doğrula]` ile işaretlidir.
 
 ## Serbest erişimli temel kaynaklar
