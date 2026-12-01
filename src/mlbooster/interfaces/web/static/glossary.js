@@ -106,7 +106,7 @@ export const GLOSSARY = {
     text: "Feature'lardaki ortak değişkenliği birbirinden bağımsız bileşenlere ayırır. Az sayıda bileşen değişkenliğin büyük bölümünü açıklıyorsa feature'lar benzer bilgi taşıyordur.",
   },
   lead_lag: {
-    term: "Öncü ve gecikmeli ilişki",
+    term: "Gecikmeli korelasyon",
     text: "Bir serinin birkaç ay önceki değerinin başka bir serinin bugünkü değeriyle korelasyonudur. Sıralamayı gösterir, neden sonuç ilişkisi kanıtlamaz.",
   },
   stationarity: {

@@ -10,7 +10,7 @@ from typing import Protocol
 
 import pandas as pd
 
-from mlbooster.application.dto import FetchRequest, ResearchEvent, ResearchOutcome, RunnerReadiness
+from mlbooster.application.dto import FetchRequest, ResearchEvent, ResearchOutcome, RunnerReadiness, Skill
 from mlbooster.domain.model import Catalog, HealthResult, MacroFeature, SeedSeries, ShareEvidence, Source
 from mlbooster.domain.services.brand_resolution import EntityScan
 
@@ -142,6 +142,12 @@ class ResearchRunners(Protocol):
     def select(self, assistant: str | None) -> ResearchRunner:
         """The named assistant, or the best default. Unknown ids are refused."""
         ...
+
+
+class SkillRepository(Protocol):
+    """The analysis guides shipped with the package, by name."""
+
+    def load(self) -> dict[str, Skill]: ...
 
 
 class ClientIntegrator(Protocol):

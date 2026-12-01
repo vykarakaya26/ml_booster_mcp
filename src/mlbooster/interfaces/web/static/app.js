@@ -431,7 +431,7 @@ function heatStrip(features, notes) {
   return h("section", { class: "card" },
     h("div", { class: "card-head" },
       h("div", {}, h("h2", {}, "Aylara göre ısı haritası"), h("p", {}, "Ocak'tan Aralık'a, son iki takvim yılı. Renk, değerin satırın kendi ortalamasına uzaklığıdır.")),
-      h("a", { href: "#iliski" }, "İlişki analizi")),
+      h("a", { href: "#iliski" }, "Korelasyon ve kovaryans analizi")),
     block(newest - 1), block(newest),
     heatLegend({ low: "ortalamanın altında", high: "ortalamanın üstünde" }),
     reading(notes));

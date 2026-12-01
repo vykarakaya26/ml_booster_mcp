@@ -23,6 +23,7 @@ from mlbooster.application.ports import (
     PanelStore,
     ProviderFactory,
     ResearchRunners,
+    SkillRepository,
     TableReader,
     UpdateSource,
 )
@@ -64,6 +65,7 @@ from mlbooster.application.use_cases import (
 )
 from mlbooster.application.use_cases.clients import InstallSkills, SetupClient
 from mlbooster.application.use_cases.dashboard import Dashboard
+from mlbooster.application.use_cases.skills import SkillLibrary
 from mlbooster.application.use_cases.sources import ReadStoredSeries, SourceGuide
 from mlbooster.application.use_cases.trends_mirror import MirrorSource, MirrorState
 from mlbooster.domain.errors import InvalidInput
@@ -79,6 +81,7 @@ from mlbooster.infrastructure.runner_registry import RunnerRegistry
 from mlbooster.infrastructure.search_terms_yaml import YamlSearchTerms
 from mlbooster.infrastructure.secret_store import EnvSecretProvider
 from mlbooster.infrastructure.settings import Settings
+from mlbooster.infrastructure.skill_library import PackagedSkills
 from mlbooster.infrastructure.storage.evidence_store import DuckDbEvidenceStore
 from mlbooster.infrastructure.storage.observation_store import ParquetObservationStore
 from mlbooster.infrastructure.storage.panel_store import ParquetPanelStore
@@ -106,6 +109,7 @@ class Container:
     research_runners: ResearchRunners | None = None
     integrator: ClientIntegrator | None = None
     credentials: CredentialCheck | None = None
+    skills: SkillRepository | None = None
 
     @cached_property
     def list_sectors(self) -> ListSectors:
@@ -230,6 +234,10 @@ class Container:
     @cached_property
     def reject_evidence(self) -> RejectEvidence:
         return RejectEvidence(self.catalog, self._evidence)
+
+    @cached_property
+    def skill_library(self) -> SkillLibrary:
+        return SkillLibrary(self.skills or PackagedSkills())
 
     @property
     def guide_text(self) -> str:

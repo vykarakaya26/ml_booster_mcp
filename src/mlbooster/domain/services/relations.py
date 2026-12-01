@@ -203,7 +203,7 @@ def relations(panel: pd.DataFrame, make_stationary: bool = True) -> Relations:
             dropped[name] = "constant"
         frame, complete = frame.drop(columns=list(dropped), errors="ignore"), complete.drop(columns=list(dropped), errors="ignore")
     if frame.shape[1] < 2:
-        raise InvalidInput(f"İlişki analizi için en az {MIN_ROWS} dönemlik iki feature gerekir. Başlangıç tarihini geriye alın.")
+        raise InvalidInput(f"Korelasyon analizi için en az {MIN_ROWS} dönemlik iki feature gerekir. Başlangıç tarihini geriye alın.")
     if len(complete) < MIN_ROWS:
         raise InvalidInput(
             f"Feature'ların ortak dönemi {len(complete)} ay; en az {MIN_ROWS} ay gerekir. Başlangıç tarihini geriye alın."

@@ -3,7 +3,7 @@ name: Telekom
 macro_features:
   - {name: tufe_yoy, source: evds3, series: TP.TUKFIY2025.GENEL, transform: yoy_pct}
   - {name: usdtry_logdiff, source: evds3, series: TP.DK.USD.A, transform: log_diff, agg: avg}
-  - {name: haberlesme_tufe, source: tuik, discover_hint: "TÜFE haberleşme alt endeksi (2025=100, ECOICOP v2 köprüsü gerekir)"}
+  - {name: haberlesme_tufe, source: evds3, series: TP.TUKFIY2025.08, transform: yoy_pct}  # ECOICOP v2 08: information and communication
   - {name: kart_telekom_reel_yoy, source: evds3, series: TP.KKHARTUT.KT22, transform: yoy_pct, agg: avg, real: true}
   - {name: kart_elektronik_reel_yoy, source: evds3, series: TP.KKHARTUT.KT8, transform: yoy_pct, agg: avg, real: true}
   - {name: usdtry_yoy, source: evds3, series: TP.DK.USD.A, transform: yoy_pct, agg: avg}
@@ -20,7 +20,7 @@ market_share_sources:
     notes: "Numara taşıma ve churn raporda yalnızca grafik olarak yayımlanıyor"
 ml_use_cases: ["ARPU tahmini", "Churn", "Abone büyümesi"]
 feature_recipes:
-  - {name: goreli_haberlesme_fiyati, op: spread, inputs: [haberlesme_tufe, tufe_yoy], note: "Haberleşme fiyat artışı − genel enflasyon (fiyatlama gücü; seri bağlandığında)"}
+  - {name: goreli_haberlesme_fiyati, op: spread, inputs: [haberlesme_tufe, tufe_yoy], note: "Bilgi ve iletişim grubu fiyat artışı − genel enflasyon (fiyatlama gücü)"}
   - {name: elektronik_telekom_farki, op: spread, inputs: [kart_elektronik_reel_yoy, kart_telekom_reel_yoy], note: "Cihaz ve hizmet harcaması arasındaki büyüme farkı"}
   - {name: kart_telekom_z_24, op: zscore, inputs: [kart_telekom_reel_yoy], window: 24, note: "Telekom harcamasının son 24 aya göre z-score'u"}
   - {name: reel_kur_baskisi, op: spread, inputs: [usdtry_yoy, tufe_yoy], note: "Yıllık kur artışı − yıllık TÜFE; cihaz ve şebeke yatırımı maliyeti baskısı"}

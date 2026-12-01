@@ -109,7 +109,7 @@ BANNED_TERMS = (
     "kurtosis", "heavy tail", "substitution correlation", "publication lag", "healthcheck", "segment karması", "kolon",
     "ai aracı", "api key", "coverage oranı",
     "bayat", "geleceği görmeyen", "sızıntı", "aykırı değer", "uç değer", "kantil", "kontrollü patika",
-    "geriye dönük sınama", "düzenlileştir", "eşbütünleşme", "nokta-zamanlı",
+    "geriye dönük sınama", "düzenlileştir", "eşbütünleşme", "nokta-zamanlı", "ilişki analizi",
 )
 # Files that quote the banned forms on purpose: the guides' "do not write" tables and user-phrased eval prompts.
 TERM_GUARD_EXEMPT = ("skills/market-share/references/report-guide.md", "skills/_shared/references/yazim-rehberi.md")
@@ -120,7 +120,7 @@ JS_STRING = re.compile(r'"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`')
 def _user_facing_files():
     yield REPO / "README.md"
     yield from (REPO / "agents").glob("*.md")
-    yield from (REPO / "src" / "mlbooster" / "assistant_data").glob("*.md")
+    yield from (REPO / "src" / "mlbooster" / "assistant_data").rglob("*.md")
     yield from (REPO / "src" / "mlbooster").rglob("*.py")
     yield from (REPO / "src" / "mlbooster").rglob("*.js")
     yield from (REPO / "src" / "mlbooster").rglob("*.html")

@@ -10,7 +10,7 @@ rate_limit: {rps: 2, backoff: exponential, notes: "Her istek bir ayın tablosunu
 license: {commercial: false, attribution: required, notes: "BDDK kullanım şartları: kaynak gösterilerek kısmen alıntı yapılabilir; ticari amaçlı kullanım BDDK'nın yazılı iznine tabidir. Veriler bankaların BDDK'ya raporladığı konsolide olmayan bilgilerdir; BDDK doğruluk ve tamlık garantisi vermez."}
 frequency: [M]
 formats: [json, xlsx]
-sectors: [bankacilik]
+sectors: [bankacilik, sigorta]
 publication_lag_days: 30  # Sep 2026 data released on 30 Oct 2026 (news bulletin)
 verification_status: verified
 verification_notes: "2026-11-02: Aylık Bülten'in rapor uç noktası (BasitRaporGetir, form POST, JSON) anahtarsız olarak canlı test edildi. Eylül 2026 aktif, kredi ve mevduat toplamları 30 Ekim 2026 tarihli haber bülteniyle birebir aynı. Banka grupları (sahiplik ve faaliyet türü) sektör toplamını yuvarlama farkıyla tamamlıyor. robots.txt yok (404)."
@@ -30,5 +30,6 @@ series:
   - {code: BDDK.AKTIF.SAHIPLIK, name: "Toplam aktifler, sahiplik yapısına göre: kamu, yerli özel, yabancı (milyon TL)", freq: M, kind: level, unit: million_try, currency: TRY, remote: "1,10001+10006+10005+10007/TOPLAM_AKTIFLER"}
   - {code: BDDK.KREDI.SAHIPLIK, name: "Krediler, sahiplik yapısına göre: kamu, yerli özel, yabancı (milyon TL)", freq: M, kind: level, unit: million_try, currency: TRY, remote: "1,10001+10006+10005+10007/KREDILER"}
   - {code: BDDK.MEVDUAT.SAHIPLIK, name: "Mevduat ve katılım fonu, sahiplik yapısına göre: kamu, yerli özel, yabancı (milyon TL)", freq: M, kind: level, unit: million_try, currency: TRY, remote: "1,10001+10006+10005+10007/MEVDUAT"}
+  - {code: BDDK.TUKETICI.TASIT, name: "Tüketici taşıt kredileri (milyon TL)", freq: M, kind: level, unit: million_try, currency: TRY, remote: "4/TUKETICI_KREDILERI_TASIT"}  # verified live 2026-12-01
   - {code: BDDK.KREDI.TP, name: "Krediler, TL cinsinden, banka grubuna göre (milyon TL)", freq: M, kind: level, unit: million_try, currency: TRY, remote: "1,10001+10009+10008+10010+10003+10004/KREDILER.Tp"}
   - {code: BDDK.MEVDUAT.TP, name: "Mevduat ve katılım fonu, TL cinsinden, banka grubuna göre (milyon TL)", freq: M, kind: level, unit: million_try, currency: TRY, remote: "1,10001+10009+10008+10010+10003+10004/MEVDUAT.Tp"}

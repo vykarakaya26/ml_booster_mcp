@@ -6,8 +6,8 @@ macro_features:
   - {name: tufe_yoy, source: evds3, series: TP.TUKFIY2025.GENEL, transform: yoy_pct}
   - {name: aofm, source: evds3, series: TP.APIFON4, transform: level, agg: avg}
   - {name: aofm_son, source: evds3, series: TP.APIFON4, transform: level, agg: last}
-  - {name: tasit_kredisi_faizi, source: evds3, discover_hint: "Taşıt kredisi faiz oranı"}
-  - {name: tuketici_guveni, source: evds3, discover_hint: "Tüketici güven endeksi"}
+  - {name: tasit_kredisi_faizi, source: evds3, series: TP.KTF11, transform: level, agg: avg}
+  - {name: tuketici_guveni, source: evds3, series: TP.TG2.Y01, transform: level}
   - {name: osd_binek_uretim_yoy, source: evds3, series: TP.UR.S08, transform: yoy_pct}
   - {name: kart_arac_reel_yoy, source: evds3, series: TP.KKHARTUT.KT3, transform: yoy_pct, agg: avg, real: true}
   - {name: kapasite_kullanim, source: evds3, series: TP.KKO.MA, transform: level}
@@ -28,7 +28,7 @@ market_share_sources:
 ml_use_cases: ["Talep ve satış tahmini", "Fiyat esnekliği"]
 feature_recipes:
   - {name: kur_sepeti_logdiff, op: mean, inputs: [usdtry_logdiff, eurtry_logdiff], note: "Eşit ağırlıklı USD/EUR sepeti; ithal araç ve parça maliyetini temsil eder"}
-  - {name: reel_tasit_kredisi_faizi, op: spread, inputs: [tasit_kredisi_faizi, tufe_yoy], note: "Taşıt kredisi faizi − yıllık TÜFE (seri kodu bağlandığında)"}
+  - {name: reel_tasit_kredisi_faizi, op: spread, inputs: [tasit_kredisi_faizi, tufe_yoy], note: "Taşıt kredisi faizi − yıllık TÜFE"}
   - {name: reel_fonlama_faizi, op: spread, inputs: [aofm, tufe_yoy], note: "Genel finansman koşulu"}
   - {name: guven_sapma_12, op: gap, inputs: [tuketici_guveni], window: 12, note: "Tüketici güveninin son 12 ay ortalamasından sapması"}
   - {name: kart_arac_z_24, op: zscore, inputs: [kart_arac_reel_yoy], window: 24, note: "Araç harcamasının son 24 aya göre z-score'u (talep momentum'u)"}

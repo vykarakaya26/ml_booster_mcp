@@ -16,6 +16,22 @@ def catalog_repo() -> YamlCatalogRepository:
 
 
 @pytest.fixture
+def pending_repo(tmp_path) -> YamlCatalogRepository:
+    """The packaged catalog plus two features that still wait for a series code (added as user overrides)."""
+    overrides = tmp_path / "pending-overrides.yaml"
+    overrides.write_text(
+        "version: 1\n"
+        "new_features:\n"
+        "  bankacilik:\n"
+        "    - {name: bekleyen_faiz, source: evds3, discover_hint: \"Kredi faizi veri grubu: seri listesinden bulunup bağlanacak\"}\n"
+        "  otomotiv:\n"
+        "    - {name: bekleyen_guven, source: evds3, discover_hint: \"Güven göstergesi\"}\n",
+        encoding="utf-8",
+    )
+    return YamlCatalogRepository(PACKAGE_DIR / "catalog_data", overrides)
+
+
+@pytest.fixture
 def catalog(catalog_repo):
     return catalog_repo.load()
 

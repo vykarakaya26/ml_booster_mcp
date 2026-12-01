@@ -35,18 +35,22 @@ AUTH = {"X-MLB-Token": TOKEN}
 BASE = "http://127.0.0.1:8765"
 
 
-@pytest.fixture
-def client(catalog_repo):
+def web_client(repo) -> TestClient:
     def factory():
         return Container(
-            catalog=catalog_repo,
+            catalog=repo,
             providers=FakeProviderFactory(SERIES),
             observations=InMemoryObservationStore(),
             panels=InMemoryPanelStore(),
-            overrides=catalog_repo,
+            overrides=repo,
         )
 
     return TestClient(create_app(factory, token=TOKEN), base_url=BASE, raise_server_exceptions=False)
+
+
+@pytest.fixture
+def client(catalog_repo):
+    return web_client(catalog_repo)
 
 
 def test_index_embeds_escaped_token_and_security_headers(client):
@@ -135,7 +139,7 @@ def test_panel_with_raw_series_describes_them_and_exports_them(client):
     panel = client.post("/api/panel", json=scope, headers=AUTH).json()
     assert "ham_tp_dk_usd_a" in panel["raw_columns"] and "ham_tp_dk_usd_a" in panel["features"]
     assert panel["raw_info"]["ham_tp_dk_usd_a"]["transform_label"] == "Ham değer"
-    assert panel["comments"]["series"]["ham_tp_dk_usd_a"] and "tuik" in panel["skipped"]
+    assert panel["comments"]["series"]["ham_tp_dk_usd_a"] and "btk" in panel["skipped"]
     csv = client.post("/api/panel/export", json={**scope, "format": "csv"}, headers=AUTH)
     assert "ham_tp_dk_usd_a" in csv.text.splitlines()[0]
     assert client.post("/api/panel", json={**scope, "raw": "x"}, headers=AUTH).status_code == 400
@@ -195,10 +199,11 @@ def test_free_port_skips_busy_port():
         assert _free_port(port) not in (None, port)
 
 
-def test_feature_labels_are_readable_and_distinct(catalog):
+def test_feature_labels_are_readable_and_distinct(pending_repo):
     from mlbooster.domain.services.sector_map import build_sector_map
     from mlbooster.interfaces.web.labels import sector_feature_info
 
+    catalog = pending_repo.load()
     info = sector_feature_info(build_sector_map(catalog, "bankacilik", {"evds3", "bis"}))
     assert info["aofm"]["label"] != info["aofm_son"]["label"]  # average and month-end versions are told apart
     assert "ay sonu" in info["aofm_son"]["label"]
@@ -206,13 +211,14 @@ def test_feature_labels_are_readable_and_distinct(catalog):
     assert usd["label"].startswith("USD/TRY") and usd["transform_label"] == "Aylık değişim (log)"
     assert "≈" in usd["unit"] and "İş günü" in usd["description"]  # Turkish capital İ
     assert info["tufe_yoy"]["unit"] == "yüzde" and info["tufe_yoy"]["publication_lag_days"] == 3
-    pending = info["kredi_faizi"]
-    assert pending["series"] is None and pending["label"] == "Kredi faizi"  # long hint: name-derived label
+    pending = info["bekleyen_faiz"]
+    assert pending["series"] is None and pending["label"] == "Bekleyen faiz"  # long hint: name-derived label
     auto = sector_feature_info(build_sector_map(catalog, "otomotiv", {"evds3", "odmd"}))
-    assert auto["tuketici_guveni"]["label"] == "Tüketici güven endeksi"  # short hint keeps Turkish letters
+    assert auto["bekleyen_guven"]["label"] == "Güven göstergesi"  # short hint keeps Turkish letters
 
 
-def test_sector_map_and_list_include_readable_metadata(client):
+def test_sector_map_and_list_include_readable_metadata(pending_repo):
+    client = web_client(pending_repo)
     m = client.get("/api/sectors/bankacilik/map", headers=AUTH).json()
     assert m["feature_info"]["aofm"]["source_name"]
     sectors = client.get("/api/sectors", headers=AUTH).json()

@@ -146,9 +146,12 @@ def test_resources_expose_the_catalog(box, catalog):
         return "".join(c.content for c in asyncio.run(mcp_server.server.read_resource(uri)))
 
     fixed = {str(r.uri) for r in asyncio.run(mcp_server.server.list_resources())}
-    assert fixed == {"mlbooster://sources", "mlbooster://sectors", "mlbooster://guides/research"}
+    assert fixed == {"mlbooster://sources", "mlbooster://sectors", "mlbooster://guides/research", "mlbooster://skills"}
     templates = {t.uri_template for t in asyncio.run(mcp_server.server.list_resource_templates())}
-    assert templates == {"mlbooster://sources/{source}", "mlbooster://sectors/{sector}"}
+    assert templates == {
+        "mlbooster://sources/{source}", "mlbooster://sectors/{sector}",
+        "skill://{skill}/SKILL.md", "skill://{skill}/references/{file}",
+    }  # fmt: skip
     assert len(json.loads(read("mlbooster://sources"))) == len(catalog.sources)
     for source in catalog.sources.values():
         assert json.loads(read(f"mlbooster://sources/{source.id}"))["id"] == source.id

@@ -89,7 +89,7 @@ def test_relation_readings_cover_every_view_and_pair():
     assert set(text["measures"]) == {"pearson", "spearman", "distance", "partial", "recent", "covariance"}
     assert len(text["pairs"]) == 4 * 5 // 2 and set(text["lags"]) == set(result.features)
     i, j = sorted((result.features.index("a"), result.features.index("twin")))
-    assert text["pairs"][f"{i}-{j}"][0].startswith("İlişki güçlü ve aynı yönlü")
+    assert text["pairs"][f"{i}-{j}"][0].startswith("Korelasyon güçlü ve aynı yönlü")
     assert "Alfa, 2 ay önceki değeriyle" in " ".join(text["lags"]["late"])
     assert "Alfa" in " ".join(text["vif"]) and "Eğri" in " ".join(text["measures"]["distance"])
     everything = str(text)
