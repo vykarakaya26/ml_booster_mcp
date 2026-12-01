@@ -1,9 +1,11 @@
 # ML Booster Map — Project Specification
 
 ## Purpose
-Goal: prepare data sources (TCMB EVDS and others) for machine learning models and sector analyses, and make them usable
-from the CLI, a local web panel and any AI assistant. User-facing positioning does not lead with a country or with "free";
-the catalog currently covers Turkish sources. The user selects a sector; the system produces for it (a) a map of data sources,
+Goal: bring together publicly published sector data from Türkiye (TCMB EVDS and others), prepare it for machine learning
+models and sector analyses, and make it usable from the CLI, a local web panel and any AI assistant. User-facing
+positioning: "an MCP server that combines publicly published data for various sectors in Türkiye". Do not say "for
+Türkiye", do not lead with "free", and do not call the data open source or openly licensed (the code is MIT; every data
+source has its own terms). The user selects a sector; the system produces for it (a) a map of data sources,
 (b) macro/sector features, and (c) market share series (direct or proxy), and exports them as an ML-ready
 monthly panel (Parquet). Distribution: GitHub repository, `pip install git+...`.
 Usage is through the CLI (`mlbooster`), the MCP server (`mlbooster-mcp`, stdio) and a local web panel
@@ -42,7 +44,7 @@ src/mlbooster/
                      # JS/CSS, no build step; labels.py derives readable feature names) — call use cases only
                      # (tests/test_architecture.py forbids container().<port> access)
   bootstrap.py       # composition root: the single wiring point
-  assistant_data/    # research.md: the research guide every assistant gets (agents/share-research.md has the same body)
+  assistant_data/    # skills/: MCP-only analysis guides; research.md: the research guide every assistant gets (agents/share-research.md has the same body)
   catalog_data/      # sources/*.yaml, sectors/*.yaml, brands.yaml, evidence_sources.yaml (package-data); user override: ~/.mlbooster/catalog/overrides.yaml
 skills/              # Claude Code plugin skills (sector-analysis, data-quality-audit, data-prep, feature-engineering,
                      # evds-series-discovery, market-share); _shared/ = stdlib-only report library
@@ -298,6 +300,17 @@ credential variables only, never values), searchable (`find_series`), fetchable 
 codes) and readable with its entity columns (`read_series`, not for sources with `storage.observations: false`). Prompts
 and resources live in `interfaces/mcp_library.py`. tests/interfaces/test_mcp_sources.py checks this for every source and
 sector, so a new source needs no extra MCP code.
+
+## MCP harness
+One server, `mcp` 2.x: protocol 2026-07-28 and the older initialize-based versions (tests/interfaces/test_mcp_harness.py
+checks both). Contract for every tool: Turkish `title` and description, a described type from `interfaces/mcp_params.py`
+for every parameter (allowed values as `enum` via `json_schema_extra`; validation stays in the use case), annotations and
+a structured return type. List results carry cache hints; data results never do.
+Method (how to run an analysis) lives in `assistant_data/skills/<name>/SKILL.md`: MCP tools only, no shell, no file
+paths. A guide names its reference documents as `references/<file>.md`; they are read from `skills/` so a method is
+written once. Guides are served three ways because clients differ: the `get_skill` tool (works everywhere), `skill://`
+resources, and the Skills extension SEP-2640 (`skills/list`, `skills/get`). Anything offered only as a prompt or resource
+must also be reachable through a tool. The first 512 characters of the server instructions must stand on their own.
 
 ## Client independence
 The MCP server, the skills and the guide must not depend on one vendor. Skills keep `${CLAUDE_SKILL_DIR}` and

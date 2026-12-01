@@ -1,6 +1,6 @@
 {
   "name": "ml-booster",
-  "description": "TCMB EVDS ve diğer veri kaynaklarını makine öğrenmesi modelleri ve sektörel analizler için hazırlar ve kullandırır. MCP sunucusu ile sektör analizi, pazar payı ve rakip analizi, seri keşfi, veri kalitesi denetimi, dağılıma dayalı ön işleme ve otomatik feature üretimi skill'leri.",
+  "description": "Türkiye'deki çeşitli sektörler için kamuya açık yayımlanan verileri tek yapıda birleştirir; makine öğrenmesi modelleri ve sektörel analizler için hazırlar. MCP sunucusu ile sektör analizi, pazar payı ve rakip analizi, seri keşfi, veri kalitesi denetimi, dağılıma dayalı ön işleme ve otomatik feature üretimi skill'leri.",
   "author": {
     "name": "Yağız Karakaya"
   },

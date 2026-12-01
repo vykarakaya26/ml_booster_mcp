@@ -25,7 +25,7 @@ Türkçe yazımlarıyla kullanılır.
   - ex-ante ve ex-post reel faiz;
   - AOFM (ağırlıklı ortalama fonlama maliyeti) − politika faizi (efektif politika duruşu);
   - TLREF − AOFM;
-  - kredi − mevduat faizi farkı (seri kodları bağlandığında);
+  - ticari kredi faizi − TL mevduat faizi farkı;
   - enflasyon sapması.
 - **Hipotezler:**
   - Mevduat kredilerden hızlı yeniden fiyatlanır; bu nedenle faiz artışlarında marj daralır. Politika faizi

@@ -9,6 +9,8 @@ from mlbooster.application.errors import ProviderNotImplemented
 from mlbooster.application.use_cases import BuildPanel, FetchSeries, GetSectorMap, RunHealthChecks
 from mlbooster.domain.errors import InvalidInput, NotFound
 from mlbooster.domain.model import HealthStatus
+from mlbooster.infrastructure.catalog_yaml import YamlCatalogRepository
+from mlbooster.infrastructure.settings import PACKAGE_DIR
 
 MONTHS = pd.date_range("2024-01-31", "2026-09-30", freq="ME")
 DAYS = pd.bdate_range("2024-01-01", "2026-09-30")
@@ -34,7 +36,7 @@ def test_build_panel_point_in_time_and_caching(deps):
     result = build("telekom", date(2024, 1, 1), date(2026, 9, 30))
 
     assert set(result.panel.columns) == {"tufe_yoy", "usdtry_logdiff", "usdtry_yoy"}
-    assert "haberlesme_tufe" in result.skipped  # no TÜİK provider
+    assert "haberlesme_tufe" in result.skipped  # the fake provider has no data for it
     # CPI (TÜFE) has a 3-day lag: the January 2024 value is in the February row; the first YoY is in February 2025
     # (the fake data starts in 2024; in reality buffer history is fetched, so the start of the panel is populated too).
     assert result.panel["tufe_yoy"].dropna().index.min() == pd.Timestamp("2025-02-28")
@@ -75,7 +77,7 @@ def test_raw_series_sit_beside_the_features_without_any_transform(deps):
 def test_all_raw_series_report_a_source_that_cannot_be_read_once(deps):
     result = BuildPanel(*deps)("telekom", date(2025, 3, 1), date(2026, 9, 30), raw="all")
     assert {"ham_tp_dk_usd_a", "ham_tp_tukfiy2025_genel"} <= set(result.raw)
-    assert "tuik" in result.skipped and not any(c.startswith("ham_tuik") for c in result.skipped)
+    assert "btk" in result.skipped and not any(c.startswith("ham_btk") for c in result.skipped)
     with pytest.raises(InvalidInput):
         BuildPanel(*deps)("telekom", raw="everything")
 
@@ -124,11 +126,28 @@ def test_unimplemented_provider_is_reported(deps):
     assert results["evds3"] is HealthStatus.OK and results["tuik"] is HealthStatus.SKIPPED
 
 
-def test_sector_map_statuses(deps):
-    catalog, providers, *_ = deps
-    m = GetSectorMap(catalog, providers)("otomotiv")
+def test_sector_map_statuses(deps, pending_repo):
+    _, providers, *_ = deps
+    m = GetSectorMap(pending_repo, providers)("otomotiv")
     statuses = {e.feature.name: e.status for e in m.features}
-    assert statuses["usdtry_logdiff"] == "ready" and statuses["tuketici_guveni"] == "pending_discovery"
+    assert statuses["usdtry_logdiff"] == "ready" and statuses["bekleyen_guven"] == "pending_discovery"
+
+
+def test_a_binding_saved_for_a_formerly_pending_feature_still_loads(tmp_path):
+    """Users bound these names themselves while they were pending; renaming one would stop the whole catalog."""
+    overrides = tmp_path / "overrides.yaml"
+    overrides.write_text(
+        "version: 1\nfeatures:\n"
+        "  sigorta: {tasit_kredisi_hacmi: TP.KTF11}\n  otomotiv: {tasit_kredisi_faizi: TP.KTF11}\n"
+        "  bankacilik: {kredi_faizi: TP.KTF17, mevduat_faizi: TP.TRY.MT06}\n  akaryakit: {brent: TP.BRENTPETROL.EUBP}\n"
+        "  turizm: {yabanci_ziyaretci: TP.ODEMGZS.GTOPLAM}\n  telekom: {haberlesme_tufe: TP.TUKFIY2025.08}\n",
+        encoding="utf-8",
+    )
+    assert YamlCatalogRepository(PACKAGE_DIR / "catalog_data", overrides).load().sectors
+
+
+def test_every_packaged_feature_has_a_series(catalog):
+    assert [(s.id, f.name) for s in catalog.sectors.values() for f in s.macro_features if not f.series] == []
 
 
 @pytest.mark.parametrize(

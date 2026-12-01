@@ -10,7 +10,7 @@ macro_features:
   - {name: yurtdisi_kart_harcama_reel_yoy, source: bkm, series: BKM.KK.YURTDISI.TUTAR, transform: yoy_pct, real: true}  # Turkish cards abroad: outbound travel
   - {name: konaklama_kart_islem_adedi_yoy, source: bkm, series: BKM.SEKTOR.KONAKLAMA.ADET, transform: yoy_pct}
   - {name: tufe_yoy, source: evds3, series: TP.TUKFIY2025.GENEL, transform: yoy_pct}
-  - {name: yabanci_ziyaretci, source: evds3, discover_hint: "Kültür ve Turizm Bakanlığı sınır istatistikleri EVDS'de bulunamadı; turizm gelirleri ödemeler dengesinde cari işlemlerin alt kalemi olarak yer alır"}
+  - {name: yabanci_ziyaretci, source: evds3, series: TP.ODEMGZS.GTOPLAM, transform: level}  # visitors by nationality, grand total
   - {name: reel_efektif_kur, source: bis, series: BIS.REER.TR, transform: level}
   - {name: eurtry_yoy, source: evds3, series: TP.DK.EUR.A, transform: yoy_pct, agg: avg}
   - {name: kart_yemek_reel_yoy, source: evds3, series: TP.KKHARTUT.KT24, transform: yoy_pct, agg: avg, real: true}

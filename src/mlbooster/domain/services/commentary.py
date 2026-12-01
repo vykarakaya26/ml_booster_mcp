@@ -277,7 +277,7 @@ def read_relations(r: Relations, names: Mapping[str, str]) -> dict:
     strong = [p for p in pairs if abs(r.pearson[p]) >= 0.7]
     noticeable = [p for p in pairs if abs(r.pearson[p]) > threshold]
     measures["pearson"] = [
-        f"{len(pairs)} çiftin {len(strong)} tanesinde güçlü (|r| ≥ 0,70) doğrusal ilişki var; "
+        f"{len(pairs)} çiftin {len(strong)} tanesinde güçlü (|r| ≥ 0,70) doğrusal korelasyon var; "
         f"{len(noticeable)} tanesi yaklaşık anlamlılık eşiğinin (|r| > {_r(threshold)}) üzerinde.",
         f"En yüksek mutlak korelasyonlar: {listed(ranked, r.pearson)}.",
     ]
@@ -289,7 +289,7 @@ def read_relations(r: Relations, names: Mapping[str, str]) -> dict:
         [f"Sıra korelasyonu Pearson değerinden en az {_r(RANK_GAP)} ayrılan çift sayısı: {len(rank_gap)}. Başlıcaları: "
          + "; ".join(f"{pair(*p)} (Pearson {_r(r.pearson[p])}, Spearman {_r(r.spearman[p])})" for p in rank_gap[:3]) + ".",
          "Bu fark, outlier'ların ya da doğrusal olmayan bir biçimin ilişkiyi etkilediğini gösterir. Saçılım grafiğine bakın."]
-        if rank_gap else ["Spearman ve Pearson birbirine yakın: ilişkiler outlier'lardan belirgin etkilenmiyor."]
+        if rank_gap else ["Spearman ve Pearson birbirine yakın: korelasyonlar outlier'lardan belirgin etkilenmiyor."]
     )  # fmt: skip
     curved = sorted((p for p in pairs if r.distance[p] - abs(r.pearson[p]) >= NONLINEAR_GAP), key=lambda p: -(r.distance[p] - abs(r.pearson[p])))
     measures["distance"] = (
@@ -299,10 +299,10 @@ def read_relations(r: Relations, names: Mapping[str, str]) -> dict:
     )  # fmt: skip
     hidden = [p for p in ranked if abs(r.pearson[p]) >= 0.4 and abs(r.partial[p]) < abs(r.pearson[p]) / 2]
     direct = sorted(pairs, key=lambda p: -abs(r.partial[p]))
-    measures["partial"] = [f"Diğer feature'lar sabit tutulduğunda en güçlü kalan ilişkiler: {listed(direct, r.partial)}."]
+    measures["partial"] = [f"Diğer feature'lar sabit tutulduğunda en güçlü kalan korelasyonlar: {listed(direct, r.partial)}."]
     if hidden:
         measures["partial"].append(
-            f"Kısmi korelasyonda yarıdan fazlası kaybolan çiftler: {listed(hidden, r.partial)}. Bu ilişkilerde ortak etkenlerin payı büyük."
+            f"Kısmi korelasyonda yarıdan fazlası kaybolan çiftler: {listed(hidden, r.partial)}. Bu çiftlerde ortak etkenlerin payı büyük."
         )
     known = [p for p in pairs if math.isfinite(r.recent[p])]
     moved = sorted((p for p in known if abs(r.recent[p] - r.pearson[p]) >= CHANGED_GAP), key=lambda p: -abs(r.recent[p] - r.pearson[p]))
@@ -310,7 +310,7 @@ def read_relations(r: Relations, names: Mapping[str, str]) -> dict:
     measures["recent"] = (
         [f"Son {RECENT_ROWS} ayda bütün döneme göre en az {_r(CHANGED_GAP)} değişen çift sayısı: {len(moved)}. En büyük değişimler: "
          + "; ".join(f"{pair(*p)} ({_r(r.pearson[p])} → {_r(r.recent[p])})" for p in moved[:3]) + "."]
-        if moved else [f"İlişkiler son {RECENT_ROWS} ayda bütün döneme benzer."]
+        if moved else [f"Korelasyonlar son {RECENT_ROWS} ayda bütün döneme benzer."]
     )  # fmt: skip
     if r.rows <= RECENT_ROWS:
         measures["recent"] = [f"Ortak dönem {r.rows} ay olduğu için bu görünüm bütün dönemle aynıdır."]
@@ -326,28 +326,28 @@ def read_relations(r: Relations, names: Mapping[str, str]) -> dict:
     readings = {}
     for i, j in pairs + [(i, i) for i in range(size)]:
         if i == j:
-            readings[f"{i}-{j}"] = ["Bir feature'ın kendisiyle ilişkisi her zaman 1 olur. İki farklı feature seçin."]
+            readings[f"{i}-{j}"] = ["Bir feature'ın kendisiyle korelasyonu her zaman 1 olur. İki farklı feature seçin."]
             continue
         p, s, part, late, dist = (float(m[i, j]) for m in (r.pearson, r.spearman, r.partial, r.recent, r.distance))
         text = [
-            f"İlişki {strength(p)} ve {_direction(p)} (r = {_r(p)}, {r.rows} ay)."
+            f"Korelasyon {strength(p)} ve {_direction(p)} (r = {_r(p)}, {r.rows} ay)."
             if abs(p) > threshold else
-            f"Doğrusal ilişki yaklaşık anlamlılık eşiğinin altında (r = {_r(p)}, eşik {_r(threshold)})."
+            f"Doğrusal korelasyon yaklaşık anlamlılık eşiğinin altında (r = {_r(p)}, eşik {_r(threshold)})."
         ]  # fmt: skip
         if dist - abs(p) >= NONLINEAR_GAP:
             text.append(f"Mesafe korelasyonu belirgin yüksek ({_r(dist)}): doğrusal olmayan bir bağımlılık olabilir.")
         if abs(s) <= abs(p) - RANK_GAP:
-            text.append(f"Sıra korelasyonu daha düşük ({_r(s)}): ilişkinin bir bölümünü outlier niteliğindeki dönemler taşıyor.")
+            text.append(f"Sıra korelasyonu daha düşük ({_r(s)}): korelasyonun bir bölümünü outlier niteliğindeki dönemler taşıyor.")
         elif abs(s) >= abs(p) + RANK_GAP:
-            text.append(f"Sıra korelasyonu daha yüksek ({_r(s)}): ilişki tek yönlü ama doğrusal olmayabilir ya da outlier'lar zayıflatıyor.")
+            text.append(f"Sıra korelasyonu daha yüksek ({_r(s)}): bağımlılık tek yönlü ama doğrusal olmayabilir ya da outlier'lar zayıflatıyor.")
         if abs(p) >= 0.4:
             text.append(
-                f"Diğer feature'lar sabit tutulduğunda ilişki belirgin zayıflıyor ({_r(part)}): ortak etkenlerin payı var."
-                if abs(part) < abs(p) / 2 else f"Diğer feature'lar sabit tutulduğunda ilişki sürüyor ({_r(part)})."
+                f"Diğer feature'lar sabit tutulduğunda korelasyon belirgin zayıflıyor ({_r(part)}): ortak etkenlerin payı var."
+                if abs(part) < abs(p) / 2 else f"Diğer feature'lar sabit tutulduğunda korelasyon sürüyor ({_r(part)})."
             )  # fmt: skip
         if r.rows > RECENT_ROWS and math.isfinite(late) and abs(late - p) >= CHANGED_GAP:
             word = "yön değiştirdi" if late * p < 0 else "güçlendi" if abs(late) > abs(p) else "zayıfladı"
-            text.append(f"Son {RECENT_ROWS} ayda ilişki {word} ({_r(late)}).")
+            text.append(f"Son {RECENT_ROWS} ayda korelasyon {word} ({_r(late)}).")
         readings[f"{i}-{j}"] = text
 
     vifs = [(labels[i], v) for i, v in enumerate(r.vif)]
@@ -383,14 +383,14 @@ def read_relations(r: Relations, names: Mapping[str, str]) -> dict:
         same, ahead = best(0), best(1)
         text = []
         if same and same[2] == 0 and same[0] > threshold:
-            text.append(f"En güçlü ilişki eş zamanlı: {names[same[1]]} (r = {_r(same[3])}). Eş zamanlı ilişki öncü gösterge sayılmaz.")
+            text.append(f"En güçlü korelasyon eş zamanlı: {names[same[1]]} (r = {_r(same[3])}). Eş zamanlı korelasyon öncü gösterge sayılmaz.")
         if ahead and ahead[0] > threshold:
             text.append(
-                f"Gecikmeli en güçlü ilişki: {names[ahead[1]]}, {ahead[2]} ay önceki değeriyle (r = {_r(ahead[3])}). "
+                f"En güçlü gecikmeli korelasyon: {names[ahead[1]]}, {ahead[2]} ay önceki değeriyle (r = {_r(ahead[3])}). "
                 "Çok sayıda gecikme tarandığı için bu değeri başka bir dönemde doğrulayın; neden sonuç ilişkisi göstermez."
             )
         else:
-            text.append(f"1 ile 12 ay gecikmede yaklaşık anlamlılık eşiğini (|r| > {_r(threshold)}) aşan ilişki yok.")
+            text.append(f"1 ile 12 ay gecikmede yaklaşık anlamlılık eşiğini (|r| > {_r(threshold)}) aşan korelasyon yok.")
         lags[target] = text
 
     return {"measures": measures, "pairs": readings, "vif": vif_text, "pca": pca, "loadings": loadings, "lags": lags}

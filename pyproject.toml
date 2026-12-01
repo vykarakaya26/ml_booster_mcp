@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 [project]
 name = "mlbooster"
 version = "0.28.0"
-description = "ML Booster Map: prepares EVDS and other data sources for machine learning models and sector analyses (CLI, MCP, web panel)"
+description = "ML Booster Map: an MCP server (plus CLI and web panel) that brings together publicly published sector data from Türkiye for machine learning models and sector analyses"
 requires-python = ">=3.12"
 license = "MIT"
 dependencies = [

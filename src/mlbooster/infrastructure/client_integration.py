@@ -1,7 +1,8 @@
 """Configuration text for MCP clients, and the skill installer for clients that read the Agent Skills format.
 
-Paths and keys were checked against the vendors' documentation in November 2026 (Codex, Antigravity, Gemini CLI,
-ChatGPT Secure MCP Tunnel). Cursor, VS Code and Claude Desktop use their long-standing stdio formats."""
+Paths and keys were checked against the vendors' documentation: Codex, Antigravity, ChatGPT Secure MCP Tunnel and the
+Claude Code plugin command on 2026-12-01, Gemini CLI in November 2026. Cursor, VS Code and Claude Desktop use their
+long-standing stdio formats."""
 
 from __future__ import annotations
 

@@ -1,6 +1,11 @@
-# ML Booster Map: veriyi modeller ve sektörel analizler için hazırlayın
+# ML Booster Map: Türkiye'deki sektör verilerini birleştiren MCP sunucusu
 
-ML Booster Map; TCMB EVDS, TÜİK, BDDK, EPİAŞ ve diğer veri kaynaklarını **makine öğrenmesi modelleri ve sektörel analizler için hazırlayan** açık kaynaklı bir araç ve MCP sunucusudur. Veriyi ChatGPT, Claude, Gemini gibi yapay zekâ araçlarından, komut satırından ya da web panelinden kullanırsınız.
+ML Booster Map, Türkiye'deki çeşitli sektörler için kamuya açık olarak yayımlanan verileri **tek yapıda birleştiren** açık kaynaklı bir MCP sunucusudur. TCMB EVDS, TÜİK, BDDK, EPİAŞ ve diğer kurumların verilerini bulur, çeker, yayım tarihlerine göre hizalar ve makine öğrenmesi modelleri ile sektörel analizler için hazırlar. Yapay zekâ aracınızdan (ChatGPT, Claude, Gemini ve MCP destekleyen diğerleri), komut satırından ya da yerel web panelinden kullanırsınız.
+
+| 14 veri kaynağı | 10 sektör | 184 feature, 101 sektör hesabı | 29 MCP aracı, 7 analiz yönergesi |
+|---|---|---|---|
+
+Kod [MIT](LICENSE) lisanslıdır. Veriler kurumların kendi yayınlarıdır: depoda veri bulunmaz, her kullanıcı veriyi kaynaktan kendisi çeker ve her kaynağın [kullanım koşulu](#lisans-ve-veri-kullanımı) ayrıdır.
 
 ## Hedef
 
@@ -8,15 +13,24 @@ Her kaynağın erişim yolu, dosya biçimi, frekansı ve yayın tarihi farklıd�
 
 | Ne elde edersiniz | İçerik |
 |---|---|
-| Veri haritası | Sektör için hangi kaynak ve serilerin bulunduğu, hangilerinin hazır olduğu |
-| Panel | Her değerin yayımlandığı aya yazıldığı (point-in-time) aylık, haftalık ya da iş günü tablosu; Parquet veya CSV |
+| Veri haritası | Sektör için hangi kaynak ve serilerin bulunduğu, hangilerinin bu bilgisayarda kullanılabildiği |
+| Panel | Her değerin yayımlandığı aya yazıldığı (point-in-time) aylık, haftalık ya da iş günü tablosu; ham serilerle birlikte, Parquet veya CSV |
 | Kalite denetimi | Güncellenmeyen seri, eksik veri, outlier, yapısal kırılma ve yüksek korelasyon bulguları |
 | Ön işleme ve feature'lar | Eğitim penceresinden tahmin edilen ön işleme planı, sektöre özgü feature üretimi ve ön seçim |
 | Pazar analizi | Marka ya da şirket adından pazar payı, sıra, rakip seti ve yoğunlaşma |
 
 **Kimler için:** veri bilimciler, analistler, strateji ve ürün ekipleri.
 
-**Kapsam dışı:** tahmin üretmek, model eğitmek ve model karşılaştırmak. Araç modelin ve sektörel analizin girdisini hazırlar; modeli siz kurarsınız.
+## Ne var, ne yok
+
+| Konu | Var | Yok |
+|---|---|---|
+| Çalışma biçimi | Bilgisayarınızda çalışan MCP sunucusu (stdio), CLI ve yerel web paneli | Barındırılan (uzak) sunucu ya da genel web sitesi |
+| Yapay zekâ araçları | Yerel (stdio) MCP sunucusu ekleyebilen araçlar; ChatGPT web için OpenAI Secure MCP Tunnel ile | Yalnızca uzak sunucu kabul eden ve tünel desteği olmayan web ve mobil uygulamalar |
+| Veri | Kurumların kamuya açık yayınları; üç kaynak ücretsiz hesap ya da anahtar ister | Depoda hazır veri; ücretli veri sağlayıcıları (Nielsen, Euromonitor, IQVIA) |
+| Çıktı | ML'e hazır panel, kalite denetimi, ön işleme planı, feature üretimi ve ön seçim, pazar payı | Forecast, model eğitimi, backtest ve model karşılaştırması |
+| Yorum | Rakamlara dayanan, kaynağı belli özet | Yatırım tavsiyesi, neden-sonuç iddiası, tahmini pazar payı |
+| Ticari kullanım | Kodda serbest (MIT) | Her veri için otomatik izin: kaynakların koşulu ayrıdır |
 
 ```mermaid
 flowchart LR
@@ -25,7 +39,7 @@ flowchart LR
 
 ## Yapay zekâ aracınıza bağlayın
 
-Model ya da sağlayıcı fark etmez: aracınız MCP destekliyorsa aynı sunucuya, aynı araçlara ve aynı kurallara erişir. Bağlantı üç adımdır.
+Model ya da sağlayıcı fark etmez: aracınız yerel bir MCP sunucusu çalıştırabiliyorsa aynı araçlara, aynı analiz yönergelerine ve aynı kurallara erişir. Sunucu MCP `2026-07-28` sürümünü ve `2024-11-05` sürümüne kadar eski istemcileri destekler. Bağlantı üç adımdır.
 
 1. Paketi kurun (Python 3.12 veya üstü):
 
@@ -43,7 +57,7 @@ mlbooster setup <istemci>
 
 3. Aracı yeniden başlatın ve sorun: "Hangi veri kaynakları var?"
 
-| Yapay zekâ aracı | `<istemci>` | Skill kurulumu | Panel ve CLI'dan web araması |
+| Yapay zekâ aracı | `<istemci>` | Rapor skill'lerinin kurulumu | Panel ve CLI'dan web araması |
 |---|---|---|---|
 | ChatGPT (web) | `chatgpt` | Yok | Yok |
 | ChatGPT masaüstü ve Codex | `codex` | `mlbooster skills install --client codex` | Var (ChatGPT planı, Codex CLI 0.172.0 veya üstü) |
@@ -67,6 +81,8 @@ Tabloda olmayan bir istemcide sunucuyu stdio ile tanımlamanız yeterlidir (tam 
 
 Bilmeniz gerekenler:
 
+- Analiz yönergeleri için kurulum gerekmez: her istemci onları `get_skill` aracıyla okur. Tablodaki skill kurulumu yalnızca komut çalıştırabilen araçlarda HTML rapor üretmek içindir.
+- Protokol uyumu otomatik testlerle doğrulanır. İstemci ayar biçimleri üreticilerin belgelerine göre yazılmıştır; her uygulama içinde ayrıca denenmemiştir.
 - ChatGPT web yerel sunucuya doğrudan bağlanamaz; OpenAI Secure MCP Tunnel gerekir. Bunun için bir tunnel_id ve runtime API anahtarı açmalısınız. Yazan araçlar Business, Enterprise ve Edu planlarında kullanılır (Pro'da yalnızca okuma) ve tek istek 120 saniyeyi aşamaz.
 - Gemini CLI kurumsal lisans ya da ücretli API anahtarıyla çalışır; bireysel kullanım Antigravity'ye taşınmıştır.
 - İlk marka analizi birkaç dakika sürebilir. İstemcinin araç zaman aşımını yükseltin (`setup` çıktısı gereken ayarı içerir).
@@ -164,7 +180,7 @@ Hangi aracı kullanırsanız kullanın istek aynıdır:
 
 ## Veri kaynakları
 
-Katalogda 14 kaynak ve 174 seri vardır.
+Katalogda 14 kaynak ve 182 seri vardır. EVDS'de katalog dışındaki seriler de aranıp eklenebilir.
 
 | Kaynak (`id`) | Ne sağlar | Frekans | Erişim bilgisi |
 |---|---|---|---|
@@ -185,20 +201,20 @@ Katalogda 14 kaynak ve 174 seri vardır.
 
 ## Sektörler
 
-| Sektör (`id`) | Hazır feature | Pazar payı kaynağı | Örnek kullanım |
-|---|---|---|---|
-| Bankacılık (`bankacilik`) | 14 / 16 | TBB, BDDK | Kredi riski, mevduat ve kredi hacmi |
-| Sigorta (`sigorta`) | 6 / 7 | TSB | Prim üretimi, hasar enflasyonu |
-| Telekom (`telekom`) | 4 / 5 | BTK | ARPU, churn |
-| Otomotiv (`otomotiv`) | 8 / 10 | ODMD | Satış ve talep |
-| Akaryakıt / LPG (`akaryakit`) | 6 / 7 | EPDK | Hacim, marj |
-| Perakende / FMCG (`perakende`) | 14 / 14 | BKM | Satış, enflasyon geçişkenliği |
-| Turizm / Seyahat (`turizm`) | 10 / 11 | BKM | Talep, sezon planlama |
-| Konut / Gayrimenkul (`konut`) | 8 / 8 | TÜİK | Fiyat ve talep |
-| Sanayi (`sanayi`) | 24 / 24 | Yok | Enerji maliyeti, üretim nowcasting |
-| Makro genel (`makro_genel`) | 27 / 27 | Yok | Nowcasting, rejim tespiti |
+| Sektör (`id`) | Feature | Sektör hesabı | Pazar payı kaynağı | Örnek kullanım |
+|---|---|---|---|---|
+| Bankacılık (`bankacilik`) | 22 | 11 | TBB, BDDK | Kredi riski, mevduat ve kredi hacmi |
+| Sigorta (`sigorta`) | 14 | 8 | TSB | Prim üretimi, hasar enflasyonu |
+| Telekom (`telekom`) | 9 | 8 | BTK | ARPU, churn |
+| Otomotiv (`otomotiv`) | 18 | 12 | ODMD | Satış ve talep |
+| Akaryakıt / LPG (`akaryakit`) | 12 | 8 | EPDK | Hacim, marj |
+| Perakende / FMCG (`perakende`) | 19 | 11 | BKM | Satış, enflasyon geçişkenliği |
+| Turizm / Seyahat (`turizm`) | 15 | 8 | BKM | Talep, sezon planlama |
+| Konut / Gayrimenkul (`konut`) | 13 | 9 | TÜİK | Fiyat ve talep |
+| Sanayi (`sanayi`) | 30 | 12 | Yok | Enerji maliyeti, üretim nowcasting |
+| Makro genel (`makro_genel`) | 32 | 14 | Yok | Nowcasting, rejim tespiti |
 
-Hazır feature, seri kodu katalogda bağlı olan feature'dır. Erişim bilgisi isteyen kaynaklardaki feature'lar için ilgili değişkeni tanımlamanız gerekir.
+Bütün feature'ların seri kodu katalogda bağlıdır. Erişim bilgisi isteyen kaynaklardaki feature'lar için ilgili değişkeni tanımlamanız gerekir; tanımlı değilse feature atlanır ve nedeni yazılır.
 
 ## Erişim bilgileri
 
@@ -231,9 +247,12 @@ Türkiye'nin günlük Google Trends listeleri (Top 25 ve yükselen 25 terim) Goo
 
 Yerel kopya (isteğe bağlı): `mlbooster trends-mirror enable` Google Trends'in Türkiye satırlarını yerel depoya indirir; liste geçmişi 30 günle sınırlı kalmaz. İlk kopya yaklaşık 42 GiB okur (ücretsiz aylık 1 TiB kotadan düşer), yaklaşık 8 dakika sürer ve diskte yaklaşık 16 MB yer kaplar; sonraki güncellemeler yalnızca yeni günleri okur. Kapatmak ve silmek için `mlbooster trends-mirror disable`. Kullanıcı onaylamadan kopya alınmaz. Veri setinin koşulları yerel saklamayı yasaklamıyor, ama açıkça da izin vermiyor.
 
-## Analiz skill'leri
+## Analiz yönergeleri ve rapor skill'leri
 
-Skill'ler, bir isteği baştan sona yürüten yönergelerdir ve paylaşılabilir bir HTML rapor üretir. Agent Skills biçimini okuyan araçlarda çalışır; kurulum için [yukarıdaki tabloya](#yapay-zekâ-aracınıza-bağlayın) bakın.
+Her analizin yazılı bir yönergesi vardır. Aynı yönergenin iki biçimi bulunur:
+
+- **MCP yönergeleri:** yalnızca MCP araçlarıyla çalışır, kurulum istemez ve bütün istemcilerde okunur (`get_skill`). Altı analiz yönergesine ek olarak yayımlanmış pay araştırması için `share-research` vardır.
+- **Rapor skill'leri:** komut çalıştırabilen ve Agent Skills biçimini okuyan araçlarda isteği baştan sona yürütür ve paylaşılabilir bir HTML rapor üretir. Kurulum için [yukarıdaki tabloya](#yapay-zekâ-aracınıza-bağlayın) bakın.
 
 | Skill | Ne yapar | Örnek istem |
 |---|---|---|
@@ -268,9 +287,19 @@ Skill'ler tek bir analiz zincirinin halkalarıdır; aynı çalışma klasörün�
 
 ## MCP sunucusu
 
-Sunucu `mlbooster-mcp` komutudur (stdio). İstemciye ekleme biçimi için `mlbooster setup <istemci>`. Yayımlanmış pay araştırması için `share_research` MCP prompt'u (prompt destekleyen istemciler) ya da `evidence_policy(include_guide=true)` aracı yönergeyi döndürür.
+Sunucu `mlbooster-mcp` komutudur (stdio). İstemciye ekleme biçimi için `mlbooster setup <istemci>`.
 
-Araçlar: `list_sectors`, `list_sources`, `describe_source`, `find_series`, `read_series`, `show_map`, `search_series`, `discover_series`, `set_feature_series`, `fetch_series`, `build_panel`, `audit_panel`, `prepare_panel`, `engineer_features`, `analyze_brand`, `build_brand_features`, `analyze_search_interest`, `trends_mirror_status`, `trends_mirror_update`, `evidence_policy`, `read_evidence_pdf`, `record_share_evidence`, `list_share_evidence`, `reject_share_evidence`, `analyze_market_share`, `analyze_source_market_share`, `health`, `check_updates`.
+| Özellik | Sunucunun sağladığı |
+|---|---|
+| Protokol | MCP `2026-07-28` (`server/discover`, liste sonuçlarında önbellek bilgisi) ve `initialize` kullanan eski sürümler |
+| Araçlar | 29 araç; her birinde başlık, parametre açıklaması, çıktı şeması ve okuma ya da yazma işareti |
+| Analiz yönergeleri | `get_skill` aracı, `skill://<ad>/SKILL.md` resource'ları ve Skills uzantısı (`skills/list`, `skills/get`) |
+| Hazır istekler | 9 prompt |
+| Sınırlar | Araçlar dosya yolu almaz; girdiler allow-list ile doğrulanır; hata mesajları anahtar ve yol içermez |
+
+Yayımlanmış pay araştırması için `share_research` MCP prompt'u (prompt destekleyen istemciler) ya da `evidence_policy(include_guide=true)` aracı yönergeyi döndürür.
+
+Araçlar: `get_skill`, `list_sectors`, `list_sources`, `describe_source`, `find_series`, `read_series`, `show_map`, `search_series`, `discover_series`, `set_feature_series`, `fetch_series`, `build_panel`, `audit_panel`, `prepare_panel`, `engineer_features`, `analyze_brand`, `build_brand_features`, `analyze_search_interest`, `trends_mirror_status`, `trends_mirror_update`, `evidence_policy`, `read_evidence_pdf`, `record_share_evidence`, `list_share_evidence`, `reject_share_evidence`, `analyze_market_share`, `analyze_source_market_share`, `health`, `check_updates`.
 
 Bütün veri kaynaklarına bu araçlarla erişilir:
 
@@ -284,7 +313,7 @@ Bütün veri kaynaklarına bu araçlarla erişilir:
 
 Hazır istekler (MCP prompt'u): `source_overview`, `source_check`, `sector_analysis`, `data_quality`, `data_prep`, `feature_engineering`, `series_discovery`, `market_share`, `share_research`. Prompt desteklemeyen istemcide aynı işi doğal dille isteyebilirsiniz.
 
-Okunabilir belgeler (MCP resource'u): `mlbooster://sources`, `mlbooster://sources/{source}`, `mlbooster://sectors`, `mlbooster://sectors/{sector}`, `mlbooster://guides/research`.
+Okunabilir belgeler (MCP resource'u): `mlbooster://sources`, `mlbooster://sources/{source}`, `mlbooster://sectors`, `mlbooster://sectors/{sector}`, `mlbooster://guides/research`, `mlbooster://skills`, `skill://{ad}/SKILL.md`.
 
 Seri kodlarını keşfetmek için TCMB'nin resmi EVDS-MCP sunucusunu da aracınıza ekleyebilirsiniz (HTTP): `https://mcp.tcmb.gov.tr/tcmb-mcp/evds/mcp`
 
@@ -295,7 +324,7 @@ mlbooster catalog list --sector bankacilik
 mlbooster map show --sector sigorta                       # --format json
 mlbooster catalog search "kredi faiz"                     # EVDS veri grubu arama
 mlbooster catalog series --datagroup bie_kt100h
-mlbooster catalog set-feature --sector otomotiv --feature tasit_kredisi_faizi --series TP.KTF11
+mlbooster catalog set-feature --sector bankacilik --feature tuketici_kredi_faizi --series TP.KTFTUK --create
 mlbooster fetch --series TP.TUKFIY2025.GENEL --start 2015-01 --formula 3
 mlbooster build-panel --sector otomotiv --out otomotiv.csv  # .parquet veya .csv
 mlbooster build-panel --sector makro_genel --freq W --out makro_haftalik.csv  # haftalık (Cuma) panel
@@ -321,16 +350,16 @@ mlbooster web                                             # yerel web paneli: ht
 | Aşama | Ekran | İçerik |
 |---|---|---|
 | Genel | Genel bakış | Aşamaların durumu, güncel ve güncellenmeyen feature'lar, dikkat isteyenler, son değerler, iki takvim yılının aylara göre ısı haritası ve pazar payı özeti; ayrıca bütün veri kaynaklarının durumu. Yalnızca bilgisayarınızdaki veriyi gösterir |
-| 1. İşi anlama | Sektör ve kaynaklar | Okunur feature adları, dönüşüm, birim, kaynak ve yayın gecikmesi; eksik seri kodları için "Yapılması gerekenler" |
+| 1. İşi anlama | Sektör ve kaynaklar | Okunur feature adları, dönüşüm, birim, kaynak ve yayın gecikmesi; seri kodu eksik feature varsa "Yapılması gerekenler" |
 | 2. Veriyi anlama | Veri kalitesi | Feature bazında durum, outlier ve yapısal kırılma işaretli grafik, her bulgu için "Öneri" |
-| 2. Veriyi anlama | İlişki analizi | Pearson, Spearman, mesafe ve kısmi korelasyon, son 36 ayın korelasyonu, kovaryans (Ledoit-Wolf shrinkage ile), VIF, temel bileşenler (PCA), gecikmeli korelasyon ve saçılım grafiği; matrisler ısı haritası olarak |
+| 2. Veriyi anlama | Korelasyon ve kovaryans analizi | Pearson, Spearman, mesafe ve kısmi korelasyon, son 36 ayın korelasyonu, kovaryans (Ledoit-Wolf shrinkage ile), VIF, temel bileşenler (PCA), gecikmeli korelasyon ve saçılım grafiği; matrisler ısı haritası olarak |
 | 3. Veri hazırlama | Feature paneli | Frekans seçimi (aylık, haftalık, iş günü); serileri tablo, yıl ve ay ısı haritası ya da grafik olarak görme, betimsel istatistikler, ham serileri ekleme (feature'ların serileri ya da sektör kaynaklarının tamamı), türetilmiş feature'ları üretme ve hedefe göre ön eleme, CSV/Parquet indirme |
 | Pazar | Pazar payı ve rakipler | CSV/JSON tablo yükleme ya da yapıştırma (örnek veri hazır) veya "Kaynaktan çek" ile şirket kırılımlı katalog serileri (BDDK, TBB, TSB, BTK, ODMD, EPDK; dönem üst çubuktan), incelenen şirket seçimi; paylar, HHI ve CR3/CR5, pay kazanan ve kaybeden şirketler, ikame korelasyonu ile rakip seti, segment bazında shift-share |
 | Sistem | Kaynak durumu | Provider canary testleri |
 
 Grafik, tablo ve matrislerin yanında, rakamlardan kurallarla üretilen bir "Analist yorumu" bulunur; yorum tahmin içermez ve neden sonuç ilişkisi öne sürmez. Tarih filtresi son beş yılla açılır ve bugünden ileri gitmez.
 
-CRISP-DM'in modelleme, değerlendirme ve yayına alma aşamaları aracın kapsamı dışındadır; panel çıktısını kendi makine öğrenmesi aracınızda kullanırsınız. İlişki analizi betimsel istatistik üretir, model kurmaz.
+CRISP-DM'in modelleme, değerlendirme ve yayına alma aşamaları aracın kapsamı dışındadır; panel çıktısını kendi makine öğrenmesi aracınızda kullanırsınız. Korelasyon ve kovaryans analizi betimsel istatistik üretir, model kurmaz.
 
 Her ekran bir "Özet" bölümüyle başlar ve kaynak, veri çekim zamanı, kapsanan dönem ile eksik veriyi gösteren bir damgayla biter. Teknik terimler için aranabilir bir sözlük vardır.
 
@@ -357,7 +386,7 @@ Veriler varsayılan olarak `~/.mlbooster/data` altında tutulur. Bu dizin `MLBOO
 - **Kendi makinenizde**: `mlbooster catalog set-feature` komutu (ya da `evds-series-discovery` skill'i) kodu canlı doğrular ve `~/.mlbooster/catalog/overrides.yaml` dosyasına yazar. Paket dosyaları değişmez.
 - **Herkes için (PR)**: `src/mlbooster/catalog_data/sectors/*.yaml` ve `sources/*.yaml` dosyalarını düzenleyin. Kod değişikliği gerekmez.
 
-Seri kodu henüz bilinmeyen feature'lar `discover_hint` ile tutulur ve panelde "atlandı" olarak raporlanır.
+Seri kodu henüz bilinmeyen bir feature `discover_hint` ile eklenebilir; kod bağlanana kadar panelde "atlandı" olarak raporlanır.
 
 ## Mimari: Onion (Application Core)
 

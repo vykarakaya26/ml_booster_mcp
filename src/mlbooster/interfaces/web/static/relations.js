@@ -25,7 +25,7 @@ export function relationsView(ui) {
     const info = m.feature_info;
     const form = h("select", { "aria-label": "Seri biçimi" },
       [["stationary", "Durağanlaştırılmış (önerilen)"], ["panel", "Paneldeki değerler"]].map(([v, l]) => h("option", { value: v, selected: (loadPrefs().relationForm || "stationary") === v }, l)));
-    const run = h("button", { type: "button" }, "İlişkileri hesapla");
+    const run = h("button", { type: "button" }, "Korelasyon ve kovaryansı hesapla");
     const out = h("div", { class: "stack" });
     const key = () => scopeKey({ form: form.value });
 
@@ -82,7 +82,7 @@ export function relationsView(ui) {
             tip: (r, c) => `${name(d.features[r])} × ${name(d.features[c])}: ${values[r][c] === null ? "veri yok" : cov ? num(values[r][c], 4) : two(values[r][c])}`,
             onCell: showPair,
           }),
-          measure === "distance" ? heatLegend({ low: "0", high: "1", diverging: false }) : heatLegend({ low: "−1", high: "+1", mid: "orta: ilişki yok" }),
+          measure === "distance" ? heatLegend({ low: "0", high: "1", diverging: false }) : heatLegend({ low: "−1", high: "+1", mid: "orta: sıfır" }),
           reading(d.comments.measures[measure]));
       };
       drawMatrix();
@@ -116,8 +116,8 @@ export function relationsView(ui) {
 
       const nextSteps = [
         high ? `VIF değeri yüksek ${high} feature var. Aynı bilgiyi taşıyanlardan birini çıkarın ya da birleştirin.` : null,
-        nonlinear.length ? "Doğrusal olmayan ilişki adaylarında dönüşüm deneyin; Pearson korelasyonuna bakarak bu feature'ları elemeyin." : null,
-        changed.length ? "Son 36 ayda değişen ilişkiler var. Eğitim dönemini seçerken yapısal kırılmaları dikkate alın." : null,
+        nonlinear.length ? "Doğrusal olmayan bağımlılık adaylarında dönüşüm deneyin; Pearson korelasyonuna bakarak bu feature'ları elemeyin." : null,
+        changed.length ? "Son 36 ayda değişen korelasyonlar var. Eğitim dönemini seçerken yapısal kırılmaları dikkate alın." : null,
         "Eksik değer ve outlier işlemleri için \"mlbooster prep\", feature üretimi için \"mlbooster features\" komutunu kullanın.",
       ].filter(Boolean);
       const dropped = Object.entries(d.dropped);
@@ -126,7 +126,7 @@ export function relationsView(ui) {
         summary(
           [h("strong", {}, `${n} feature, ${d.rows} aylık ortak dönemde karşılaştırıldı (${monthName(d.first)} – ${monthName(d.last)}).`),
             d.differenced.length ? ` Durağan görünmeyen ${d.differenced.length} seride bir önceki aya göre fark kullanıldı.` : d.stationary ? " Fark alınması gereken seri bulunmadı." : " Trendli seriler yanıltıcı yüksek korelasyon gösterebilir."],
-          strongest ? `En güçlü doğrusal ilişki: ${pairName(strongest)} (r = ${two(strongest.r)}).` : null,
+          strongest ? `En güçlü korelasyon: ${pairName(strongest)} (r = ${two(strongest.r)}).` : null,
           high ? `VIF değeri ${VIF_HIGH} üzerinde olan ya da diğerlerinden tam türetilen feature sayısı: ${high}.` : "Güçlü çoklu doğrusal bağlantı görünmüyor.",
           dropped.length ? `Analize alınmayan: ${dropped.map(([f, why]) => `${name(f)} (${why === "short" ? "geçmişi kısa" : "sabit"})`).join(", ")}.` : null),
         h("div", { class: "tiles" },
@@ -135,14 +135,14 @@ export function relationsView(ui) {
           tile("Bileşen sayısı", d.components_90, "değişkenliğin %90'ı için", "Hesap"),
           tile("Shrinkage katsayısı", two(d.shrinkage), "kovaryans tahmininde", "Hesap")),
         h("section", { class: "card" },
-          h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "İlişki matrisi"), h("p", {}, "Benzer feature'lar yan yana dizilir. Ayrıntı için bir hücreye tıklayın."))),
+          h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Korelasyon ve kovaryans matrisi"), h("p", {}, "Benzer feature'lar yan yana dizilir. Ayrıntı için bir hücreye tıklayın."))),
           matrixBox),
         h("section", { class: "card" }, h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Seçili çift"), h("p", {}, "Bütün ölçüler ve saçılım grafiği."))), detail),
         nonlinear.length || changed.length ? h("div", { class: "grid-2" },
-          nonlinear.length ? h("section", { class: "card" }, h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Doğrusal olmayan ilişki adayları"), h("p", {}, "Mesafe korelasyonu Pearson değerinden belirgin yüksek."))),
+          nonlinear.length ? h("section", { class: "card" }, h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Doğrusal olmayan bağımlılık adayları"), h("p", {}, "Mesafe korelasyonu Pearson değerinden belirgin yüksek."))),
             table([{ label: "Çift", render: pairName }, { label: "Pearson", num: true, render: (p) => two(p.r) }, { label: "Mesafe", num: true, render: (p) => two(p.dist) }], nonlinear.slice(0, 8), { onRow: (p) => showPair(p.i, p.j) }),
             reading(d.comments.measures.distance)) : null,
-          changed.length ? h("section", { class: "card" }, h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Değişen ilişkiler"), h("p", {}, "Son 36 ay bütün dönemden belirgin farklı."))),
+          changed.length ? h("section", { class: "card" }, h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Değişen korelasyonlar"), h("p", {}, "Son 36 ay bütün dönemden belirgin farklı."))),
             table([{ label: "Çift", render: pairName }, { label: "Bütün dönem", num: true, render: (p) => two(p.r) }, { label: "Son 36 ay", num: true, render: (p) => two(p.recent) }], changed.slice(0, 8), { onRow: (p) => showPair(p.i, p.j) }),
             reading(d.comments.measures.recent)) : null) : null,
         h("div", { class: "grid-2" },
@@ -157,7 +157,7 @@ export function relationsView(ui) {
               value: (r, c) => d.loadings[r][c], text: two, high: 1, tip: (r, c) => `${name(d.features[r])}, bileşen ${c + 1}: ${two(d.loadings[r][c])}` }),
             reading(d.comments.loadings))),
         h("section", { class: "card" },
-          h("div", { class: "card-head" }, h("div", {}, h("h2", {}, term("lead_lag", "Öncü ve gecikmeli ilişkiler")), h("p", {}, "Satırdaki feature'ın geçmiş değeri ile hedefin bugünkü değeri. Korelasyon neden sonuç ilişkisi göstermez.")),
+          h("div", { class: "card-head" }, h("div", {}, h("h2", {}, term("lead_lag", "Gecikmeli korelasyon")), h("p", {}, "Satırdaki feature'ın geçmiş değeri ile hedefin bugünkü değeri. Korelasyon neden sonuç ilişkisi göstermez.")),
             h("label", { class: "field" }, h("span", {}, "Hedef feature"), target)),
           lagBox),
         h("section", { class: "card" }, h("div", { class: "card-head" }, h("div", {}, h("h2", {}, "Sıradaki adım: veri hazırlama"), h("p", {}, "Bu sonuçlara göre yapılacaklar."))),
@@ -176,12 +176,12 @@ export function relationsView(ui) {
     const showCached = () => {
       const d = cache.get(key());
       if (d) render(d);
-      else fill(out, emptyState("İlişkiler henüz hesaplanmadı", "\"İlişkileri hesapla\" düğmesine basın. Panel henüz yoksa otomatik oluşturulur."));
+      else fill(out, emptyState("Korelasyon ve kovaryans henüz hesaplanmadı", "\"Korelasyon ve kovaryansı hesapla\" düğmesine basın. Panel henüz yoksa otomatik oluşturulur."));
     };
     form.addEventListener("change", showCached);
 
     fill(root,
-      viewHead("CRISP-DM · 2. Veriyi anlama", `${m.sector.name}: feature ilişkileri`, "Hangi feature'lar birlikte hareket ediyor, hangileri aynı bilgiyi taşıyor, hangisi diğerinden önce değişiyor? Bu ekran betimsel istatistik üretir; model kurmaz."),
+      viewHead("CRISP-DM · 2. Veriyi anlama", `${m.sector.name}: korelasyon ve kovaryans analizi`, "Hangi feature'lar birlikte hareket ediyor, hangileri aynı bilgiyi taşıyor, hangisi diğerinden önce değişiyor? Bu ekran betimsel istatistik üretir; model kurmaz."),
       h("section", { class: "card" }, h("div", { class: "controls" }, h("label", { class: "field" }, h("span", {}, "Seri biçimi"), form), h("div", { class: "button-row" }, run)),
         h("p", { class: "caption" }, term("stationarity", "Durağanlaştırılmış"), " biçimde birim kök taşıyan ya da çok kalıcı serilerin bir önceki aya göre farkı alınır. Böylece ortak trendden doğan yanıltıcı korelasyon azalır.")),
       out);

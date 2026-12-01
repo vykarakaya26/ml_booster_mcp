@@ -69,6 +69,7 @@ ve terim sözlüğünde açıklanır.
 | sütun | kolon |
 | segment dağılımı | segment karması |
 | yapay zekâ aracı | AI aracı |
+| korelasyon analizi, kovaryans analizi (yöntemin adı) | ilişki analizi |
 | API anahtarı | API key |
 | önbellek | cache |
 

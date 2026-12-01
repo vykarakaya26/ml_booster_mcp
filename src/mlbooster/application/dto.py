@@ -83,6 +83,19 @@ class PanelResult:
 
 
 @dataclass(frozen=True)
+class Skill:
+    """An analysis guide: its frontmatter as written and its files (relative path to text, SKILL.md first)."""
+
+    name: str
+    frontmatter: dict
+    files: dict[str, str]
+
+    @property
+    def description(self) -> str:
+        return str(self.frontmatter.get("description", ""))
+
+
+@dataclass(frozen=True)
 class RunnerReadiness:
     """Whether the web search can run on this computer, and the exact next step if it cannot."""
 

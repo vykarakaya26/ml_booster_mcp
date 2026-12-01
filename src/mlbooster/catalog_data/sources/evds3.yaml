@@ -40,10 +40,17 @@ series:
   - {code: TP.APIFON4, name: "TCMB ağırlıklı ortalama fonlama maliyeti", freq: B, kind: level, unit: percent, datagroup: bie_apifon, publication_lag_days: 1}
   - {code: TP.BRUTDBORCLU.G1, name: "Brüt dış borç stoku, toplam", freq: Q, kind: level, unit: million_usd, currency: USD, datagroup: bie_brutdbborclu, publication_lag_days: 90}
   - {code: TP.ENFBEK.PKA12ENF, name: "Piyasa katılımcılarının 12 ay sonrası yıllık enflasyon beklentisi", freq: M, kind: level, unit: percent, datagroup: bie_enfbek, publication_lag_days: 0}
+  - {code: TP.TG2.Y01, name: "Tüketici güven endeksi", freq: M, kind: level, unit: index, datagroup: bie_mbgven2, publication_lag_days: 0}  # verified live 2026-12-01
+  - {code: TP.TUKFIY2025.08, name: "TÜFE bilgi ve iletişim endeksi (2025=100)", freq: M, kind: level, unit: index, datagroup: bie_tukfiy2025, publication_lag_days: 3}  # verified live 2026-12-01
+  - {code: TP.ODEMGZS.GTOPLAM, name: "Gelen ziyaretçi sayısı, genel toplam", freq: M, kind: flow, unit: count, datagroup: bie_odemgzs, publication_lag_days: 62}  # verified live 2026-12-01
   # --- Daily (business day)
+  - {code: TP.BRENTPETROL.EUBP, name: "Brent petrol spot fiyatı (ABD doları/varil)", freq: B, kind: level, unit: usd, currency: USD, datagroup: bie_brentpetrol, publication_lag_days: 7}  # verified live 2026-12-01
   - {code: TP.MK.F.BILESIK, name: "BIST 100 endeksi (kapanış)", freq: B, kind: level, unit: index, datagroup: bie_mkbrgn, publication_lag_days: 1}
   - {code: TP.BISTTLREF.ORAN, name: "TLREF gecelik referans faiz", freq: B, kind: level, unit: percent, datagroup: bie_bisttlref, publication_lag_days: 1}
   # --- Weekly (Friday)
+  - {code: TP.KTF11, name: "Taşıt kredisi faizi (TL, akım)", freq: W, kind: level, unit: percent, datagroup: bie_kt100h, publication_lag_days: 7}  # verified live 2026-12-01
+  - {code: TP.KTF17, name: "Ticari kredi faizi (TL, akım)", freq: W, kind: level, unit: percent, datagroup: bie_kt100h, publication_lag_days: 7}  # verified live 2026-12-01
+  - {code: TP.TRY.MT06, name: "TL mevduat faizi, toplam (akım)", freq: W, kind: level, unit: percent, datagroup: bie_mt100h, publication_lag_days: 7}  # verified live 2026-12-01
   - {code: TP.KKHARTUT.KT1, name: "Kartlı harcama tutarı, toplam", freq: W, kind: flow, unit: thousand_try, datagroup: bie_kkhartut, publication_lag_days: 14}
   - {code: TP.KKHARTUT.KT3, name: "Kartlı harcama: araç kiralama/satış/servis/yedek parça", freq: W, kind: flow, unit: thousand_try, datagroup: bie_kkhartut, publication_lag_days: 14}
   - {code: TP.KKHARTUT.KT4, name: "Kartlı harcama: benzin ve yakıt istasyonları", freq: W, kind: flow, unit: thousand_try, datagroup: bie_kkhartut, publication_lag_days: 14}
