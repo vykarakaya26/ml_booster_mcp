@@ -311,6 +311,9 @@ paths. A guide names its reference documents as `references/<file>.md`; they are
 written once. Guides are served three ways because clients differ: the `get_skill` tool (works everywhere), `skill://`
 resources, and the Skills extension SEP-2640 (`skills/list`, `skills/get`). Anything offered only as a prompt or resource
 must also be reachable through a tool. The first 512 characters of the server instructions must stand on their own.
+Apps that take uploaded skills get the same guides as ZIP files (`mlbooster skills package`; the skill folder is the
+top level; names ≤64 and descriptions ≤200 characters). Folder installs (`SKILL_FOLDERS`) cover the clients with a
+shell. Every SKILL.md header must parse as strict YAML (use `description: >-`), or other clients silently skip the skill.
 
 ## Client independence
 The MCP server, the skills and the guide must not depend on one vendor. Skills keep `${CLAUDE_SKILL_DIR}` and

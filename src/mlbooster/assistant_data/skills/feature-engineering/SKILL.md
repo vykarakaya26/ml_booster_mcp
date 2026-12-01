@@ -1,6 +1,6 @@
 ---
 name: feature-engineering
-description: "Sektöre özgü feature'ları mlbooster MCP araçlarıyla üretir ve leakage olmadan ön seçim yapar. Kullanıcı gecikme, hareketli istatistik, sektör hesabı, takvim ya da olay feature'ı veya feature seçimi istediğinde kullanın."
+description: "Sektöre özgü feature üretir ve leakage olmadan ön seçim yapar. Gecikme, hareketli istatistik, takvim ya da olay feature'ı veya feature seçimi istendiğinde kullanın."
 ---
 
 # Feature üretimi ve seçimi

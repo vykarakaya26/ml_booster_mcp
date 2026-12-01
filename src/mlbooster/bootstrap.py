@@ -63,7 +63,7 @@ from mlbooster.application.use_cases import (
     TrendsMirrorControl,
     WebResearch,
 )
-from mlbooster.application.use_cases.clients import InstallSkills, SetupClient
+from mlbooster.application.use_cases.clients import InstallSkills, PackageSkills, SetupClient
 from mlbooster.application.use_cases.dashboard import Dashboard
 from mlbooster.application.use_cases.skills import SkillLibrary
 from mlbooster.application.use_cases.sources import ReadStoredSeries, SourceGuide
@@ -258,6 +258,10 @@ class Container:
     @property
     def setup_client(self) -> SetupClient:
         return SetupClient(self.integrator or LocalClientIntegrator())
+
+    @property
+    def package_skills(self) -> PackageSkills:
+        return PackageSkills(self.skill_library, self.integrator or LocalClientIntegrator())
 
     @property
     def install_skills(self) -> InstallSkills:

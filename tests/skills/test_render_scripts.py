@@ -12,6 +12,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+import yaml
 
 from mlbooster.domain.services.quality import audit_panel
 from mlbooster.interfaces.presenters import quality_dict
@@ -108,6 +109,8 @@ def test_every_skill_has_valid_frontmatter():
         front = text.split("---")[1]
         assert f"name: {skill.name}" in front
         assert "description:" in front and len(front) < 2500
+        meta = yaml.safe_load(front)  # other clients read the header with a strict YAML parser and skip the skill if it fails
+        assert meta["name"] == skill.name and 0 < len(meta["description"]) <= 1024, skill.name
         for ref in ("references/", "scripts/", "assets/"):
             for mention in {word for word in text.split() if ref in word}:
                 clean = mention.strip("`\"'(),").rstrip("`\"').,:")

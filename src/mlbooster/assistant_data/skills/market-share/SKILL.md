@@ -1,6 +1,6 @@
 ---
 name: market-share
-description: "Bir marka, şirket ya da sektör için pazar payı ve rakip analizini mlbooster MCP araçlarıyla yapar. Kullanıcı pay, sıra, rakip, yoğunlaşma ya da kendi satış tablosunun analizini istediğinde kullanın."
+description: "Marka, şirket ya da sektör için pazar payı ve rakip analizi yapar. Pay, sıra, rakip, yoğunlaşma ya da kendi satış tablosunun analizi istendiğinde kullanın."
 ---
 
 # Pazar payı ve rakip analizi

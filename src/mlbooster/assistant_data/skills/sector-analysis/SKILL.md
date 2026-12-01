@@ -1,6 +1,6 @@
 ---
 name: sector-analysis
-description: "Bir sektörün veri haritasını, feature panelini ve veri kalitesi denetimini yalnızca mlbooster MCP araçlarıyla çıkarır. Kullanıcı bir sektör için analiz, rapor, makro görünüm, veri listesi ya da modele hazır veri istediğinde kullanın."
+description: "Bir sektörün veri haritasını, feature panelini ve veri kalitesini mlbooster araçlarıyla çıkarır. Sektör analizi, rapor, makro görünüm ya da modele hazır veri istendiğinde kullanın."
 ---
 
 # Sektör analizi

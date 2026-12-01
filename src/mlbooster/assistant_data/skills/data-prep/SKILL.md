@@ -1,6 +1,6 @@
 ---
 name: data-prep
-description: "Sektör paneli için dağılıma dayalı ve leakage olmadan uygulanan ön işleme planını mlbooster MCP araçlarıyla çıkarır. Kullanıcı veriyi modele hazırlamak, ölçeklemek, eksik veri doldurmak ya da outlier işlemek istediğinde kullanın."
+description: "Sektör paneli için leakage olmayan ön işleme planı çıkarır. Veri modele hazırlanırken, ölçekleme, eksik veri doldurma ya da outlier işleme istendiğinde kullanın."
 ---
 
 # Ön işleme planı

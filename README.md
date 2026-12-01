@@ -5,7 +5,7 @@ ML Booster Map, Türkiye'deki çeşitli sektörler için kamuya açık olarak ya
 | 14 veri kaynağı | 10 sektör | 184 feature, 101 sektör hesabı | 29 MCP aracı, 7 analiz yönergesi |
 |---|---|---|---|
 
-Kod [MIT](LICENSE) lisanslıdır. Veriler kurumların kendi yayınlarıdır: depoda veri bulunmaz, her kullanıcı veriyi kaynaktan kendisi çeker ve her kaynağın [kullanım koşulu](#lisans-ve-veri-kullanımı) ayrıdır.
+Kod [MIT](LICENSE) lisanslıdır. Veriler kurumların kendi yayınlarıdır: repoda veri bulunmaz, her kullanıcı veriyi kaynaktan kendisi çeker ve her kaynağın [kullanım koşulu](#lisans-ve-veri-kullanımı) ayrıdır.
 
 ## Hedef
 
@@ -27,7 +27,7 @@ Her kaynağın erişim yolu, dosya biçimi, frekansı ve yayın tarihi farklıd�
 |---|---|---|
 | Çalışma biçimi | Bilgisayarınızda çalışan MCP sunucusu (stdio), CLI ve yerel web paneli | Barındırılan (uzak) sunucu ya da genel web sitesi |
 | Yapay zekâ araçları | Yerel (stdio) MCP sunucusu ekleyebilen araçlar; ChatGPT web için OpenAI Secure MCP Tunnel ile | Yalnızca uzak sunucu kabul eden ve tünel desteği olmayan web ve mobil uygulamalar |
-| Veri | Kurumların kamuya açık yayınları; üç kaynak ücretsiz hesap ya da anahtar ister | Depoda hazır veri; ücretli veri sağlayıcıları (Nielsen, Euromonitor, IQVIA) |
+| Veri | Kurumların kamuya açık yayınları; üç kaynak ücretsiz hesap ya da anahtar ister | Repoda hazır veri; ücretli veri sağlayıcıları (Nielsen, Euromonitor, IQVIA) |
 | Çıktı | ML'e hazır panel, kalite denetimi, ön işleme planı, feature üretimi ve ön seçim, pazar payı | Forecast, model eğitimi, backtest ve model karşılaştırması |
 | Yorum | Rakamlara dayanan, kaynağı belli özet | Yatırım tavsiyesi, neden-sonuç iddiası, tahmini pazar payı |
 | Ticari kullanım | Kodda serbest (MIT) | Her veri için otomatik izin: kaynakların koşulu ayrıdır |
@@ -57,17 +57,29 @@ mlbooster setup <istemci>
 
 3. Aracı yeniden başlatın ve sorun: "Hangi veri kaynakları var?"
 
-| Yapay zekâ aracı | `<istemci>` | Rapor skill'lerinin kurulumu | Panel ve CLI'dan web araması |
+| Yapay zekâ aracı | `<istemci>` | Skill kurulumu | Web araması |
 |---|---|---|---|
-| ChatGPT (web) | `chatgpt` | Yok | Yok |
-| ChatGPT masaüstü ve Codex | `codex` | `mlbooster skills install --client codex` | Var (ChatGPT planı, Codex CLI 0.172.0 veya üstü) |
-| Claude (masaüstü) | `claude-desktop` | Yok | Yok |
-| Claude Code | `claude-code` | Plugin ile gelir | Var (Claude planı) |
-| Gemini (Antigravity) | `antigravity` | `mlbooster skills install --client antigravity` | Yok |
-| Gemini CLI | `gemini` | `mlbooster skills install --client gemini` | Yok |
-| Cursor | `cursor` | Araç Agent Skills okuyorsa `--project <klasör>` | Yok |
-| VS Code | `vscode` | Araç Agent Skills okuyorsa `--project <klasör>` | Yok |
-| Diğer MCP istemcileri | `other` | Araç Agent Skills okuyorsa `--project <klasör>` | Yok |
+| ChatGPT (web) | `chatgpt` | `mlbooster skills package`, sonra Skills → Add → Upload from your computer | Sohbetten |
+| ChatGPT masaüstü ve Codex | `codex` | `mlbooster skills install --client codex` | Sohbetten, panelden ve CLI'dan (ChatGPT planı, Codex CLI 0.172.0 veya üstü) |
+| Claude (masaüstü) | `claude-desktop` | `mlbooster skills package`, sonra Customize → Skills bölümünden yükleme | Sohbetten |
+| Claude Code | `claude-code` | Plugin ile gelir; plugin kullanmıyorsanız `mlbooster skills install --client claude-code` | Sohbetten, panelden ve CLI'dan (Claude planı) |
+| Gemini (Antigravity) | `antigravity` | `mlbooster skills install --client antigravity` | Sohbetten |
+| Gemini CLI | `gemini` | `mlbooster skills install --client gemini` | Sohbetten |
+| Cursor | `cursor` | `mlbooster skills install --client cursor` | Sohbetten |
+| VS Code | `vscode` | `mlbooster skills install --client vscode` | Sohbetten |
+| Diğer MCP istemcileri | `other` | `mlbooster skills install --project <klasör>` ya da `mlbooster skills package` | Sohbetten |
+
+**Skill'ler her araçta kullanılır.** Üç yol vardır:
+
+| Yol | Nerede | Ne verir |
+|---|---|---|
+| `get_skill` aracı | Bütün MCP istemcileri; kurulum gerekmez | MCP araçlarıyla çalışan 7 analiz yönergesi |
+| `mlbooster skills package` | ZIP yükleyen uygulamalar (ChatGPT, Claude) | Aynı 7 yönerge, uygulamanın skill listesinde; sunucu da bağlı olmalıdır |
+| `mlbooster skills install` | Komut çalıştırabilen, Agent Skills okuyan araçlar | HTML rapor üreten skill'ler |
+
+HTML rapor, bilgisayarınızda komut çalıştırmayı gerektirir; bu yüzden ZIP yüklenen uygulamalarda rapor dosyası üretilmez. ChatGPT'de skill yükleme uygun Business, Enterprise, Healthcare ve Edu planlarındadır ve çalışma alanı ayarına bağlıdır.
+
+**Web araması.** Sohbetten arama, kendi web araması olan her araçta `share-research` yönergesiyle yapılır. Aramayı panelden ya da CLI'dan başlatmak için aracın komut satırı sürümü yalnızca izin verilen araçlarla çalıştırılabilmeli ve bu sınır doğrulanmış olmalıdır; bu koşulu bugün Codex CLI ve Claude Code karşılıyor. ChatGPT web ile Claude masaüstünde böyle bir komut satırı yoktur, Antigravity arama başına araç sınırı koymaya izin vermiyor; Gemini CLI, Cursor ve VS Code için doğrulanmış bir bağlantı henüz yazılmadı.
 
 Tabloda olmayan bir istemcide sunucuyu stdio ile tanımlamanız yeterlidir (tam yolu `mlbooster setup other` verir):
 
@@ -81,12 +93,11 @@ Tabloda olmayan bir istemcide sunucuyu stdio ile tanımlamanız yeterlidir (tam 
 
 Bilmeniz gerekenler:
 
-- Analiz yönergeleri için kurulum gerekmez: her istemci onları `get_skill` aracıyla okur. Tablodaki skill kurulumu yalnızca komut çalıştırabilen araçlarda HTML rapor üretmek içindir.
 - Protokol uyumu otomatik testlerle doğrulanır. İstemci ayar biçimleri üreticilerin belgelerine göre yazılmıştır; her uygulama içinde ayrıca denenmemiştir.
 - ChatGPT web yerel sunucuya doğrudan bağlanamaz; OpenAI Secure MCP Tunnel gerekir. Bunun için bir tunnel_id ve runtime API anahtarı açmalısınız. Yazan araçlar Business, Enterprise ve Edu planlarında kullanılır (Pro'da yalnızca okuma) ve tek istek 120 saniyeyi aşamaz.
 - Gemini CLI kurumsal lisans ya da ücretli API anahtarıyla çalışır; bireysel kullanım Antigravity'ye taşınmıştır.
 - İlk marka analizi birkaç dakika sürebilir. İstemcinin araç zaman aşımını yükseltin (`setup` çıktısı gereken ayarı içerir).
-- Web araması her araçta sohbetten istenebilir (aracın web araması varsa). Sohbette araç izinlerini yapay zekâ aracınız yönetir.
+- Sohbette araç izinlerini yapay zekâ aracınız yönetir.
 - `mlbooster assistants`, panelden ve CLI'dan arama başlatabilen araçların hazır olup olmadığını gösterir.
 
 ### Web araması güvenliği (panel ve CLI)
@@ -251,7 +262,7 @@ Yerel kopya (isteğe bağlı): `mlbooster trends-mirror enable` Google Trends'in
 
 Her analizin yazılı bir yönergesi vardır. Aynı yönergenin iki biçimi bulunur:
 
-- **MCP yönergeleri:** yalnızca MCP araçlarıyla çalışır, kurulum istemez ve bütün istemcilerde okunur (`get_skill`). Altı analiz yönergesine ek olarak yayımlanmış pay araştırması için `share-research` vardır.
+- **MCP yönergeleri:** yalnızca MCP araçlarıyla çalışır, kurulum istemez ve bütün istemcilerde okunur (`get_skill`); skill yüklenen uygulamalara `mlbooster skills package` ile ZIP olarak eklenir. Altı analiz yönergesine ek olarak yayımlanmış pay araştırması için `share-research` vardır.
 - **Rapor skill'leri:** komut çalıştırabilen ve Agent Skills biçimini okuyan araçlarda isteği baştan sona yürütür ve paylaşılabilir bir HTML rapor üretir. Kurulum için [yukarıdaki tabloya](#yapay-zekâ-aracınıza-bağlayın) bakın.
 
 | Skill | Ne yapar | Örnek istem |
@@ -340,6 +351,8 @@ mlbooster evidence list "Migros"  # kayıtlı yayımlanmış pay bulguları
 mlbooster market-share --input pay.csv --focus "Marka X" --unit adet --sector otomotiv --json share.json
 mlbooster market-share --source bddk --series BDDK.AKTIF --start 2019-01 --focus Katılım  # banka grubu payları (BDDK)
 mlbooster health
+mlbooster skills install --client cursor               # rapor skill'lerini aracın klasörüne kurar
+mlbooster skills package --out mlbooster-skills         # ZIP yükleyen uygulamalar için yönerge paketleri
 mlbooster web                                             # yerel web paneli: http://127.0.0.1:8765
 ```
 

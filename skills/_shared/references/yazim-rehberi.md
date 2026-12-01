@@ -71,6 +71,7 @@ ve terim sözlüğünde açıklanır.
 | yapay zekâ aracı | AI aracı |
 | korelasyon analizi, kovaryans analizi (yöntemin adı) | ilişki analizi |
 | API anahtarı | API key |
+| repo (GitHub; yerel veri deposu için: yerel depo) | GitHub anlamında depo |
 | önbellek | cache |
 
 İngilizce kalanlar: feature, outlier, panel, point-in-time, look-ahead bias, leakage, winsorize, shift-share, proxy,
@@ -90,17 +91,18 @@ momentum, z-score, trend, segment, ML, HHI, CR3/CR5, TTM. Kodlar, alan adları, 
   - gereksiz vurgu ("gerçekten", "son derece").
 - Rakip testi: cümle başka bir ürünün adıyla da doğru kalıyorsa somut bir ayrıntı ekleyin.
 
-## 6. Arama motorları için yazım (README, depo açıklaması, yayımlanan sayfalar)
+## 6. Arama motorları için yazım (README, repo açıklaması, yayımlanan sayfalar)
 
 Panel yalnızca kullanıcının bilgisayarında çalışır; bu bölüm herkese açık metinler içindir.
 
-- Sayfada tek bir ana başlık (H1) bulunur; ürünün adını ve işini söyler. Tanıtımda ülke adı ve "ücretsiz" vurgusu
-  kullanılmaz; kapsam, kaynak adlarıyla anlatılır.
+- Sayfada tek bir ana başlık (H1) bulunur; ürünün adını ve işini söyler. Kapsam "Türkiye'deki çeşitli sektörlerin
+  verileri" ve kaynak adlarıyla anlatılır; "Türkiye için" kalıbı ve "ücretsiz" vurgusu kullanılmaz. Veriye "açık
+  kaynaklı" denmez (açık kaynaklı olan koddur); "kamuya açık yayımlanan veri" denir.
 - İlk paragraf ürünün ne olduğunu tek cümlede anlatır; aranacak ifadeler (veri kaynakları, makine öğrenmesi, pazar payı,
   TCMB EVDS, TÜİK, ML'e hazır panel, MCP) cümlenin doğal parçasıdır. Aynı ifade yığılmaz.
 - Alt başlıklar okurun işini söyler: "Yapay zekâ aracınıza bağlayın", "Pazar payı hesaplama".
 - Bağlantı metni gideceği yeri anlatır; "buraya tıklayın" yazılmaz.
 - Tablo ve listeler karşılaştırılan şeyler için kullanılır; düz anlatım paragraf olur.
-- Depo açıklaması ve paket anahtar kelimeleri README ile aynı terimleri kullanır.
+- Repo açıklaması ve paket anahtar kelimeleri README ile aynı terimleri kullanır.
 
 Rapor düzeni ve örnek cümleler: market-share skill'indeki `references/report-guide.md`.

@@ -2,7 +2,9 @@
 
 Paths and keys were checked against the vendors' documentation: Codex, Antigravity, ChatGPT Secure MCP Tunnel and the
 Claude Code plugin command on 2026-12-01, Gemini CLI in November 2026. Cursor, VS Code and Claude Desktop use their
-long-standing stdio formats."""
+long-standing stdio formats. Skill folders and ZIP upload (2026-12-01): cursor.com/docs/skills,
+code.visualstudio.com/docs/agents/reference/agent-skills-reference, claude.com/docs/skills/how-to and the ChatGPT help
+article "Skills in ChatGPT"."""
 
 from __future__ import annotations
 
@@ -11,9 +13,11 @@ import re
 import shlex
 import shutil
 import sys
+import zipfile
 from importlib import resources
 from pathlib import Path
 
+from mlbooster.application.dto import Skill
 from mlbooster.domain.errors import InvalidInput
 from mlbooster.infrastructure.research_runner import research_guide
 
@@ -23,7 +27,12 @@ MARKER = ".mlbooster-skill"  # only folders carrying it are ever replaced
 SKILL_DIR_VARIABLE = "${CLAUDE_SKILL_DIR}"
 SHARE_RESEARCH = "share-research"
 # user folder of each client, relative to the home directory
-SKILL_FOLDERS = {"codex": ".agents/skills", "gemini": ".agents/skills", "antigravity": ".gemini/config/skills"}
+SKILL_FOLDERS = {
+    "claude-code": ".claude/skills", "codex": ".agents/skills", "gemini": ".agents/skills",
+    "antigravity": ".gemini/config/skills", "cursor": ".agents/skills", "vscode": ".copilot/skills",
+}  # fmt: skip
+ARCHIVE_MARK = b"mlbooster-skill"  # ZIP comment: only archives carrying it are ever overwritten
+ARCHIVE_DATE = (2026, 1, 1, 0, 0, 0)  # fixed, so the same guides give the same bytes
 
 
 def _persistent(program: str) -> str | None:
@@ -62,11 +71,14 @@ def _instructions() -> dict[str, str]:
         "claude-code": (
             "Claude Code (önerilen: MCP sunucusu, skill'ler ve share-research agent'ı birlikte):\n"
             "  claude plugin install ml-booster --marketplace vykarakaya26/ml_booster_mcp\n"
-            f"Yalnızca MCP sunucusu:\n  claude mcp add mlbooster -- {line}"
+            f"Yalnızca MCP sunucusu:\n  claude mcp add mlbooster -- {line}\n"
+            "Plugin kullanmıyorsanız skill'ler: mlbooster skills install --client claude-code"
         ),
         "claude-desktop": (
             "Claude Desktop → Settings → Developer → Edit Config (claude_desktop_config.json), ardından uygulamayı yeniden başlatın:\n"
             + _json_block("mcpServers", stdio)
+            + "\n\nSkill'ler: mlbooster skills package komutu ZIP dosyalarını hazırlar; Claude'da Customize → Skills "
+            "bölümünden yükleyip açın."
         ),
         "codex": (
             "Codex CLI, IDE eklentisi ve ChatGPT masaüstü uygulamasındaki Codex aynı ~/.codex/config.toml dosyasını okur. Dosyaya ekleyin:\n"
@@ -83,7 +95,9 @@ def _instructions() -> dict[str, str]:
             "  tunnel-client run --profile mlbooster\n"
             "Sonra chatgpt.com/plugins → + → Add custom MCP server → Tunnel. Sınırlar: yalnızca web; tam MCP Business, Enterprise ve "
             "Edu planlarında, Pro'da yalnızca okuma araçları; tek istek 120 saniyeyi aşamaz (ilk marka analizi aşabilir: önce "
-            "`mlbooster brand \"<ad>\"` ile önbelleği doldurun). Masaüstünde yerel sunucu için `codex` yapılandırmasını kullanın."
+            "`mlbooster brand \"<ad>\"` ile önbelleği doldurun). Masaüstünde yerel sunucu için `codex` yapılandırmasını kullanın.\n"
+            "Skill'ler: mlbooster skills package komutu ZIP dosyalarını hazırlar; ChatGPT'de Skills → Add → Upload from your "
+            "computer ile yükleyin (uygun Business, Enterprise, Healthcare ve Edu planları; çalışma alanı ayarına bağlıdır)."
         ),
         "antigravity": (
             "Antigravity (uygulama, CLI, IDE): ~/.gemini/config/mcp_config.json (ya da proje için .agents/mcp_config.json):\n"
@@ -95,11 +109,19 @@ def _instructions() -> dict[str, str]:
             + _json_block("mcpServers", stdio | {"timeout": TOOL_TIMEOUT_SECONDS * 1000})
             + "\n\nSkill'ler: mlbooster skills install --client gemini"
         ),
-        "cursor": "Cursor: ~/.cursor/mcp.json:\n" + _json_block("mcpServers", stdio),
-        "vscode": "VS Code: proje içinde .vscode/mcp.json:\n" + _json_block("servers", {"type": "stdio"} | stdio),
+        "cursor": (
+            "Cursor: ~/.cursor/mcp.json:\n" + _json_block("mcpServers", stdio)
+            + "\n\nSkill'ler: mlbooster skills install --client cursor"
+        ),
+        "vscode": (
+            "VS Code: proje içinde .vscode/mcp.json:\n" + _json_block("servers", {"type": "stdio"} | stdio)
+            + "\n\nSkill'ler: mlbooster skills install --client vscode"
+        ),
         "other": (
             "stdio transport destekleyen her MCP istemcisi aynı sunucuyu çalıştırır:\n"
             + _json_block("mcpServers", stdio)
+            + "\n\nSkill'ler: Agent Skills okuyan araçta mlbooster skills install --project <klasör>, ZIP yükleyen araçta "
+            "mlbooster skills package. Kurulum yapmadan her istemci yönergeleri get_skill aracıyla okur."
         ),
     }
 
@@ -125,9 +147,8 @@ def research_skill() -> str:
     return (
         "---\n"
         f"name: {SHARE_RESEARCH}\n"
-        "description: Türkiye'de bir marka ya da şirket için web'de yayımlanmış pazar payı bulgularını arar, geçerli kaynaklarda "
-        "doğrular ve ML Booster'a mlbooster MCP araçlarıyla kaydeder. Yalnızca kullanıcı yayımlanmış pay bulgusu istediğinde kullan. "
-        "Pay hesaplamaz ve tahmin etmez; hesaplanmış pay için market-share skill'i kullanılır.\n"
+        "description: Marka için web'de yayımlanmış pazar payı bulgularını arar, doğrular ve mlbooster araçlarıyla "
+        "kaydeder. Yalnızca kullanıcı yayımlanmış bulgu istediğinde kullanın; pay hesaplamaz.\n"
         "---\n\n" + research_guide()
     )
 
@@ -165,6 +186,39 @@ def install_skills(target: Path, source: Path | None = None) -> dict:
     return {"folder": str(target), "skills": sorted([*(n for n in names if n != "_shared"), SHARE_RESEARCH])}
 
 
+def _own_archive(path: Path) -> bool:
+    if path.is_symlink():
+        return False
+    if not path.exists():
+        return True
+    try:
+        with zipfile.ZipFile(path) as archive:
+            return archive.comment == ARCHIVE_MARK
+    except (OSError, zipfile.BadZipFile):
+        return False
+
+
+def package_skills(skills: list[Skill], target: Path) -> dict:
+    """One ZIP per guide with the skill folder at its top level, for apps that take uploaded skills. A file this
+    function did not create is left alone and nothing is written."""
+    if target.exists() and not target.is_dir():
+        raise InvalidInput(f"{target} bir klasör değil")
+    paths = {skill.name: target / f"{skill.name}.zip" for skill in skills}
+    foreign = [path.name for path in paths.values() if not _own_archive(path)]
+    if foreign:
+        raise InvalidInput(f"{target} içinde aynı adlı, bu araca ait olmayan dosyalar var: {', '.join(foreign)}. Taşıyıp yeniden deneyin.")
+    target.mkdir(parents=True, exist_ok=True)
+    for skill in skills:
+        with zipfile.ZipFile(paths[skill.name], "w") as archive:
+            archive.comment = ARCHIVE_MARK
+            for name, text in skill.files.items():
+                entry = zipfile.ZipInfo(f"{skill.name}/{name}", ARCHIVE_DATE)
+                entry.compress_type = zipfile.ZIP_DEFLATED
+                entry.external_attr = 0o644 << 16
+                archive.writestr(entry, text.encode("utf-8"))
+    return {"folder": str(target.resolve()), "files": sorted(path.name for path in paths.values())}
+
+
 class LocalClientIntegrator:
     def clients(self) -> list[str]:
         return list(_instructions())
@@ -174,6 +228,9 @@ class LocalClientIntegrator:
 
     def skill_targets(self) -> list[str]:
         return list(SKILL_FOLDERS)
+
+    def package_skills(self, skills: list[Skill], folder: str) -> dict:
+        return package_skills(skills, Path(folder).expanduser())
 
     def install_skills(self, client: str | None, project: str | None) -> dict:
         if client is not None:
